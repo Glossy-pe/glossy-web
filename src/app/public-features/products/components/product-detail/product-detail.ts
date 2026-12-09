@@ -96,15 +96,15 @@ export class ProductDetail {
   }
 
 private initializeProduct(product: ProductResponseFull): void {
-  const sorted = this.sortByPosition(product.variants ?? []);
+  const variants = this.sortedVariants(); // product() ya está seteado antes de llamar aquí
   const params = this.route.snapshot.queryParamMap;
   const tonoFromUrl = params.get('tono');
 
   let variant: VariantResponseFull | undefined;
   if (tonoFromUrl) {
-    variant = sorted.find(v => v.toneName?.toLowerCase() === tonoFromUrl.toLowerCase());
+    variant = variants.find(v => v.toneName?.toLowerCase() === tonoFromUrl.toLowerCase());
   }
-  variant ??= sorted.find(v => v.stock > 0) ?? sorted[0];
+  variant ??= variants.find(v => v.stock > 0) ?? variants[0];
 
   this.selectedVariant.set(variant ?? null);
   this.quantity.set(1);
@@ -135,10 +135,9 @@ selectVariant(variant: VariantResponseFull): void {
     return this.selectedVariant()?.id === variant.id;
   }
 
-  sortedVariants = computed<VariantResponseFull[]>(() => {
-    const active = this.sortByPosition(this.product()?.variants ?? []).filter(v => v.active);
-    return [...active.filter(v => v.stock > 0), ...active.filter(v => v.stock <= 0)];
-  });
+  sortedVariants = computed<VariantResponseFull[]>(() =>
+    this.sortByPosition(this.product()?.variants ?? []).filter(v => v.active)
+  );
 
   availableCount = computed(() => this.sortedVariants().filter(v => v.stock > 0).length);
   allSoldOut = computed(() => this.sortedVariants().length > 0 && this.availableCount() === 0);
@@ -160,7 +159,7 @@ selectVariant(variant: VariantResponseFull): void {
   galleryImages = computed<GalleryImage[]>(() => {
     const product = this.product();
     const variant = this.selectedVariant();
-    const isOutOfStock = (variant?.stock ?? 0) === 0;
+    const isOutOfStock = !variant || this.isSoldOut(variant);
 
     const productImages: GalleryImage[] = this.sortByPosition(product?.images ?? [])
       .filter(img => !!img.url)
