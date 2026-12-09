@@ -76,7 +76,11 @@ export const routes: Routes = [
       {
         path: 'kits/:id',          // estático antes que :id
         loadComponent: () => import('./manager-features/kits/components/kit-detail/kit-detail').then(m => m.KitDetail)
-      }
+      },
+      {
+        path: 'presence',
+        loadComponent: () => import('./manager-features/presence/components/presence-dashboard/presence-dashboard').then(m => m.PresenceDashboard)
+      },
 
     ]
   },

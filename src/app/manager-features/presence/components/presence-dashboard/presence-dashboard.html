@@ -1,0 +1,92 @@
+<div class="min-h-screen bg-[#FFFDF9]">
+
+  <!-- Header -->
+  <div class="mb-6 flex items-center justify-between border-b-2 border-dashed border-[#FFDDE4] p-4">
+    <h1 class="text-2xl font-black uppercase tracking-tighter text-gray-800">
+      Visitantes <span class="text-[#FF8DA1]">👀</span>
+    </h1>
+    <div class="flex gap-1">
+      @for (r of ranges; track r.key) {
+        <button (click)="setRange(r.key)"
+          class="border-2 px-3 py-2 text-[10px] font-black uppercase tracking-widest transition-colors"
+          [class]="range() === r.key
+            ? 'border-[#FF8DA1] bg-[#FF8DA1] text-white'
+            : 'border-[#FFDDE4] bg-white text-gray-600 hover:border-[#FF8DA1]'">
+          {{ r.label }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="mx-2 mb-4 border-2 border-[#FFDDE4] bg-white p-3 text-center text-[10px] font-black uppercase tracking-widest text-gray-800">
+      No se pudo actualizar el conteo en vivo
+    </p>
+  }
+
+  <div class="grid gap-4 px-2 lg:grid-cols-3">
+
+    <!-- Total ahora -->
+    <div class="border-2 border-[#F0FAFF] bg-white p-6">
+      <p class="text-[10px] font-black uppercase tracking-widest text-gray-400">Usuarios ahora</p>
+      <p class="mt-2 text-6xl font-black tracking-tighter text-[#FF8DA1]">{{ live()?.total ?? '–' }}</p>
+      <p class="mt-2 text-[10px] font-bold uppercase tracking-wider text-gray-300">Se actualiza cada 10 s</p>
+    </div>
+
+    <!-- URLs en vivo -->
+    <div class="border-2 border-[#F0FAFF] bg-white p-6 lg:col-span-2">
+      <p class="mb-3 text-[10px] font-black uppercase tracking-widest text-gray-400">Dónde están ahora</p>
+      @for (p of livePages(); track p.path) {
+        <div class="flex items-center justify-between gap-3 border-b border-dashed border-[#FFDDE4] py-2">
+          <span class="truncate text-xs font-bold text-gray-700" [title]="p.path">{{ p.path }}</span>
+          <span class="bg-[#FFDDE4] px-2 py-0.5 text-xs font-black text-gray-800">{{ p.users }}</span>
+        </div>
+      } @empty {
+        <p class="py-4 text-center text-[10px] font-black uppercase tracking-widest text-gray-300">Nadie conectado ✨</p>
+      }
+    </div>
+
+    <!-- Historial -->
+    <div class="border-2 border-[#F0FAFF] bg-white p-6 lg:col-span-3">
+      <div class="mb-4 flex items-center justify-between">
+        <p class="text-[10px] font-black uppercase tracking-widest text-gray-400">Historial (pico por intervalo)</p>
+        <p class="text-[10px] font-black uppercase tracking-widest text-gray-400">
+          Máx: <span class="text-[#FF8DA1]">{{ historyPeak() }}</span>
+        </p>
+      </div>
+
+      @if (history().length > 0) {
+        <div class="flex h-40 items-end gap-px">
+          @for (h of history(); track h.bucket) {
+            <div class="group relative flex-1 bg-[#49B6D6] transition-colors hover:bg-[#FF8DA1]"
+                 [style.height.%]="barHeight(h.peak)"
+                 [title]="label(h.bucket) + ' · pico ' + h.peak + ' · prom ' + h.avg">
+            </div>
+          }
+        </div>
+        <div class="mt-2 flex justify-between text-[10px] font-bold uppercase text-gray-300">
+          <span>{{ label(history()[0].bucket) }}</span>
+          <span>{{ label(history()[history().length - 1].bucket) }}</span>
+        </div>
+      } @else {
+        <p class="py-10 text-center text-[10px] font-black uppercase tracking-widest text-gray-300">Aún no hay datos en este rango</p>
+      }
+    </div>
+
+    <!-- Top páginas -->
+    <div class="border-2 border-[#F0FAFF] bg-white p-6 lg:col-span-3">
+      <p class="mb-3 text-[10px] font-black uppercase tracking-widest text-gray-400">Páginas más visitadas</p>
+      <div class="grid grid-cols-[1fr_auto_auto] gap-x-6 text-xs">
+        <span class="text-[10px] font-black uppercase tracking-widest text-gray-300">URL</span>
+        <span class="text-[10px] font-black uppercase tracking-widest text-gray-300">Prom.</span>
+        <span class="text-[10px] font-black uppercase tracking-widest text-gray-300">Pico</span>
+        @for (p of topPages(); track p.path) {
+          <span class="truncate border-t border-dashed border-[#FFDDE4] py-2 font-bold text-gray-700" [title]="p.path">{{ p.path }}</span>
+          <span class="border-t border-dashed border-[#FFDDE4] py-2 font-black text-gray-800">{{ p.avgUsers }}</span>
+          <span class="border-t border-dashed border-[#FFDDE4] py-2 font-black text-[#FF8DA1]">{{ p.peakUsers }}</span>
+        }
+      </div>
+    </div>
+
+  </div>
+</div>
