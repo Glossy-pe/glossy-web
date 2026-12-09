@@ -52,8 +52,10 @@
 
             @if (activeImage().type === 'video') {
               <video [src]="activeImage().url" controls playsinline preload="metadata"
-                (loadeddata)="onMediaLoaded()" (error)="onMediaError()"
-                class="h-full w-full object-cover" [class.grayscale]="activeImage().grayscale"></video>
+  (loadedmetadata)="onMediaLoaded()"
+  (loadeddata)="onMediaLoaded()"
+  (error)="onMediaError()"
+  class="h-full w-full object-cover" [class.grayscale]="activeImage().grayscale"></video>
             } @else {
               <img [src]="activeImage().url | cfImage:mediumWidth" [alt]="p.name"
                 (click)="openLightbox()" (load)="onMediaLoaded()" (error)="onMediaError()"

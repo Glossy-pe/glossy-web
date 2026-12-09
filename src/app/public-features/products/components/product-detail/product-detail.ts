@@ -203,12 +203,14 @@ selectImage(index: number): void {
     this.mediaError.set(false);
 
     const images = this.galleryImages();
-    const safeIndex = index < images.length ? index : 0;
+    const safeIndex = index >= 0 && index < images.length ? index : 0;
     this.selectedImageIndex.set(safeIndex);
 
-    const targetUrl = images[safeIndex]?.url ?? null;
+    const target = images[safeIndex];
+    const targetUrl = target?.url ?? null;
 
-    if (targetUrl === this.lastShownUrl) {
+    if (targetUrl === this.lastShownUrl || target?.type === 'video') {
+      this.lastShownUrl = targetUrl;
       this.imageLoading.set(false);
       return;
     }
