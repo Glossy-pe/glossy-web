@@ -4,15 +4,19 @@ import { RouterLink } from '@angular/router';
 import { ProductResponseFull } from '../../models/product-response-full.model';
 import { CfImagePipe } from '../../../../../shared/pipes/cf-image.pipe';
 import { IMAGE_SIZES } from '../../../../../shared/utils/image-url';
+import { DecimalPipe } from '@angular/common';
+import { productSlug } from '../../../../../shared/utils/slug';
 
 @Component({
   selector: 'app-product-card',
-  imports: [CurrencyPipe, RouterLink, CfImagePipe],
+  imports: [CurrencyPipe, RouterLink, CfImagePipe, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product-card.html',
   styleUrl: './product-card.scss',
 })
 export class ProductCard {
+  slug = computed(() => productSlug(this.product()));
+  
   product = input.required<ProductResponseFull>();
   priority = input(false);               // true para las primeras cards
 

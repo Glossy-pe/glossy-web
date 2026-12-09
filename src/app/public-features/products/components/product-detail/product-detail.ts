@@ -8,6 +8,8 @@ import { ProductResponseFull } from '../../models/product-response-full.model';
 import { VariantResponseFull } from '../../../variants/models/variant-response.full.mode';
 import { CfImagePipe } from '../../../../../shared/pipes/cf-image.pipe';
 import { IMAGE_SIZES } from '../../../../../shared/utils/image-url';
+import { DecimalPipe } from '@angular/common';
+import { parseProductId, productSlug } from '../../../../../shared/utils/slug';
 
 interface GalleryImage {
   url: string;
@@ -23,7 +25,7 @@ const PLACEHOLDER_IMAGE: GalleryImage = {
 
 @Component({
   selector: 'app-product-detail',
-  imports: [CurrencyPipe, CfImagePipe],
+  imports: [CurrencyPipe, CfImagePipe, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product-detail.html',
   styleUrl: './product-detail.scss',
@@ -65,9 +67,9 @@ export class ProductDetail {
     // Un solo pipeline: reacciona al id de la URL y al botón "Reintentar".
     // switchMap cancela la petición anterior si el id cambia.
     combineLatest([
-      this.route.paramMap.pipe(map(p => Number(p.get('id'))), distinctUntilChanged()),
-      this.retry$,
-    ]).pipe(
+  this.route.paramMap.pipe(map(p => parseProductId(p.get('id'))), distinctUntilChanged()),
+  this.retry$,
+]).pipe(
       filter(([id]) => id > 0),
       tap(() => { this.isLoading.set(true); this.hasError.set(false); }),
       switchMap(([id]) =>
@@ -82,49 +84,52 @@ export class ProductDetail {
       ),
       takeUntilDestroyed(),
     ).subscribe(res => {
-      this.product.set(res);
-      this.initializeProduct(res);
-      this.isLoading.set(false);
-    });
+  this.product.set(res);
+  this.initializeProduct(res);
+  this.isLoading.set(false);
+  this.ensureCanonicalUrl(res);
+});
   }
 
   loadProduct(): void {
     this.retry$.next();
   }
 
-  private initializeProduct(product: ProductResponseFull): void {
-    const sorted = this.sortByPosition(product.variants ?? []);
-    const tonoFromUrl = this.route.snapshot.queryParamMap.get('tono');
+private initializeProduct(product: ProductResponseFull): void {
+  const sorted = this.sortByPosition(product.variants ?? []);
+  const params = this.route.snapshot.queryParamMap;
+  const tonoFromUrl = params.get('tono');
 
-    let variant: VariantResponseFull | undefined;
-    if (tonoFromUrl) {
-      variant = sorted.find(v => v.toneName?.toLowerCase() === tonoFromUrl.toLowerCase());
-    }
-    variant ??= sorted.find(v => v.stock > 0) ?? sorted[0];
-
-    this.selectedVariant.set(variant ?? null);
-    this.quantity.set(1);
-    this.setActiveImageIndex(product.images?.length ?? 0);
+  let variant: VariantResponseFull | undefined;
+  if (tonoFromUrl) {
+    variant = sorted.find(v => v.toneName?.toLowerCase() === tonoFromUrl.toLowerCase());
   }
+  variant ??= sorted.find(v => v.stock > 0) ?? sorted[0];
+
+  this.selectedVariant.set(variant ?? null);
+  this.quantity.set(1);
+
+  // imagen: la de la URL si es válida, si no la de siempre
+  const img = Number(params.get('img'));
+  const defaultIndex = product.images?.length ?? 0;
+  this.setActiveImageIndex(Number.isInteger(img) && img >= 1 ? img - 1 : defaultIndex);
+
+  // visor ampliado
+  this.isLightboxOpen.set(params.get('ver') === '1');
+}
 
   // ── Variantes ────────────────────────────────────────────────────
-  selectVariant(variant: VariantResponseFull): void {
-    if (this.selectedVariant()?.id === variant.id) return;
-    this.selectedVariant.set(variant);
+selectVariant(variant: VariantResponseFull): void {
+  if (this.selectedVariant()?.id === variant.id) return;
+  this.selectedVariant.set(variant);
+  this.setActiveImageIndex(this.product()?.images?.length ?? 0);
 
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { tono: variant.toneName },   // sin encodeURIComponent
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
-
-    this.setActiveImageIndex(this.product()?.images?.length ?? 0);
-
-    if (variant.stock > 0 && this.quantity() > variant.stock) {
-      this.quantity.set(variant.stock);
-    }
+  if (variant.stock > 0 && this.quantity() > variant.stock) {
+    this.quantity.set(variant.stock);
   }
+  this.syncUrl();
+}
+
 
   isVariantSelected(variant: VariantResponseFull): boolean {
     return this.selectedVariant()?.id === variant.id;
@@ -188,9 +193,10 @@ export class ProductDetail {
     return images[this.selectedImageIndex()] ?? images[0];
   });
 
-  selectImage(index: number): void {
-    this.setActiveImageIndex(index);
-  }
+selectImage(index: number): void {
+  this.setActiveImageIndex(index);
+  this.syncUrl();
+}
 
   private setActiveImageIndex(index: number): void {
     this.clearLoadingSpinnerTimeout();
@@ -233,18 +239,20 @@ export class ProductDetail {
   }
 
   // ── Lightbox ─────────────────────────────────────────────────────
-  openLightbox(): void { this.isLightboxOpen.set(true); }
-  closeLightbox(): void { this.isLightboxOpen.set(false); }
+openLightbox(): void { this.isLightboxOpen.set(true);  this.syncUrl(); }
+closeLightbox(): void { this.isLightboxOpen.set(false); this.syncUrl(); }
 
-  nextImage(): void {
-    const total = this.galleryImages().length;
-    this.setActiveImageIndex((this.selectedImageIndex() + 1) % total);
-  }
+nextImage(): void {
+  const total = this.galleryImages().length;
+  this.setActiveImageIndex((this.selectedImageIndex() + 1) % total);
+  this.syncUrl();
+}
 
-  prevImage(): void {
-    const total = this.galleryImages().length;
-    this.setActiveImageIndex((this.selectedImageIndex() - 1 + total) % total);
-  }
+prevImage(): void {
+  const total = this.galleryImages().length;
+  this.setActiveImageIndex((this.selectedImageIndex() - 1 + total) % total);
+  this.syncUrl();
+}
 
   @HostListener('document:keydown', ['$event'])
   handleKeydown(event: KeyboardEvent): void {
@@ -293,4 +301,27 @@ export class ProductDetail {
   goBack(): void {
     this.location.back();
   }
+
+  /** Si el link trae solo el id o un slug viejo, lo deja en su forma correcta. */
+private ensureCanonicalUrl(p: ProductResponseFull): void {
+  const canonical = productSlug(p);
+  if (this.route.snapshot.paramMap.get('id') === canonical) return;
+  this.router.navigate(['/guest/products', canonical], {
+    queryParamsHandling: 'preserve',   // conserva ?tono=...
+    replaceUrl: true,                  // no ensucia el historial
+  });
+}
+
+private syncUrl(): void {
+  this.router.navigate([], {
+    relativeTo: this.route,
+    queryParams: {
+      tono: this.selectedVariant()?.toneName ?? null,
+      img: this.selectedImageIndex() + 1,
+      ver: this.isLightboxOpen() ? 1 : null,   // null lo quita de la URL
+    },
+    queryParamsHandling: 'merge',
+    replaceUrl: true,
+  });
+}
 }

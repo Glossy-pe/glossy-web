@@ -5,7 +5,7 @@
   [class.opacity-60]="!p.active">
 
   <!-- Imagen -->
-  <a [routerLink]="['/guest/products', p.id]"
+  <a [routerLink]="['/guest/products', slug()]"
      class="relative block aspect-square overflow-hidden bg-[#FFFDF9]">
 
     @if (mainImageUrl(); as url) {
@@ -34,7 +34,7 @@
   <div class="flex flex-1 flex-col pt-2">
     <div class="mb-2 flex-1">
       <h3 class="line-clamp-2 text-xs font-black uppercase leading-tight tracking-tighter text-gray-800 sm:text-sm">
-        <a [routerLink]="['/guest/products', p.id]"
+        <a [routerLink]="['/guest/products', slug()]"
            [title]="p.name"
            class="transition-colors hover:text-[#FF8DA1]">
           {{ p.name }}
@@ -47,14 +47,14 @@
     <!-- Precio + acción -->
     <div class="mt-auto flex items-center justify-between border-t border-[#F0FAFF]">
       <span class="text-sm font-black text-[#FF8DA1] sm:text-base">
-        @if (price() !== null) {
-          {{ price() | currency:'PEN':'symbol-narrow' }}
-        } @else {
-          S/ --
-        }
-      </span>
+  @if (price() !== null) {
+    S/ {{ price() | number:'1.2-2' }}
+  } @else {
+    S/ --
+  }
+</span>
 
-      <a [routerLink]="['/guest/products', p.id]"
+      <a [routerLink]="['/guest/products', slug()]"
          aria-label="Ver producto"
          class="ml-auto flex h-8 w-8 items-center justify-center bg-[#F0FAFF] text-[#49B6D6] transition-colors hover:bg-[#49B6D6] hover:text-white">
         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

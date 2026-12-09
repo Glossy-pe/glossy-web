@@ -1,0 +1,11 @@
+video:fullscreen {
+  object-fit: contain;
+  background: #000;
+}
+
+// Safari
+video:-webkit-full-screen {
+  object-fit: contain;
+  background: #000;
+}
+
