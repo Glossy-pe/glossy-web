@@ -10,6 +10,7 @@ import { CfImagePipe } from '../../../../../shared/pipes/cf-image.pipe';
 import { IMAGE_SIZES } from '../../../../../shared/utils/image-url';
 import { DecimalPipe } from '@angular/common';
 import { parseProductId, productSlug } from '../../../../../shared/utils/slug';
+import { PRODUCT_VIEW_CONFIG } from '../../config/product-view.config';
 
 interface GalleryImage {
   url: string;
@@ -35,6 +36,7 @@ export class ProductDetail {
   private router = inject(Router);
   private location = inject(Location);
   private productService = inject(ProductService);
+  readonly config = inject(PRODUCT_VIEW_CONFIG);
 
   readonly mediumWidth = IMAGE_SIZES.medium;
   readonly miniWidth = IMAGE_SIZES.mini;
@@ -73,7 +75,7 @@ export class ProductDetail {
       filter(([id]) => id > 0),
       tap(() => { this.isLoading.set(true); this.hasError.set(false); }),
       switchMap(([id]) =>
-        this.productService.getByIdCached(id).pipe(
+  this.productService.getByIdCached(id, this.config.audience).pipe(
           catchError(err => {
             console.error(err);
             this.hasError.set(true);
@@ -96,15 +98,15 @@ export class ProductDetail {
   }
 
 private initializeProduct(product: ProductResponseFull): void {
-  const sorted = this.sortByPosition(product.variants ?? []);
+  const variants = this.sortedVariants(); // product() ya está seteado antes de llamar aquí
   const params = this.route.snapshot.queryParamMap;
   const tonoFromUrl = params.get('tono');
 
   let variant: VariantResponseFull | undefined;
   if (tonoFromUrl) {
-    variant = sorted.find(v => v.toneName?.toLowerCase() === tonoFromUrl.toLowerCase());
+    variant = variants.find(v => v.toneName?.toLowerCase() === tonoFromUrl.toLowerCase());
   }
-  variant ??= sorted.find(v => v.stock > 0) ?? sorted[0];
+  variant ??= variants.find(v => v.stock > 0) ?? variants[0];
 
   this.selectedVariant.set(variant ?? null);
   this.quantity.set(1);
@@ -135,13 +137,16 @@ selectVariant(variant: VariantResponseFull): void {
     return this.selectedVariant()?.id === variant.id;
   }
 
-  sortedVariants = computed<VariantResponseFull[]>(() => {
-    const active = this.sortByPosition(this.product()?.variants ?? []).filter(v => v.active);
-    return [...active.filter(v => v.stock > 0), ...active.filter(v => v.stock <= 0)];
-  });
+  sortedVariants = computed<VariantResponseFull[]>(() =>
+    this.sortByPosition(this.product()?.variants ?? []).filter(v => v.active)
+  );
 
   availableCount = computed(() => this.sortedVariants().filter(v => v.stock > 0).length);
   allSoldOut = computed(() => this.sortedVariants().length > 0 && this.availableCount() === 0);
+
+  saleTemplates = computed(() =>
+  [...(this.product()?.saleTemplates ?? [])].sort((a, b) => a.totalUnits - b.totalUnits)
+);
 
   isSoldOut(variant: VariantResponseFull): boolean {
     return variant.stock <= 0;
@@ -160,7 +165,7 @@ selectVariant(variant: VariantResponseFull): void {
   galleryImages = computed<GalleryImage[]>(() => {
     const product = this.product();
     const variant = this.selectedVariant();
-    const isOutOfStock = (variant?.stock ?? 0) === 0;
+    const isOutOfStock = !variant || this.isSoldOut(variant);
 
     const productImages: GalleryImage[] = this.sortByPosition(product?.images ?? [])
       .filter(img => !!img.url)
@@ -308,9 +313,9 @@ prevImage(): void {
 private ensureCanonicalUrl(p: ProductResponseFull): void {
   const canonical = productSlug(p);
   if (this.route.snapshot.paramMap.get('id') === canonical) return;
-  this.router.navigate(['/guest/products', canonical], {
-    queryParamsHandling: 'preserve',   // conserva ?tono=...
-    replaceUrl: true,                  // no ensucia el historial
+  this.router.navigate([this.config.basePath, 'products', canonical], {
+    queryParamsHandling: 'preserve',
+    replaceUrl: true,
   });
 }
 

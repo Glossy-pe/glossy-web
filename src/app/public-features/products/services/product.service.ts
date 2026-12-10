@@ -1,59 +1,72 @@
 import { Injectable } from "@angular/core";
+import { HttpClient, HttpParams } from "@angular/common/http";
+import { catchError, Observable, shareReplay, throwError } from "rxjs";
 import { PageResponse } from "../../../../shared/models/page-response.model";
 import { environment } from "../../../../environments/environment";
-import { HttpClient } from "@angular/common/http";
 import { ProductResponseFull } from "../models/product-response-full.model";
-import { catchError, Observable, shareReplay, throwError } from "rxjs";
-import { ProductResponse } from "../models/product-response.model";
-
+import { Audience } from "../config/product-view.config";
 
 @Injectable({
   providedIn: 'root',
 })
 export class ProductService {
-    private readonly baseUrl = `${environment.apiUrl}/api/guest/products`;
-private detailCache = new Map<number, { at: number; req$: Observable<ProductResponseFull> }>();
-private static readonly DETAIL_TTL_MS = 60_000;
+  private readonly baseUrl = `${environment.apiUrl}/api/guest/products`;
+  private static readonly DETAIL_TTL_MS = 60_000;
+
+  // clave: `${audience}:${id}` → no mezcla precios retail/mayorista
+  private detailCache = new Map<string, { at: number; req$: Observable<ProductResponseFull> }>();
+
   constructor(private http: HttpClient) {}
 
   getAllProducts(
     page: number = 0,
     size: number = 10,
     categoryId?: number,
-    sort?: string
+    sort?: string,
+    audience: Audience = 'retail',
   ): Observable<PageResponse<ProductResponseFull>> {
-    let params: any = { page, size };
-    if (categoryId != null) params.categoryId = categoryId;
-    if (sort)              params.sort = sort;
-    return this.http.get<PageResponse<ProductResponseFull>>(this.baseUrl + '/full', { params });
+    let params = new HttpParams()
+      .set('page', page)
+      .set('size', size)
+      .set('audience', audience);
+    if (categoryId != null) params = params.set('categoryId', categoryId);
+    if (sort)               params = params.set('sort', sort);
+    return this.http.get<PageResponse<ProductResponseFull>>(`${this.baseUrl}/full`, { params });
   }
 
-  search(q: string, categoryId?: number, active?: boolean): Observable<ProductResponseFull[]> {
-    let params: any = { q };
-    if (categoryId !== undefined) params.categoryId = categoryId;
-    if (active !== undefined) params.active = active;
+  search(
+    q: string,
+    categoryId?: number,
+    active?: boolean,
+    audience: Audience = 'retail',
+  ): Observable<ProductResponseFull[]> {
+    let params = new HttpParams()
+      .set('q', q)
+      .set('audience', audience);
+    if (categoryId != null)  params = params.set('categoryId', categoryId);
+    if (active !== undefined) params = params.set('active', active);
     return this.http.get<ProductResponseFull[]>(`${this.baseUrl}/search`, { params });
   }
 
-    getById(id: number): Observable<ProductResponseFull> {
-    return this.http.get<ProductResponseFull>(`${this.baseUrl}/${id}`);
+  getById(id: number, audience: Audience = 'retail'): Observable<ProductResponseFull> {
+    const params = new HttpParams().set('audience', audience);
+    return this.http.get<ProductResponseFull>(`${this.baseUrl}/${id}`, { params });
   }
-  
 
+  getByIdCached(id: number, audience: Audience = 'retail'): Observable<ProductResponseFull> {
+    const key = `${audience}:${id}`;
+    const hit = this.detailCache.get(key);
+    if (hit && Date.now() - hit.at < ProductService.DETAIL_TTL_MS) return hit.req$;
 
-  getByIdCached(id: number): Observable<ProductResponseFull> {
-  const hit = this.detailCache.get(id);
-  if (hit && Date.now() - hit.at < ProductService.DETAIL_TTL_MS) return hit.req$;
+    const req$ = this.getById(id, audience).pipe(
+      catchError(err => {
+        this.detailCache.delete(key);   // no cachear errores
+        return throwError(() => err);
+      }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
 
-  const req$ = this.getById(id).pipe(
-    catchError(err => {
-      this.detailCache.delete(id);   // no cachear errores
-      return throwError(() => err);
-    }),
-    shareReplay({ bufferSize: 1, refCount: false }),
-  );
-
-  this.detailCache.set(id, { at: Date.now(), req$ });
-  return req$;
-}
+    this.detailCache.set(key, { at: Date.now(), req$ });
+    return req$;
+  }
 }

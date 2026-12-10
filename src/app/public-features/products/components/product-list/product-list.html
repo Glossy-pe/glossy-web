@@ -3,26 +3,31 @@
   <!-- Header -->
   <div class="mb-6 flex items-center justify-between border-b-2 border-dashed border-[#FFDDE4] p-4">
     <h1 class="text-2xl font-black uppercase tracking-tighter text-gray-800">
-      Productos <span class="text-[#FF8DA1]">✨</span>
+      {{ config.title }} <span class="text-[#FF8DA1]">✨</span>
     </h1>
-    <select [ngModel]="sort()" (ngModelChange)="onSortChange($event)"
-      class="border-2 border-[#FFDDE4] bg-white px-3 py-2 text-[10px] font-black uppercase tracking-widest text-gray-600 outline-none focus:border-[#FF8DA1] cursor-pointer">
-      <option value="">✨ Relevancia</option>
-      <option value="newest">🆕 Más nuevos</option>
-      <option value="price_asc">💸 Menor precio</option>
-      <option value="price_desc">💎 Mayor precio</option>
-    </select>
+
+    @if (config.showSort) {
+      <select [ngModel]="sort()" (ngModelChange)="onSortChange($event)"
+        class="border-2 border-[#FFDDE4] bg-white px-3 py-2 text-[10px] font-black uppercase tracking-widest text-gray-600 outline-none focus:border-[#FF8DA1] cursor-pointer">
+        <option value="">✨ Relevancia</option>
+        <option value="newest">🆕 Más nuevos</option>
+        <option value="price_asc">💸 Menor precio</option>
+        <option value="price_desc">💎 Mayor precio</option>
+      </select>
+    }
   </div>
 
   <!-- Search -->
-  <div class="relative mb-6 px-2">
-    <input type="text" [ngModel]="query()" (ngModelChange)="onQueryChange($event)"
-      placeholder="BUSCAR PRODUCTOS..."
-      class="w-full border-2 border-[#F0FAFF] bg-white py-3.5 pl-11 pr-10 text-xs font-bold uppercase tracking-wider text-gray-700 outline-none focus:border-[#FF8DA1] placeholder:text-gray-300"/>
-    @if (query()) {
-      <button (click)="onQueryChange('')" class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#FF8DA1]">✕</button>
-    }
-  </div>
+  @if (config.showSearch) {
+    <div class="relative mb-6 px-2">
+      <input type="text" [ngModel]="query()" (ngModelChange)="onQueryChange($event)"
+        placeholder="BUSCAR PRODUCTOS..."
+        class="w-full border-2 border-[#F0FAFF] bg-white py-3.5 pl-11 pr-10 text-xs font-bold uppercase tracking-wider text-gray-700 outline-none focus:border-[#FF8DA1] placeholder:text-gray-300"/>
+      @if (query()) {
+        <button (click)="onQueryChange('')" class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#FF8DA1]">✕</button>
+      }
+    </div>
+  }
 
   <!-- Grid -->
   <div class="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
@@ -34,7 +39,7 @@
     @if (loading() && products().length === 0) {
       @for (i of [1,2,3,4,5,6,7,8,9,10,11,12]; track i) {
         <div class="animate-pulse border-2 border-[#F0FAFF] bg-white p-4">
-          <div class="aspect-[3/4] bg-[#46391f]"></div>
+          <div class="aspect-[3/4] bg-[#F0FAFF]"></div>
           <div class="mt-3 h-3 w-3/4 bg-gray-200"></div>
           <div class="mt-2 h-4 w-16 bg-[#FFDDE4]"></div>
         </div>

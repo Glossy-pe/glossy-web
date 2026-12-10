@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './manager-features/authentication/guards/auth.guard';
+import { PRODUCT_VIEW_CONFIG, WHOLESALE_VIEW } from './public-features/products/config/product-view.config';
 
 export const routes: Routes = [
   // Rutas admin con layout y guard
@@ -103,6 +104,17 @@ export const routes: Routes = [
       { path: 'adviento/:code', loadComponent: () => import('./public-features/campaigns/components/advent-calendar/advent-calendar').then(m => m.AdventCalendar) },
     ]
   },
+
+{
+  path: 'wholesaler',
+  loadComponent: () => import('./layout/guest-layout/guest-layout').then(m => m.GuestLayout),
+  providers: [{ provide: PRODUCT_VIEW_CONFIG, useValue: WHOLESALE_VIEW }],
+  children: [
+    { path: 'products', loadComponent: () => import('./public-features/products/components/product-list/product-list').then(m => m.ProductList) },
+    { path: 'products/:id', loadComponent: () => import('./public-features/products/components/product-detail/product-detail').then(m => m.ProductDetail) },
+  ]
+},
+
   {
     path: 'orders/:token',
     loadComponent: () => import('./public-features/orders/components/order-detail/order-detail').then(m => m.OrderDetail)
