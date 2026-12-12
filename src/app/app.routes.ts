@@ -120,5 +120,6 @@ export const routes: Routes = [
     loadComponent: () => import('./public-features/orders/components/order-detail/order-detail').then(m => m.OrderDetail)
   },
   { path: 'tracking-agencies', loadComponent: () => import('./public-features/tracking/components/agencies-map/agencies-map').then(m => m.AgenciesMap) },
+  { path: 'makeup-test', loadComponent: () => import('./public-features/products/components/product-makeup-test/components/lipstick-try-on.component/lipstick-try-on.component').then(m => m.LipstickTryOnComponent) },
   { path: '**', redirectTo: 'guest/products' }
 ];
