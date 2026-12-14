@@ -1,4 +1,4 @@
-import { Component, ElementRef, Input, OnInit, signal, ViewChild } from '@angular/core';
+import { Component, ElementRef, inject, Input, OnInit, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, finalize } from 'rxjs/operators';
@@ -7,7 +7,8 @@ import { PageResponse } from '../../../../../shared/models/page-response.model';
 import { OrderStatusResponse } from '../../models/order-status-response.model';
 import { OrderResponseFull } from '../../models/order-response-full.model';
 import { Subject } from 'rxjs';
-
+import { ShippingExportService } from '../../../../public-features/tracking/services/shipping-export.service';
+import { ShippingIssue, SkippedOrder } from '../../../../../shared/utils/shipping-excel.util';
 @Component({
   selector: 'app-order-list',
   imports: [CommonModule, RouterLink],
@@ -16,8 +17,14 @@ import { Subject } from 'rxjs';
 })
 export class OrderList implements OnInit {
 
+  exportSkipped = signal<SkippedOrder[]>([]);
   private searchSubject = new Subject<string>();
   @ViewChild('statusSelect') statusSelect!: ElementRef<HTMLSelectElement>;
+
+  private shippingExport = inject(ShippingExportService); // o en el constructor
+isExporting = signal(false);
+exportIssues = signal<ShippingIssue[]>([]);
+exportError = signal('');
 
   search = signal('');
   page = signal<PageResponse<OrderResponseFull> | null>(null);
@@ -61,6 +68,27 @@ export class OrderList implements OnInit {
     this.restoreFromUrl();   // 👈 lee el estado inicial desde la URL
     this.loadOrders();
   }
+
+async exportPendingShipping(): Promise<void> {
+  const status = this.statuses().find(s => s.code?.toUpperCase() === 'PENDIENTE_ENVIO');
+  if (!status) { this.exportError.set('No se encontró el estado PENDIENTE_ENVIO.'); return; }
+
+  this.isExporting.set(true);
+  this.exportError.set('');
+  this.exportIssues.set([]);
+  this.exportSkipped.set([]);
+  try {
+    const res = await this.shippingExport.exportByStatus(status.id);
+    if (res.count === 0) this.exportError.set('No hay órdenes SHALOM completas en PENDIENTE_ENVIO.');
+    this.exportIssues.set(res.issues);
+    this.exportSkipped.set(res.skipped);
+  } catch (e) {
+    console.error(e);
+    this.exportError.set('No se pudo generar el Excel.');
+  } finally {
+    this.isExporting.set(false);
+  }
+}
 
   // 👈 Lee query params y setea signals sin volver a navegar
   private restoreFromUrl(): void {
@@ -179,6 +207,9 @@ private syncUrlAndLoad(): void {
       .create({
         customerName: 'DEFAULT',
         customerAddress: 'NA',
+        size: 'NA',
+        dni: 'NA',
+        shipper: 'SHALOM',
         description: 'NA',
         orderCode: '',
         orderStatusId: 1,
@@ -247,6 +278,9 @@ private syncUrlAndLoad(): void {
       .create({
         customerName,
         customerAddress: 'NA',
+        size: 'NA',
+        dni: 'NA',
+        shipper: 'SHALOM',
         description: 'NA',
         orderCode: '',
         orderStatusId: 1,

@@ -101,10 +101,8 @@
             <div>
                 <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-400">Dirección</span>
                 @if (isEditing()) {
-                <input type="text" [formControl]="$any(form.get('customerAddress'))"
-                    class="w-full rounded-lg border px-2.5 py-1.5 text-sm text-gray-800 outline-none transition focus:border-gray-400 focus:ring-2 focus:ring-gray-100"
-                    [class.border-red-300]="isInvalid('customerAddress')"
-                    [class.border-gray-200]="!isInvalid('customerAddress')" />
+                <app-address-autocomplete [formControl]="$any(form.get('customerAddress'))"
+                    [invalid]="isInvalid('customerAddress')" />
                 @if (isInvalid('customerAddress')) {
                 <p class="mt-1 text-xs text-red-500">La dirección es requerida.</p>
                 }
@@ -112,6 +110,69 @@
                 <span class="text-sm text-gray-800">{{ order()!.customerAddress }}</span>
                 }
             </div>
+
+            <!-- Talla -->
+            <div>
+                <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-400">Talla</span>
+                @if (isEditing()) {
+                <input type="text" list="size-options" autocomplete="off" placeholder="Selecciona o escribe"
+                    [formControl]="$any(form.get('size'))"
+                    class="w-full rounded-lg border px-2.5 py-1.5 text-sm uppercase text-gray-800 outline-none transition focus:border-gray-400 focus:ring-2 focus:ring-gray-100"
+                    [class.border-red-300]="isInvalid('size')" [class.border-gray-200]="!isInvalid('size')" />
+                <datalist id="size-options">
+                    @for (s of sizes; track s) {
+                    <option [value]="s"></option>
+                    }
+                </datalist>
+                @if (isInvalid('size')) {
+                <p class="mt-1 text-xs text-red-500">Selecciona una talla válida (XXS, XS, S, M, L).</p>
+                }
+                } @else {
+                <span class="text-sm text-gray-800">{{ order()!.size || '—' }}</span>
+                }
+            </div>
+
+            <!-- DNI -->
+            <div>
+                <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-400">DNI</span>
+                @if (isEditing()) {
+                <input type="text" inputmode="numeric" [formControl]="$any(form.get('dni'))"
+                    class="w-full rounded-lg border px-2.5 py-1.5 text-sm text-gray-800 outline-none transition focus:border-gray-400 focus:ring-2 focus:ring-gray-100"
+                    [class.border-red-300]="isInvalid('dni')" [class.border-gray-200]="!isInvalid('dni')" />
+                @if (isInvalid('dni')) {
+                <p class="mt-1 text-xs text-red-500">El DNI es requerido.</p>
+                }
+                } @else {
+                <span class="text-sm text-gray-800">{{ order()!.dni || '—' }}</span>
+                }
+            </div>
+
+<!-- Transportista -->
+<div>
+    <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-400">
+        Transportista
+    </span>
+
+    @if (isEditing()) {
+        <input
+            type="text"
+            list="shipper-options"
+            [formControl]="$any(form.get('shipper'))"
+            placeholder="Transportista (opcional)"
+            class="w-full rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm text-gray-800 outline-none transition focus:border-gray-400 focus:ring-2 focus:ring-gray-100"
+        />
+
+        <datalist id="shipper-options">
+            <option value="SHALOM"></option>
+            <option value="INDRIVE"></option>
+            <option value="RECOJO"></option>
+        </datalist>
+    } @else {
+        <span class="text-sm text-gray-800">
+            {{ order()!.shipper || '—' }}
+        </span>
+    }
+</div>
 
             <!-- Estado -->
             <div>
@@ -131,7 +192,8 @@
                 }
                 } @else {
                 @if (currentStatus()) {
-                <span class="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
+                <span
+                    class="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
                     {{ currentStatus()!.code }}
                 </span>
                 <span class="ml-1.5 text-xs text-gray-500">{{ currentStatus()!.description }}</span>
@@ -147,8 +209,7 @@
                 @if (isEditing()) {
                 <input type="datetime-local" [formControl]="$any(form.get('expiresAt'))"
                     class="w-full rounded-lg border px-2.5 py-1.5 text-sm text-gray-800 outline-none transition focus:border-gray-400 focus:ring-2 focus:ring-gray-100"
-                    [class.border-red-300]="isInvalid('expiresAt')"
-                    [class.border-gray-200]="!isInvalid('expiresAt')" />
+                    [class.border-red-300]="isInvalid('expiresAt')" [class.border-gray-200]="!isInvalid('expiresAt')" />
                 } @else {
                 <span class="text-sm text-gray-800">{{ order()!.expiresAt | date:'dd/MM/yyyy HH:mm' }}</span>
                 }
@@ -156,7 +217,8 @@
 
             <!-- Envío programado -->
             <div>
-                <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-400">Envío programado</span>
+                <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-400">Envío
+                    programado</span>
                 @if (isEditing()) {
                 <input type="datetime-local" [formControl]="$any(form.get('scheduledSendAt'))"
                     class="w-full rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm text-gray-800 outline-none transition focus:border-gray-400 focus:ring-2 focus:ring-gray-100" />
@@ -169,26 +231,24 @@
 
             <!-- Token público (fila completa) -->
             <div class="sm:col-span-2 lg:col-span-4">
-                <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-400">Token público</span>
+                <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-400">Token
+                    público</span>
                 <div class="flex items-center gap-2 rounded-lg bg-gray-50 px-2.5 py-1.5">
                     <a [href]="orderUrl()" target="_blank"
                         class="min-w-0 flex-1 truncate font-mono text-xs text-blue-600 hover:underline">
                         {{ orderUrl() }}
                     </a>
                     <button (click)="copyOrderUrl()" class="flex shrink-0 items-center gap-1 transition-colors"
-                        [class]="copied() ? 'text-green-500' : 'text-gray-400 hover:text-gray-600'"
-                        title="Copiar URL">
+                        [class]="copied() ? 'text-green-500' : 'text-gray-400 hover:text-gray-600'" title="Copiar URL">
                         @if (copied()) {
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                            stroke-linejoin="round">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <polyline points="20 6 9 17 4 12" />
                         </svg>
                         <span class="text-xs font-medium">Copiado</span>
                         } @else {
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                            stroke-linejoin="round">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
                             <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
                         </svg>
@@ -199,7 +259,8 @@
 
             <!-- Descripción (fila completa) -->
             <div class="sm:col-span-2 lg:col-span-4">
-                <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-400">Descripción</span>
+                <span
+                    class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-400">Descripción</span>
                 @if (isEditing()) {
                 <textarea [formControl]="$any(form.get('description'))" rows="3"
                     class="w-full resize-y rounded-lg border px-2.5 py-1.5 text-sm text-gray-800 outline-none transition focus:border-gray-400 focus:ring-2 focus:ring-gray-100"
@@ -215,7 +276,8 @@
         </div>
 
         <!-- Totales y fechas: 2 col móvil, 4 desde sm -->
-        <div class="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-gray-100 bg-gray-50/50 px-4 py-3 sm:grid-cols-4 sm:px-5">
+        <div
+            class="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-gray-100 bg-gray-50/50 px-4 py-3 sm:grid-cols-4 sm:px-5">
             <div>
                 <span class="block text-[11px] font-medium uppercase tracking-wide text-gray-400">Total</span>
                 <span class="text-sm font-semibold text-gray-900">S/ {{ order()!.total | number:'1.2-2' }}</span>

@@ -6,14 +6,17 @@ import { finalize } from 'rxjs/operators';
 import { OrderService } from '../../../services/order.service';
 import { OrderResponseFull } from '../../../models/order-response-full.model';
 import { OrderStatusResponse } from '../../../models/order-status-response.model';
+import { AddressAutocomplete } from '../../address-autocomplete/address-autocomplete';
 
 @Component({
   selector: 'app-order-main-detail',
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, AddressAutocomplete],
   templateUrl: './order-main-detail.html',
   styleUrl: './order-main-detail.scss',
 })
 export class OrderMainDetail {
+  
+  readonly sizes = ['XXS', 'XS', 'S', 'M', 'L'];
 
   @Input({ required: true }) orderId!: number;
   
@@ -64,16 +67,19 @@ export class OrderMainDetail {
   deleteConfirmInput = signal('');
 
   private buildForm(): void {
-    this.form = this.fb.group({
-      customerName: ['', Validators.required],
-      customerAddress: ['', Validators.required],
-      description: [''],
-      orderStatusId: [null, Validators.required],
-      expiresAt: [null],
-      scheduledSendAt: [null],   // nuevo
-      publicToken: ['']
-    });
-  }
+  this.form = this.fb.group({
+    customerName: ['', Validators.required],
+    customerAddress: [''],
+    size: [''],
+    dni: [''],
+    shipper: [''],
+    description: [''],
+    orderStatusId: [null, Validators.required],
+    expiresAt: [null],
+    scheduledSendAt: [null],
+    publicToken: ['']
+  });
+}
 
   loadStatuses(): void {
     this.orderService.getStatuses().subscribe({
@@ -107,6 +113,9 @@ export class OrderMainDetail {
     this.form.patchValue({
       customerName: o.customerName,
       customerAddress: o.customerAddress,
+      size: o.size,
+      dni: o.dni,
+      shipper: o.shipper,
       description: o.description,
       orderStatusId: o.orderStatusId,
       expiresAt: o.expiresAt
@@ -139,6 +148,7 @@ export class OrderMainDetail {
 
     const value = {
       ...this.form.value,
+      size: this.form.value.size?.toUpperCase(),
       scheduledSendAt: this.form.value.scheduledSendAt || null,
     };
 

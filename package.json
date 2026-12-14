@@ -43,6 +43,7 @@
     "@popperjs/core": "^2.11.8",
     "@stomp/stompjs": "^7.3.0",
     "bootstrap": "^5.3.8",
+    "exceljs": "^4.4.0",
     "express": "^5.1.0",
     "jspdf": "^4.0.0",
     "jspdf-autotable": "^5.0.7",

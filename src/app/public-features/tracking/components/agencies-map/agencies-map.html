@@ -79,13 +79,20 @@
         </svg>
       </button>
 
-      <p class="text-xs font-bold uppercase tracking-widest mb-1"
-         [class.text-green-600]="selected()!.estadoAgencia.includes('ATENDIENDO')"
-         [class.text-red-600]="!selected()!.estadoAgencia.includes('ATENDIENDO')">
-        {{ selected()!.estadoAgencia.includes('ATENDIENDO') ? 'Abierto' : 'Cerrado' }}
-      </p>
-      <h2 class="text-sm font-bold text-gray-900 leading-snug pr-6 mb-4 line-clamp-3">{{ selected()!.nombre }}</h2>
+@if (estado(); as e) {
+  <p class="text-xs font-bold uppercase tracking-widest mb-1"
+     [class.text-green-600]="e === 'abierto'"
+     [class.text-red-600]="e === 'cerrado'">
+    {{ e === 'abierto' ? 'Abierto' : 'Cerrado' }}
+  </p>
+}
+<h2 class="text-sm font-bold text-gray-900 leading-snug pr-6 mb-2 line-clamp-3">{{ selected()!.nombre }}</h2>
 
+<div class="mb-4 space-y-0.5 text-xs text-gray-500">
+  <p>{{ selected()!.direccion }}</p>
+  <p>Lun–Sáb: {{ selected()!.horarioSemana }}</p>
+  <p>Dom: {{ selected()!.horarioDomingo }}</p>
+</div>
       <button class="w-full h-11 bg-blue-600 text-white text-sm font-bold rounded-xl hover:bg-blue-700 active:scale-98 transition-all"
               (click)="openForm()">
         Seleccionar agencia

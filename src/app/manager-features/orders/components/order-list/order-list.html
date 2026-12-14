@@ -8,6 +8,7 @@
       <p class="mt-0.5 text-sm text-gray-400">{{ page()!.totalElements }} órdenes en total</p>
       }
     </div>
+<div class="flex gap-2">
     <button (click)="confirmCreate()" [disabled]="isCreating()"
       class="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-gray-700 disabled:opacity-60 flex items-center gap-2">
       @if (isCreating()) {
@@ -20,6 +21,26 @@
       + Nueva orden
       }
     </button>
+
+    <button (click)="exportPendingShipping()" [disabled]="isExporting()"
+  class="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-60">
+  {{ isExporting() ? 'Generando...' : 'Exportar pendientes de envío' }}
+</button>
+</div>
+
+@if (exportError()) {
+<p class="mb-3 text-sm text-red-500">{{ exportError() }}</p>
+}
+@if (exportIssues().length) {
+<div class="mb-4 rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-xs text-yellow-800">
+  <p class="mb-1 font-medium">Revisa estas órdenes en el Excel:</p>
+  @for (i of exportIssues(); track $index) {
+  <p>{{ i.orderCode }} · {{ i.customerName }} → {{ i.problem }}</p>
+  }
+</div>
+}
+
+
   </div>
 
   <div class="mb-4">
@@ -134,12 +155,35 @@
       </div>
 
       <!-- Cliente -->
-      <h3 class="mb-1 truncate text-base font-semibold text-gray-900">
-        {{ order.customerName }}
-      </h3>
-      <p class="mb-4 truncate text-sm text-gray-500">
-        {{ order.customerAddress }}
-      </p>
+<h3 class="mb-1 truncate text-base font-semibold text-gray-900">
+  {{ order.customerName }}
+</h3>
+<p class="mb-3 truncate text-sm text-gray-500">
+  {{ order.customerAddress }}
+</p>
+
+<!-- Talla, DNI y transportista -->
+@if (order.size || order.dni || order.shipper) {
+<div class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+  @if (order.size) {
+  <span class="rounded-md bg-gray-900 px-2 py-0.5 font-semibold text-white">
+    {{ order.size }}
+  </span>
+  }
+  @if (order.dni) {
+  <span class="flex items-center gap-1">
+    <span class="text-[10px] font-medium uppercase tracking-wide text-gray-400">DNI</span>
+    <span class="font-mono text-gray-700">{{ order.dni }}</span>
+  </span>
+  }
+  @if (order.shipper) {
+  <span class="flex min-w-0 items-center gap-1">
+    <span class="text-[10px] font-medium uppercase tracking-wide text-gray-400">Envío</span>
+    <span class="truncate text-gray-700">{{ order.shipper }}</span>
+  </span>
+  }
+</div>
+}
 
       <!-- Total -->
       <div class="mb-4 text-lg font-bold text-gray-900">

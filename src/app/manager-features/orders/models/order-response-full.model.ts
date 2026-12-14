@@ -6,6 +6,9 @@ export interface OrderResponseFull {
   id: number;
   customerName: string;
   customerAddress: string;
+  size: string;
+  dni: string;
+  shipper: string;
   description: string;
   orderCode: string;
   orderStatusId: number;
