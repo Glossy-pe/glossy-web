@@ -10,7 +10,6 @@ export interface OrderResponseFull {
   orderStatusId: number;
   orderStatus: OrderStatusResponse | null;
   packed: boolean;
-  separated: boolean;
   paid: boolean;
   costTotal: number;
   total: number;

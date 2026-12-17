@@ -6,6 +6,5 @@ export interface ProductOrderVariant {
   toneCode: string | null;
   unitPrice: number | null;
   amountPaid: number | null;
-  isSeparated: boolean;
   isPacked: boolean;
 }

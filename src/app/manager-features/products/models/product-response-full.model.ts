@@ -9,6 +9,8 @@ export interface ProductResponseFull {
   label: string;
   active: boolean;
   categoryId: number;
+  brandId?: number | null;
+  brandName?: string;
   images: ProductImageResponse[];
   variants: VariantResponseFull[];
 }

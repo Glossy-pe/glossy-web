@@ -6,4 +6,5 @@ export interface ProductResponse {
   label: string;
   active: boolean;
   categoryId: number;
+  brandId?: number | null;
 }

@@ -58,6 +58,19 @@
           </div>
 
           <div>
+            <span class="block text-[11px] font-semibold tracking-widest uppercase text-gray-400 mb-1">Marca</span>
+            <p class="m-0 text-sm text-gray-800">
+              @if (prod.brandId) {
+                <a [routerLink]="['/manager/brands', prod.brandId]" class="font-medium text-blue-600 hover:underline">
+                  {{ getBrandName(prod.brandId) }}
+                </a>
+              } @else {
+                <span class="text-gray-500">Genérica</span>
+              }
+            </p>
+          </div>
+
+          <div>
             <span class="block text-[11px] font-semibold tracking-widest uppercase text-gray-400 mb-1">Etiqueta</span>
             <p class="m-0 text-sm text-gray-800">
               @if (prod.label) {
@@ -107,7 +120,7 @@
               class="border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 resize-y focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition"></textarea>
           </div>
 
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div class="flex flex-col gap-1">
               <label class="text-[11px] font-semibold tracking-widest uppercase text-gray-400" for="f-category">Categoría</label>
               <select id="f-category" formControlName="categoryId"
@@ -115,6 +128,17 @@
                 <option [ngValue]="null" disabled>Selecciona una categoría</option>
                 @for (cat of categories(); track cat.id) {
                   <option [ngValue]="cat.id">{{ cat.name }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label class="text-[11px] font-semibold tracking-widest uppercase text-gray-400" for="f-brand">Marca</label>
+              <select id="f-brand" formControlName="brandId"
+                class="border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition bg-white">
+                <option [ngValue]="null">Genérica (sin marca)</option>
+                @for (b of brands(); track b.id) {
+                  <option [ngValue]="b.id">{{ b.name }}</option>
                 }
               </select>
             </div>

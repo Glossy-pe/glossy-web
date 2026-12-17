@@ -9,9 +9,11 @@ import { OrderResponseFull } from '../../models/order-response-full.model';
 import { Subject } from 'rxjs';
 import { ShippingExportService } from '../../../../public-features/tracking/services/shipping-export.service';
 import { ShippingIssue, SkippedOrder } from '../../../../../shared/utils/shipping-excel.util';
+import { CustomerAutocomplete } from '../../../customers/components/customer-autocomplete/customer-autocomplete';
+import { CustomerResponse } from '../../../customers/models/customer.model';
 @Component({
   selector: 'app-order-list',
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, CustomerAutocomplete],
   templateUrl: './order-list.html',
   styleUrl: './order-list.scss',
 })
@@ -36,6 +38,8 @@ exportError = signal('');
   showCreateConfirm = signal(false);
   showExportConfirm = signal(false);
   newCustomerName = signal('');
+  selectedCustomerForCreate = signal<CustomerResponse | null>(null);
+  createAsQuote = signal(false);
 
   statuses = signal<OrderStatusResponse[]>([]);
   selectedStatusId = signal<number | undefined>(2);
@@ -256,35 +260,57 @@ private syncUrlAndLoad(): void {
   confirmCreate(): void {
     this.showCreateConfirm.set(true);
     this.newCustomerName.set('');
+    this.selectedCustomerForCreate.set(null);
+    this.createAsQuote.set(false);
   }
 
   cancelCreate(): void {
     this.showCreateConfirm.set(false);
+    this.selectedCustomerForCreate.set(null);
+    this.createAsQuote.set(false);
+  }
+
+  onCreateCustomerSelected(customer: CustomerResponse): void {
+    this.selectedCustomerForCreate.set(customer);
+    this.newCustomerName.set(customer.name);
   }
 
   confirmAndCreate(): void {
     const name = this.newCustomerName().trim();
     if (!name) return;
+    const selected = this.selectedCustomerForCreate();
+    const asQuote = this.createAsQuote();
     this.showCreateConfirm.set(false);
-    this.createDefaultWithName(name);
+    this.createDefaultWithName(name, selected, asQuote);
   }
 
-  createDefaultWithName(customerName: string): void {
+  createDefaultWithName(
+    customerName: string,
+    customer: CustomerResponse | null = null,
+    asQuote = false
+  ): void {
     this.isCreating.set(true);
 
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 30);
 
+    const quotedStatus = this.statuses().find(
+      s => s.reservesStock === false || s.code === 'QUOTED'
+    );
+    const orderStatusId = asQuote && quotedStatus ? quotedStatus.id : 1;
+
     this.orderService
       .create({
+        customerId: customer?.id ?? null,
         customerName,
-        customerAddress: 'NA',
+        customerAlias: customer?.alias ?? '',
+        customerAddress: customer?.address || 'NA',
         size: 'NA',
-        dni: 'NA',
+        dni: customer?.dni || 'NA',
         shipper: 'SHALOM',
         description: 'NA',
         orderCode: '',
-        orderStatusId: 1,
+        orderStatusId,
         costTotal: 0,
         total: 0,
         expiresAt: expiresAt.toISOString(),

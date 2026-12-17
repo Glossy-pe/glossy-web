@@ -1,0 +1,353 @@
+<section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+  <!-- Header -->
+  <div class="border-b border-gray-100 px-5 py-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-base font-bold text-gray-900">
+          Órdenes que incluyen esta variante
+          @if (toneName()) {
+            <span class="ml-1 font-normal text-gray-400">· {{ toneName() }}</span>
+          }
+        </h2>
+        @if (page(); as p) {
+          <p class="mt-0.5 text-xs text-gray-400">
+            {{ p.totalElements }} {{ p.totalElements === 1 ? 'orden encontrada' : 'órdenes encontradas' }}
+          </p>
+        }
+      </div>
+
+      <!-- KPIs rápidos de esta variante -->
+      @if (page() && !isLoading()) {
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="rounded-lg bg-gray-100 px-2.5 py-1.5">
+            <span class="text-gray-500">Unidades: </span>
+            <strong class="text-gray-900">{{ summary().totalUnits }}</strong>
+          </div>
+          <div class="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-emerald-800">
+            <span>Empacadas: </span>
+            <strong>{{ summary().packedUnits }}/{{ summary().totalUnits }}</strong>
+          </div>
+          <div class="rounded-lg bg-blue-50 px-2.5 py-1.5 text-blue-800">
+            <span>Pagado: </span>
+            <strong>S/ {{ summary().totalPaid | number: '1.2-2' }}</strong>
+            <span class="opacity-70"> / S/ {{ summary().totalOwed | number: '1.2-2' }}</span>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Filtros -->
+    <div class="mt-4 flex flex-wrap items-center gap-2">
+      <input
+        #searchInput
+        type="text"
+        placeholder="Buscar por cliente, alias o dirección…"
+        (input)="onSearch(searchInput.value)"
+        class="min-w-[200px] flex-1 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-800 outline-none focus:border-gray-400 focus:bg-white"
+      />
+
+      <select
+        (change)="onStatusChange($any($event.target).value)"
+        class="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 outline-none focus:border-gray-400"
+      >
+        <option value="">Todos los estados</option>
+        @for (status of statuses(); track status.id) {
+          <option [value]="status.id" [selected]="status.id === selectedStatusId()">
+            {{ status.code }}
+          </option>
+        }
+      </select>
+
+      <div class="flex gap-1 rounded-lg bg-gray-100 p-0.5 text-xs font-medium">
+        <button
+          type="button"
+          (click)="quickFilter.set('all')"
+          class="rounded-md px-2.5 py-1 transition"
+          [class]="quickFilter() === 'all' ? 'bg-gray-900 text-white shadow-sm' : 'text-gray-600 hover:bg-white'"
+        >
+          Todas
+        </button>
+        <button
+          type="button"
+          (click)="quickFilter.set('unpacked')"
+          class="rounded-md px-2.5 py-1 transition"
+          [class]="quickFilter() === 'unpacked' ? 'bg-gray-900 text-white shadow-sm' : 'text-gray-600 hover:bg-white'"
+        >
+          Sin empacar
+        </button>
+        <button
+          type="button"
+          (click)="quickFilter.set('unpaid')"
+          class="rounded-md px-2.5 py-1 transition"
+          [class]="quickFilter() === 'unpaid' ? 'bg-gray-900 text-white shadow-sm' : 'text-gray-600 hover:bg-white'"
+        >
+          Sin pagar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  @if (isLoading()) {
+    <div class="space-y-2 p-5">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="h-12 animate-pulse rounded-lg bg-gray-100"></div>
+      }
+    </div>
+  }
+
+  <!-- Error -->
+  @if (!isLoading() && hasError()) {
+    <div class="flex flex-col items-center justify-center py-12 text-center">
+      <p class="text-sm font-medium text-gray-700">No se pudieron cargar las órdenes de esta variante.</p>
+      <button
+        type="button"
+        (click)="loadOrders()"
+        class="mt-3 rounded-lg bg-gray-900 px-4 py-1.5 text-xs font-medium text-white hover:bg-gray-700"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <!-- Contenido -->
+  @if (!isLoading() && !hasError() && page()) {
+    @if (visibleRows().length === 0) {
+      <div class="py-12 text-center text-sm text-gray-400">
+        No hay órdenes que coincidan con el filtro.
+      </div>
+    } @else {
+      <!-- Vista tabla escritorio -->
+      <div class="hidden overflow-x-auto md:block">
+        <table class="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr class="border-b border-gray-100 bg-gray-50/70 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+              <th class="px-5 py-3">Orden</th>
+              <th class="px-4 py-3">Cliente</th>
+              <th class="px-4 py-3">Estado</th>
+              <th class="px-4 py-3 text-center">Cantidad</th>
+              <th class="px-4 py-3">Empacado</th>
+              <th class="px-4 py-3">Pagado</th>
+              <th class="px-4 py-3">Fecha</th>
+              <th class="px-5 py-3 text-right">Acción</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            @for (row of visibleRows(); track row.order.id) {
+              <tr class="transition hover:bg-gray-50/80">
+                <!-- Orden -->
+                <td class="whitespace-nowrap px-5 py-3">
+                  <a
+                    [routerLink]="['/manager/orders', row.order.id]"
+                    class="font-mono text-xs font-bold text-gray-900 hover:text-blue-600 hover:underline"
+                  >
+                    #{{ row.order.id }}
+                  </a>
+                  <div class="font-mono text-[11px] text-gray-400">{{ row.order.orderCode }}</div>
+                </td>
+
+                <!-- Cliente -->
+                <td class="max-w-[240px] px-4 py-3">
+                  <div class="flex items-center gap-1.5">
+                    @if (row.order.customerId) {
+                      <a
+                        [routerLink]="['/manager/customers', row.order.customerId]"
+                        class="truncate font-medium text-blue-600 hover:underline"
+                      >
+                        {{ row.order.customerName }}
+                      </a>
+                    } @else {
+                      <span class="truncate font-medium text-gray-900">{{ row.order.customerName }}</span>
+                    }
+                    @if (row.order.customerAlias) {
+                      <span class="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600">
+                        {{ row.order.customerAlias }}
+                      </span>
+                    }
+                  </div>
+                  @if (row.order.customerAddress) {
+                    <p class="truncate text-xs text-gray-400">{{ row.order.customerAddress }}</p>
+                  }
+                </td>
+
+                <!-- Estado -->
+                <td class="whitespace-nowrap px-4 py-3">
+                  <span
+                    class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                    [style.color]="row.order.orderStatus?.hexColor"
+                    [style.border-color]="row.order.orderStatus?.hexColor"
+                    [style.background-color]="row.order.orderStatus?.hexColor ? row.order.orderStatus!.hexColor + '20' : ''"
+                  >
+                    {{ row.order.orderStatus?.code ?? '—' }}
+                  </span>
+                </td>
+
+                <!-- Cantidad de esta variante -->
+                <td class="whitespace-nowrap px-4 py-3 text-center">
+                  <span class="inline-flex items-center justify-center rounded-lg bg-gray-900 px-2.5 py-1 text-xs font-bold text-white">
+                    {{ row.quantity }} {{ row.quantity === 1 ? 'un.' : 'uns.' }}
+                  </span>
+                </td>
+
+                <!-- Empacado (esta variante) -->
+                <td class="whitespace-nowrap px-4 py-3">
+                  <span
+                    class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                    [class]="
+                      row.packState === 'packed'
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : row.packState === 'partial'
+                          ? 'bg-amber-100 text-amber-700'
+                          : 'bg-red-100 text-red-600'
+                    "
+                  >
+                    @if (row.packState === 'packed') {
+                      ✓ Empacado ({{ row.packedQty }}/{{ row.quantity }})
+                    } @else if (row.packState === 'partial') {
+                      Parcial ({{ row.packedQty }}/{{ row.quantity }})
+                    } @else {
+                      Pendiente (0/{{ row.quantity }})
+                    }
+                  </span>
+                </td>
+
+                <!-- Pagado (esta variante) -->
+                <td class="whitespace-nowrap px-4 py-3">
+                  <div class="flex flex-col items-start gap-0.5">
+                    <span
+                      class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                      [class]="
+                        row.payState === 'paid'
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : row.payState === 'partial'
+                            ? 'bg-amber-100 text-amber-700'
+                            : 'bg-red-100 text-red-600'
+                      "
+                    >
+                      @if (row.payState === 'paid') {
+                        ✓ Pagado
+                      } @else if (row.payState === 'partial') {
+                        Parcial
+                      } @else {
+                        Sin pagar
+                      }
+                    </span>
+                    <span class="text-[11px] text-gray-500">
+                      S/ {{ row.paidAmount | number: '1.2-2' }} / S/ {{ row.owedAmount | number: '1.2-2' }}
+                    </span>
+                  </div>
+                </td>
+
+                <!-- Fecha -->
+                <td class="whitespace-nowrap px-4 py-3 text-xs text-gray-400">
+                  {{ row.order.createdAt ? (row.order.createdAt | date: 'dd/MM/yy HH:mm') : '—' }}
+                </td>
+
+                <!-- Acción -->
+                <td class="whitespace-nowrap px-5 py-3 text-right">
+                  <a
+                    [routerLink]="['/manager/orders', row.order.id]"
+                    class="rounded-lg border border-gray-200 px-3 py-1 text-xs font-medium text-gray-700 transition hover:bg-gray-100"
+                  >
+                    Ver orden →
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Vista móvil -->
+      <div class="divide-y divide-gray-100 md:hidden">
+        @for (row of visibleRows(); track row.order.id) {
+          <a
+            [routerLink]="['/manager/orders', row.order.id]"
+            class="block p-4 transition hover:bg-gray-50"
+          >
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs font-bold text-gray-900">#{{ row.order.id }}</span>
+                <span class="rounded-md bg-gray-900 px-2 py-0.5 text-xs font-bold text-white">
+                  {{ row.quantity }} {{ row.quantity === 1 ? 'un.' : 'uns.' }}
+                </span>
+              </div>
+              <span
+                class="rounded-full border px-2 py-0.5 text-[11px] font-semibold"
+                [style.color]="row.order.orderStatus?.hexColor"
+                [style.border-color]="row.order.orderStatus?.hexColor"
+                [style.background-color]="row.order.orderStatus?.hexColor ? row.order.orderStatus!.hexColor + '20' : ''"
+              >
+                {{ row.order.orderStatus?.code ?? '—' }}
+              </span>
+            </div>
+
+            <div class="mb-2 flex items-center gap-1.5">
+              <span class="truncate text-sm font-semibold text-gray-900">{{ row.order.customerName }}</span>
+              @if (row.order.customerAlias) {
+                <span class="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600">
+                  {{ row.order.customerAlias }}
+                </span>
+              }
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <span
+                class="rounded-full px-2 py-0.5 font-semibold"
+                [class]="
+                  row.packState === 'packed'
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : row.packState === 'partial'
+                      ? 'bg-amber-100 text-amber-700'
+                      : 'bg-red-100 text-red-600'
+                "
+              >
+                Empacado {{ row.packedQty }}/{{ row.quantity }}
+              </span>
+
+              <span
+                class="rounded-full px-2 py-0.5 font-semibold"
+                [class]="
+                  row.payState === 'paid'
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : row.payState === 'partial'
+                      ? 'bg-amber-100 text-amber-700'
+                      : 'bg-red-100 text-red-600'
+                "
+              >
+                Pagado S/ {{ row.paidAmount | number: '1.2-2' }} / {{ row.owedAmount | number: '1.2-2' }}
+              </span>
+            </div>
+          </a>
+        }
+      </div>
+
+      <!-- Paginación -->
+      @if (page()!.totalPages > 1) {
+        <div class="flex items-center justify-between border-t border-gray-100 px-5 py-3">
+          <span class="text-xs text-gray-400">
+            Página {{ page()!.page + 1 }} de {{ page()!.totalPages }}
+          </span>
+          <div class="flex gap-2">
+            <button
+              type="button"
+              (click)="prevPage()"
+              [disabled]="page()!.first"
+              class="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Anterior
+            </button>
+            <button
+              type="button"
+              (click)="nextPage()"
+              [disabled]="page()!.last"
+              class="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Siguiente
+            </button>
+          </div>
+        </div>
+      }
+    }
+  }
+</section>

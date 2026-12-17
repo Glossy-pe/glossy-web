@@ -5,10 +5,13 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { OrderService } from '../../services/order.service';
 import { OrderStatusResponse } from '../../models/order-status-response.model';
+import { CustomerAutocomplete } from '../../../customers/components/customer-autocomplete/customer-autocomplete';
+import { CustomerResponse } from '../../../customers/models/customer.model';
+import { AddressAutocomplete } from '../address-autocomplete/address-autocomplete';
 
 @Component({
   selector: 'app-order-form',
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, CustomerAutocomplete, AddressAutocomplete],
   templateUrl: './order-form.html',
   styleUrl: './order-form.scss',
 })
@@ -39,13 +42,32 @@ export class OrderForm implements OnInit {
 
   private buildForm(): void {
     this.form = this.fb.group({
+      customerId:      [null],
       customerName:    ['',   Validators.required],
+      customerAlias:   [''],
+      dni:             [''],
       customerAddress: [''],
       // orderCode:       ['',   Validators.required],
       orderStatusId:   [null, Validators.required],
       // costTotal:       [0,    [Validators.required, Validators.min(0)]],
       // total:           [0,    [Validators.required, Validators.min(0)]],
     });
+  }
+
+  onCustomerSelected(customer: CustomerResponse): void {
+    this.form.patchValue({
+      customerId: customer.id,
+      customerName: customer.name,
+      customerAlias: customer.alias ?? '',
+      dni: customer.dni ?? '',
+      customerAddress: customer.address ?? '',
+    });
+  }
+
+  onCustomerCleared(): void {
+    if (this.form.get('customerId')?.value !== null) {
+      this.form.patchValue({ customerId: null });
+    }
   }
 
   loadStatuses(): void {

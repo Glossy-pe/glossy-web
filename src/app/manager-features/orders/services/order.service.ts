@@ -5,7 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { PageResponse } from '../../../../shared/models/page-response.model';
 import { OrderResponse } from '../models/order-response.model';
 import { OrderRequest } from '../models/order-request.model';
-import { OrderStatusResponse } from '../models/order-status-response.model';
+import { OrderStatusResponse, OrderStockCheckResponse } from '../models/order-status-response.model';
 import { OrderResponseFull } from '../models/order-response-full.model';
 
 @Injectable({
@@ -58,6 +58,17 @@ export class OrderService {
     );
   }
 
+  search(q?: string, excludeOrderId?: number, limit = 15): Observable<OrderResponse[]> {
+    let params = new HttpParams().set('limit', limit);
+    if (q?.trim()) {
+      params = params.set('q', q.trim());
+    }
+    if (excludeOrderId != null) {
+      params = params.set('excludeOrderId', excludeOrderId);
+    }
+    return this.http.get<OrderResponse[]>(`${this.baseUrl}/search`, { params });
+  }
+
   getById(id: number): Observable<OrderResponse> {
     return this.http.get<OrderResponse>(`${this.baseUrl}/${id}`);
   }
@@ -72,6 +83,14 @@ export class OrderService {
 
   update(id: number, request: OrderRequest): Observable<OrderResponse> {
     return this.http.put<OrderResponse>(`${this.baseUrl}/${id}`, request);
+  }
+
+  checkStock(id: number): Observable<OrderStockCheckResponse> {
+    return this.http.get<OrderStockCheckResponse>(`${this.baseUrl}/${id}/stock-check`);
+  }
+
+  changeStatus(id: number, orderStatusId: number): Observable<OrderResponse> {
+    return this.http.patch<OrderResponse>(`${this.baseUrl}/${id}/status`, { orderStatusId });
   }
 
   delete(id: number): Observable<void> {

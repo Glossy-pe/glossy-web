@@ -1,6 +1,8 @@
 export interface OrderResponse {
   id: number;
+  customerId: number | null;
   customerName: string;
+  customerAlias: string;
   customerAddress: string;
   size: string;
   dni: string;

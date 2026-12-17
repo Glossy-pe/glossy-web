@@ -57,10 +57,23 @@ export class ProductService {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }
 
-  search(q: string, categoryId?: number, active?: boolean): Observable<ProductResponseFull[]> {
-    let params: any = { q };
-    if (categoryId !== undefined) params.categoryId = categoryId;
-    if (active !== undefined) params.active = active;
+  search(
+    q: string,
+    categoryId?: number,
+    active?: boolean,
+    brandId?: number
+  ): Observable<ProductResponseFull[]> {
+    const params: Record<string, string | number | boolean> = {};
+    if (q?.trim()) params['q'] = q.trim();
+    if (categoryId !== undefined) params['categoryId'] = categoryId;
+    if (active !== undefined) params['active'] = active;
+    if (brandId !== undefined) params['brandId'] = brandId;
     return this.http.get<ProductResponseFull[]>(`${this.baseUrl}/search`, { params });
+  }
+
+  getRecentOrdered(limit = 8, brandId?: number): Observable<ProductResponseFull[]> {
+    const params: Record<string, number> = { limit };
+    if (brandId !== undefined) params['brandId'] = brandId;
+    return this.http.get<ProductResponseFull[]>(`${this.baseUrl}/recent-ordered`, { params });
   }
 }

@@ -77,13 +77,15 @@
                 }
               </div>
             </div>
-            <div class="mt-2 flex gap-2">
+            <div class="mt-2 flex flex-wrap gap-2">
               <button type="button" (click)="editTemplate(t)"
                 class="rounded-lg border border-gray-300 px-3 py-1 text-xs font-medium text-gray-700 transition hover:bg-gray-50">Editar</button>
               @if (t.active) {
                 <button type="button" (click)="deactivate(t)"
                   class="rounded-lg border border-gray-300 px-3 py-1 text-xs font-medium text-gray-700 transition hover:bg-gray-50">Desactivar</button>
               }
+              <button type="button" (click)="confirmDeleteTemplate(t)"
+                class="rounded-lg border border-red-200 bg-red-50 px-3 py-1 text-xs font-medium text-red-600 transition hover:bg-red-100">Eliminar</button>
             </div>
           </li>
         } @empty {
@@ -170,5 +172,28 @@
         </div>
       </div>
     }
+  }
+  <!-- Modal confirmar eliminación de plantilla -->
+  @if (deletingTemplate(); as tpl) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+      <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+        <h3 class="mb-2 text-base font-bold text-gray-900">Eliminar plantilla</h3>
+        <p class="mb-5 text-sm text-gray-500">
+          ¿Seguro que deseas eliminar permanentemente la plantilla
+          <strong class="text-gray-800">{{ tpl.name }}</strong>? Esta acción no se puede deshacer.
+        </p>
+
+        <div class="flex justify-end gap-2">
+          <button type="button" (click)="cancelDeleteTemplate()" [disabled]="isDeletingTpl()"
+            class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-50 disabled:opacity-50">
+            Cancelar
+          </button>
+          <button type="button" (click)="deleteTemplate()" [disabled]="isDeletingTpl()"
+            class="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:opacity-60">
+            {{ isDeletingTpl() ? 'Eliminando…' : 'Eliminar' }}
+          </button>
+        </div>
+      </div>
+    </div>
   }
 </section>

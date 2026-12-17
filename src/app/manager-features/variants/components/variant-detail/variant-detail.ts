@@ -6,11 +6,11 @@ import { VariantService } from '../../services/variant.service';
 import { VariantResponse } from '../../models/variant-response';
 import { VariantMainDetail } from "../variant-main-detail/variant-main-detail";
 import { VariantImagesList } from "../variant-images-list/variant-images-list";
-import { OrderList } from "../../../orders/components/order-list/order-list";
+import { VariantOrders } from "../variant-orders/variant-orders";
 
 @Component({
   selector: 'app-variant-detail',
-  imports: [CommonModule, VariantMainDetail, VariantImagesList, OrderList],
+  imports: [CommonModule, VariantMainDetail, VariantImagesList, VariantOrders],
   templateUrl: './variant-detail.html',
   styleUrl: './variant-detail.scss',
 })

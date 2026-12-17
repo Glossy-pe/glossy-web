@@ -9,10 +9,11 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { Observable, forkJoin, of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import {
   catchError,
   debounceTime,
@@ -25,10 +26,14 @@ import {
 import { BoxPresentationService } from '../../../purchases/services/box-presentation.service';
 import { SaleTemplateResponse } from '../../../purchases/models/box-presentation.model';
 import { OrderItemService } from '../../services/order-item.service';
+import { OrderService } from '../../../orders/services/order.service';
+import { OrderResponse } from '../../../orders/models/order-response.model';
 import { ManagerOrderItemResponseStructured } from '../../models/order-item-response-structured.model';
 import { OrderItemRequest } from '../../models/order-item-request.model';
 import { ProductService } from '../../../products/services/product.service';
 import { ProductResponseFull } from '../../../products/models/product-response-full.model';
+import { BrandService } from '../../../brands/services/brand.service';
+import { BrandResponse } from '../../../brands/models/brand.model';
 import { VariantResponseFull } from '../../../variants/models/variant-response.full.mode';
 import { OrderItemKitPicker, PickedKitItem } from '../../../kits/components/order-item-kit-picker/order-item-kit-picker';
 import { CfImagePipe } from '../../../../../shared/pipes/cf-image.pipe';
@@ -37,7 +42,6 @@ import { IMAGE_SIZES } from '../../../../../shared/utils/image-url';
 interface ItemSnapshot {
   amountPaid: number | null;
   definedPrice: number | null;
-  isSeparated: boolean;
   isPacked: boolean;
 }
 
@@ -49,22 +53,27 @@ interface EditableManagerOrderItem extends ManagerOrderItemResponseStructured {
 }
 
 type ItemStatus = 'new' | 'deleted' | 'modified' | null;
-type FlagKey = 'isSeparated' | 'isPacked' | 'paid';
+type FlagKey = 'isPacked' | 'paid';
 type ItemFilter = 'all' | 'unpaid' | 'unpacked';
 
 @Component({
   selector: 'app-order-item-list',
-  imports: [DecimalPipe, FormsModule, OrderItemKitPicker, CfImagePipe],
+  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, OrderItemKitPicker, CfImagePipe],
   templateUrl: './order-item-list.html',
   styleUrl: './order-item-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrderItemList implements OnChanges {
   private readonly orderItemService = inject(OrderItemService);
+  private readonly orderService = inject(OrderService);
   private readonly productService = inject(ProductService);
+  private readonly brandService = inject(BrandService);
 
   @Input({ required: true }) orderItems!: ManagerOrderItemResponseStructured[];
   @Input({ required: true }) orderId!: number;
+  @Input() currentCustomerId: number | null = null;
+  @Input() currentCustomerName = '';
+  @Input() isQuoted = false;
 
   // ── Pago general ─────────────────────────────────────────────────
   readonly paymentInput = signal<number | null>(null);
@@ -89,10 +98,28 @@ readonly loadingTemplates = signal(false);
 
   /** Interruptores por item (chips) y globales (botones superiores). */
   readonly flags: { key: FlagKey; label: string; bulkOn: string; bulkOff: string }[] = [
-    { key: 'isSeparated', label: 'Sep', bulkOn: 'Separar todo', bulkOff: 'Quitar separados' },
     { key: 'isPacked', label: 'Pack', bulkOn: 'Empacar todo', bulkOff: 'Quitar empacados' },
     { key: 'paid', label: 'Pago', bulkOn: 'Pagar todo', bulkOff: 'Quitar pagos' },
   ];
+
+  // ── Mover items a otra orden ─────────────────────────────────────
+  readonly moveMode = signal(false);
+  readonly selectedForMove = signal<ReadonlySet<number>>(new Set());
+  readonly showMoveModal = signal(false);
+  readonly moveItemIds = signal<number[]>([]);
+  readonly targetOrderQuery = signal('');
+  readonly targetOrders = signal<OrderResponse[]>([]);
+  readonly searchingOrders = signal(false);
+  readonly selectedTargetOrder = signal<OrderResponse | null>(null);
+  readonly isMoving = signal(false);
+  readonly moveError = signal<string | null>(null);
+  readonly moveSuccess = signal<{ count: number; targetOrder: OrderResponse } | null>(null);
+  private readonly targetOrderSearch$ = new Subject<string>();
+
+  readonly moveItemsPreview = computed(() => {
+    const ids = new Set(this.moveItemIds());
+    return this.items().filter((i) => !i.isNew && ids.has(i.id));
+  });
 
   // ── Lista / edición ──────────────────────────────────────────────
   readonly items = signal<EditableManagerOrderItem[]>([]);
@@ -172,29 +199,49 @@ readonly loadingTemplates = signal(false);
   // ── Buscador / agregar ───────────────────────────────────────────
   readonly pickerMode = signal<'product' | 'kit'>('product');
   readonly query = signal('');
+  readonly brands = signal<BrandResponse[]>([]);
+  readonly selectedBrandId = signal<number | undefined>(undefined);
   readonly results = signal<ProductResponseFull[]>([]);
   readonly selectedProduct = signal<ProductResponseFull | null>(null);
   readonly selectedVariant = signal<VariantResponseFull | null>(null);
   readonly isSearching = signal(false);
   readonly searchError = signal(false);
 
+  readonly isShowingRecent = computed(() => !this.query().trim());
+
   readonly sortedVariants = computed(() =>
     [...(this.selectedProduct()?.variants ?? [])].sort((a, b) => a.position - b.position),
   );
 
   constructor() {
-    toObservable(this.query)
+    this.brandService
+      .getAll()
+      .pipe(catchError(() => of([] as BrandResponse[])), takeUntilDestroyed())
+      .subscribe((b) => this.brands.set(b));
+
+    toObservable(
+      computed(() => ({
+        open: this.editMode(),
+        q: this.query().trim(),
+        brandId: this.selectedBrandId(),
+      })),
+    )
       .pipe(
-        debounceTime(400),
-        map((q) => q.trim()),
-        distinctUntilChanged(),
-        switchMap((q) => {
-          if (!q) return of<ProductResponseFull[]>([]);
+        debounceTime(250),
+        distinctUntilChanged(
+          (a, b) => a.open === b.open && a.q === b.q && a.brandId === b.brandId,
+        ),
+        switchMap(({ open, q, brandId }) => {
+          if (!open) return of<ProductResponseFull[]>([]);
 
           this.isSearching.set(true);
           this.searchError.set(false);
 
-          return this.productService.search(q).pipe(
+          const call$ = q
+            ? this.productService.search(q, undefined, undefined, brandId)
+            : this.productService.getRecentOrdered(8, brandId);
+
+          return call$.pipe(
             catchError(() => {
               this.searchError.set(true);
               return of<ProductResponseFull[]>([]);
@@ -205,6 +252,20 @@ readonly loadingTemplates = signal(false);
         takeUntilDestroyed(),
       )
       .subscribe((r) => this.results.set(r));
+
+    this.targetOrderSearch$
+      .pipe(
+        debounceTime(200),
+        tap(() => this.searchingOrders.set(true)),
+        switchMap((q) =>
+          this.orderService.search(q, this.orderId, 15).pipe(
+            catchError(() => of([] as OrderResponse[])),
+            finalize(() => this.searchingOrders.set(false)),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((orders) => this.targetOrders.set(orders));
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -229,7 +290,6 @@ readonly loadingTemplates = signal(false);
     return {
       amountPaid: item.amountPaid,
       definedPrice: item.definedPrice,
-      isSeparated: item.isSeparated,
       isPacked: item.isPacked,
     };
   }
@@ -295,7 +355,111 @@ readonly loadingTemplates = signal(false);
 
   // ── Modo edición ─────────────────────────────────────────────────
   startEditMode(): void {
+    this.cancelMoveMode();
     this.editMode.set(true);
+  }
+
+  // ── Mover items a otra orden ─────────────────────────────────────
+  startMoveMode(): void {
+    this.moveMode.set(true);
+    this.selectedForMove.set(new Set());
+    this.moveSuccess.set(null);
+  }
+
+  cancelMoveMode(): void {
+    this.moveMode.set(false);
+    this.selectedForMove.set(new Set());
+  }
+
+  isSelectedForMove(itemId: number): boolean {
+    return this.selectedForMove().has(itemId);
+  }
+
+  toggleSelectForMove(item: EditableManagerOrderItem): void {
+    if (item.isNew) return;
+    this.selectedForMove.update((set) => {
+      const next = new Set(set);
+      if (next.has(item.id)) next.delete(item.id);
+      else next.add(item.id);
+      return next;
+    });
+  }
+
+  selectAllForMove(): void {
+    const visibleSaved = this.visibleItems().filter((i) => !i.isNew);
+    const allSelected =
+      visibleSaved.length > 0 && visibleSaved.every((i) => this.selectedForMove().has(i.id));
+    if (allSelected) {
+      this.selectedForMove.set(new Set());
+    } else {
+      this.selectedForMove.set(new Set(visibleSaved.map((i) => i.id)));
+    }
+  }
+
+  openMoveModalForSingle(item: EditableManagerOrderItem): void {
+    if (item.isNew) return;
+    this.openMoveModal([item.id]);
+  }
+
+  openMoveModalForSelected(): void {
+    const ids = Array.from(this.selectedForMove());
+    if (ids.length === 0) return;
+    this.openMoveModal(ids);
+  }
+
+  private openMoveModal(ids: number[]): void {
+    this.moveItemIds.set(ids);
+    this.selectedTargetOrder.set(null);
+    this.targetOrderQuery.set('');
+    this.moveError.set(null);
+    this.showMoveModal.set(true);
+    this.targetOrderSearch$.next('');
+  }
+
+  closeMoveModal(): void {
+    this.showMoveModal.set(false);
+    this.selectedTargetOrder.set(null);
+    this.moveError.set(null);
+  }
+
+  onTargetOrderQueryChange(value: string): void {
+    this.targetOrderQuery.set(value);
+    this.targetOrderSearch$.next(value);
+  }
+
+  isSameCustomer(order: OrderResponse): boolean {
+    if (this.currentCustomerId != null && order.customerId != null) {
+      return this.currentCustomerId === order.customerId;
+    }
+    if (!this.currentCustomerName?.trim() || !order.customerName?.trim()) return false;
+    return this.currentCustomerName.trim().toLowerCase() === order.customerName.trim().toLowerCase();
+  }
+
+  confirmMoveItems(): void {
+    const target = this.selectedTargetOrder();
+    const ids = this.moveItemIds();
+    if (!target || ids.length === 0) return;
+
+    this.isMoving.set(true);
+    this.moveError.set(null);
+
+    this.orderItemService
+      .moveItems(ids, target.id)
+      .pipe(finalize(() => this.isMoving.set(false)))
+      .subscribe({
+        next: () => {
+          const movedSet = new Set(ids);
+          this.items.update((list) => list.filter((i) => !movedSet.has(i.id)));
+          this.showMoveModal.set(false);
+          this.cancelMoveMode();
+          this.moveSuccess.set({ count: ids.length, targetOrder: target });
+          this.changed.emit();
+        },
+        error: (err) => {
+          console.error(err);
+          this.moveError.set('No se pudieron mover los items. Intenta nuevamente.');
+        },
+      });
   }
 
   /** Descarta todo lo pendiente y vuelve a los datos del padre. */
@@ -319,7 +483,6 @@ readonly loadingTemplates = signal(false);
     return (
       item.amountPaid !== s.amountPaid ||
       item.definedPrice !== s.definedPrice ||
-      item.isSeparated !== s.isSeparated ||
       item.isPacked !== s.isPacked
     );
   }
@@ -448,6 +611,35 @@ readonly loadingTemplates = signal(false);
     this.templates.set([]);
   }
 
+  onBrandFilterChange(value: string): void {
+    this.selectedBrandId.set(value === '' ? undefined : Number(value));
+    this.selectedProduct.set(null);
+    this.selectedVariant.set(null);
+    this.templates.set([]);
+  }
+
+  matchingVariants(product: ProductResponseFull): VariantResponseFull[] {
+    const q = this.query().trim().toLowerCase();
+    if (!q) return [];
+    return (product.variants ?? []).filter((v) =>
+      (v.toneName ?? '').toLowerCase().includes(q),
+    );
+  }
+
+  isVariantMatchingQuery(variant: VariantResponseFull): boolean {
+    const q = this.query().trim().toLowerCase();
+    if (!q) return false;
+    return (variant.toneName ?? '').toLowerCase().includes(q);
+  }
+
+  quickAddVariant(product: ProductResponseFull, variant: VariantResponseFull, event: Event): void {
+    event.stopPropagation();
+    if (!this.isQuoted && variant.stock === 0) return;
+    this.selectedProduct.set(product);
+    this.selectedVariant.set(variant);
+    this.addItem();
+  }
+
 selectProduct(product: ProductResponseFull): void {
   const closing = this.selectedProduct()?.id === product.id;
   this.selectedProduct.set(closing ? null : product);
@@ -487,7 +679,6 @@ private loadTemplates(productId: number): void {
       price: variant.price,
       definedPrice: null,
       amountPaid: 0,
-      isSeparated: false,
       isPacked: false,
       productName: product?.name ?? null,
       toneName: variant.toneName ?? null,
@@ -510,7 +701,6 @@ private loadTemplates(productId: number): void {
         price: p.price,
         definedPrice: null,
         amountPaid: 0,
-        isSeparated: false,
         isPacked: false,
         productName: p.productName,
         toneName: p.toneName,
@@ -546,7 +736,6 @@ addTemplate(t: SaleTemplateResponse): void {
         price: i.unitPrice,          // precio normal de la variante
         definedPrice: t.unitPrice,   // precio de la plantilla
         amountPaid: 0,
-        isSeparated: false,
         isPacked: false,
         productName: product.name,
         toneName: i.toneName,
@@ -562,42 +751,24 @@ addTemplate(t: SaleTemplateResponse): void {
   private resetPicker(): void {
     this.pickerMode.set('product');
     this.query.set('');
+    this.selectedBrandId.set(undefined);
     this.results.set([]);
     this.selectedProduct.set(null);
     this.selectedVariant.set(null);
     this.templates.set([]);
   }
 
-  // ── Guardar todo ─────────────────────────────────────────────────
+  // ── Guardar todo (envío masivo transaccional) ───────────────────
   private buildRequest(item: EditableManagerOrderItem): OrderItemRequest {
     return {
       productVariantId: item.productVariantId,
       orderId: item.orderId,
       quantity: item.quantity, // deprecado: no se edita; los nuevos van con 1
       isPaid: this.isFullyPaid(item),
-      isSeparated: item.isSeparated,
       isPacked: item.isPacked,
       amountPaid: item.amountPaid ?? 0,
       unitPrice: this.totalOwed(item),
     };
-  }
-
-  private markSaved(item: EditableManagerOrderItem): void {
-    item._snapshot = this.snapshotOf(item);
-    item.dirty = false;
-    this.items.update((list) => [...list]);
-  }
-
-  private markCreated(item: EditableManagerOrderItem, created: unknown): void {
-    const id = (created as { id?: number } | null)?.id;
-    if (id != null) {
-      item.id = id;
-      item.isNew = false;
-      this.markSaved(item);
-    } else {
-      // Sin id no se puede conservar; reaparecerá con la recarga del padre.
-      this.items.update((list) => list.filter((i) => i !== item));
-    }
   }
 
   saveChanges(): void {
@@ -611,49 +782,27 @@ addTemplate(t: SaleTemplateResponse): void {
     this.saving.set(true);
     this.saveError.set(null);
 
-    const run = (calls: Observable<unknown>[]) => (calls.length ? forkJoin(calls) : of([]));
-
-    // Fases en orden: eliminar → actualizar → crear. Cada fase exitosa
-    // limpia su parte local, así un reintento no repite lo ya guardado.
-    run(
-      toDelete.map((i) =>
-        this.orderItemService
-          .delete(i.id)
-          .pipe(tap(() => this.items.update((l) => l.filter((x) => x !== i)))),
-      ),
-    )
-      .pipe(
-        switchMap(() =>
-          run(
-            toUpdate.map((i) =>
-              this.orderItemService
-                .update(i.id, this.buildRequest(i))
-                .pipe(tap(() => this.markSaved(i))),
-            ),
-          ),
-        ),
-        switchMap(() =>
-          run(
-            toCreate.map((i) =>
-              this.orderItemService
-                .create(this.buildRequest(i))
-                .pipe(tap((created) => this.markCreated(i, created))),
-            ),
-          ),
-        ),
-        finalize(() => this.saving.set(false)),
-      )
+    this.orderItemService
+      .saveBatch(this.orderId, {
+        deleteIds: toDelete.map((i) => i.id),
+        update: toUpdate.map((i) => ({ id: i.id, ...this.buildRequest(i) })),
+        create: toCreate.map((i) => this.buildRequest(i)),
+      })
+      .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
-        next: () => {
+        next: (freshItems) => {
+          this.items.set(freshItems.map((i) => this.toEditable(i)));
           this.exitEditMode();
           this.changed.emit();
         },
         error: (err) => {
           console.error('Error guardando cambios', err);
+          const backendMsg = err?.error?.message;
           this.saveError.set(
-            'No se pudieron guardar todos los cambios. Lo que ya se guardó se quitó de pendientes; revisa el resto y reintenta.',
+            backendMsg
+              ? `No se pudieron guardar los cambios: ${backendMsg}`
+              : 'No se pudieron guardar los cambios. Ningún cambio fue aplicado; revisa e intenta de nuevo.',
           );
-          this.changed.emit();
         },
       });
   }

@@ -1,0 +1,179 @@
+<div class="mx-auto max-w-5xl space-y-6">
+  <button
+    (click)="goBack()"
+    class="flex items-center gap-1.5 text-sm text-gray-500 transition hover:text-gray-900"
+  >
+    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+    </svg>
+    Volver a marcas
+  </button>
+
+  @if (isLoading()) {
+    <div class="h-36 animate-pulse rounded-xl border border-gray-200 bg-white"></div>
+  }
+
+  @if (!isLoading() && hasError()) {
+    <div class="py-16 text-center">
+      <p class="text-base font-medium text-gray-700">No se pudo cargar la marca</p>
+      <button (click)="loadBrand()" class="mt-3 rounded-lg bg-gray-900 px-4 py-2 text-sm text-white">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (!isLoading() && !hasError() && brand(); as b) {
+    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-5 py-4">
+        <div>
+          <h1 class="text-lg font-bold text-gray-900">{{ b.name }}</h1>
+          <p class="font-mono text-xs text-gray-400">Marca #{{ b.id }} · {{ b.slug }}</p>
+        </div>
+
+        @if (!isEditing()) {
+          <div class="flex gap-2">
+            <button
+              (click)="startEdit()"
+              class="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+            >
+              Editar
+            </button>
+            <button
+              (click)="confirmDelete()"
+              class="rounded-lg bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-100"
+            >
+              Eliminar
+            </button>
+          </div>
+        } @else {
+          <div class="flex gap-2">
+            <button
+              (click)="cancelEdit()"
+              [disabled]="isSaving()"
+              class="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50"
+            >
+              Cancelar
+            </button>
+            <button
+              (click)="save()"
+              [disabled]="isSaving()"
+              class="rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-700"
+            >
+              {{ isSaving() ? 'Guardando…' : 'Guardar cambios' }}
+            </button>
+          </div>
+        }
+      </div>
+
+      <div class="p-5">
+        @if (!isEditing()) {
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div class="sm:col-span-2">
+              <span class="block text-[11px] font-medium uppercase tracking-wide text-gray-400">Descripción</span>
+              <p class="mt-1 text-sm text-gray-700">{{ b.description || '—' }}</p>
+            </div>
+            <div>
+              <span class="block text-[11px] font-medium uppercase tracking-wide text-gray-400">Estado</span>
+              <span
+                class="mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium"
+                [class]="b.active ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500'"
+              >
+                {{ b.active ? 'Activa' : 'Inactiva' }}
+              </span>
+            </div>
+          </div>
+        } @else {
+          <form [formGroup]="form" class="space-y-3">
+            <div>
+              <label class="mb-1 block text-xs font-medium text-gray-600">Nombre *</label>
+              <input
+                type="text"
+                formControlName="name"
+                class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-800 outline-none focus:border-gray-400"
+              />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-medium text-gray-600">Descripción</label>
+              <textarea
+                formControlName="description"
+                rows="2"
+                class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-800 outline-none focus:border-gray-400"
+              ></textarea>
+            </div>
+            <label class="flex items-center gap-2 text-sm text-gray-700">
+              <input type="checkbox" formControlName="active" /> Activa
+            </label>
+            @if (saveError()) {
+              <p class="text-xs text-red-500">{{ saveError() }}</p>
+            }
+          </form>
+        }
+      </div>
+    </div>
+
+    <!-- Productos asociados -->
+    <div class="space-y-3">
+      <h2 class="text-base font-bold text-gray-900">
+        Productos de {{ b.name }} ({{ b.products.length }})
+      </h2>
+
+      @if (b.products.length === 0) {
+        <div class="rounded-xl border border-dashed border-gray-200 bg-white py-12 text-center text-sm text-gray-400">
+          Esta marca aún no tiene productos asociados. Asóciala desde el detalle de cualquier producto.
+        </div>
+      } @else {
+        <div class="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white shadow-sm">
+          @for (p of b.products; track p.id) {
+            <a
+              [routerLink]="['/manager/products', p.id]"
+              class="flex items-center justify-between gap-3 px-4 py-3 text-sm transition hover:bg-gray-50"
+            >
+              <div class="min-w-0">
+                <p class="truncate font-medium text-gray-900">{{ p.name }}</p>
+                <p class="truncate text-xs text-gray-400">{{ p.description || 'Sin descripción' }}</p>
+              </div>
+              <div class="flex shrink-0 items-center gap-2">
+                <span
+                  class="rounded-full px-2 py-0.5 text-[11px] font-medium"
+                  [class]="p.active ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500'"
+                >
+                  {{ p.active ? 'Activo' : 'Inactivo' }}
+                </span>
+                <span class="text-xs font-medium text-gray-500">Ver →</span>
+              </div>
+            </a>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Modal eliminar marca -->
+  @if (showDeleteConfirm()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+      <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+        <h2 class="mb-2 text-base font-bold text-gray-900">Eliminar marca</h2>
+        <p class="mb-5 text-sm text-gray-500">
+          ¿Seguro que deseas eliminar <strong class="text-gray-800">{{ brand()?.name }}</strong>?
+          Los productos asociados pasarán automáticamente a marca <strong>Genérica</strong>.
+        </p>
+        <div class="flex justify-end gap-2">
+          <button
+            (click)="cancelDelete()"
+            [disabled]="isDeleting()"
+            class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50"
+          >
+            Cancelar
+          </button>
+          <button
+            (click)="deleteBrand()"
+            [disabled]="isDeleting()"
+            class="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+          >
+            {{ isDeleting() ? 'Eliminando…' : 'Eliminar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

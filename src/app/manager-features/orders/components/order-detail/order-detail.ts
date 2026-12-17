@@ -82,7 +82,6 @@ export class OrderDetail implements OnInit {
     orderId: this.orderId,
     quantity: event.quantity,
     isPaid: false,
-    isSeparated: false,
     isPacked: false,
     amountPaid: 0,
     unitPrice: event.variant.price,

@@ -1,16 +1,18 @@
-import { Component, OnInit, signal, computed, Input } from '@angular/core';
+import { Component, OnInit, signal, computed, Input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { OrderService } from '../../../services/order.service';
 import { OrderResponseFull } from '../../../models/order-response-full.model';
-import { OrderStatusResponse } from '../../../models/order-status-response.model';
+import { OrderStatusResponse, OrderStockCheckResponse } from '../../../models/order-status-response.model';
 import { AddressAutocomplete } from '../../address-autocomplete/address-autocomplete';
+import { CustomerAutocomplete } from '../../../../customers/components/customer-autocomplete/customer-autocomplete';
+import { CustomerResponse } from '../../../../customers/models/customer.model';
 
 @Component({
   selector: 'app-order-main-detail',
-  imports: [CommonModule, ReactiveFormsModule, AddressAutocomplete],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, AddressAutocomplete, CustomerAutocomplete],
   templateUrl: './order-main-detail.html',
   styleUrl: './order-main-detail.scss',
 })
@@ -24,6 +26,7 @@ export class OrderMainDetail {
       this.order.set(value);
     }
   }
+  readonly statusChanged = output<void>();
   
   order    = signal<OrderResponseFull | null>(null);
   statuses = signal<OrderStatusResponse[]>([]);
@@ -36,11 +39,33 @@ export class OrderMainDetail {
   hasError   = signal(false);
   isEditing  = signal(false);
   showDeleteConfirm = signal(false);
+  saveError  = signal<string | null>(null);
+
+  // Cotización / Activación
+  showQuoteConfirm = signal(false);
+  showActivateModal = signal(false);
+  isCheckingStock = signal(false);
+  isChangingStatus = signal(false);
+  stockCheck = signal<OrderStockCheckResponse | null>(null);
+  stockCheckError = signal<string | null>(null);
+  targetActiveStatusId = signal<number | null>(null);
 
   isGeneratingPdf = signal(false);
 
   currentStatus = computed(() =>
-    this.statuses().find(s => s.id === this.order()?.orderStatusId) ?? null
+    this.statuses().find(s => s.id === this.order()?.orderStatusId) ?? this.order()?.orderStatus ?? null
+  );
+
+  isQuoted = computed(() =>
+    this.currentStatus()?.reservesStock === false || this.currentStatus()?.code === 'QUOTED'
+  );
+
+  quotedStatus = computed(() =>
+    this.statuses().find(s => s.reservesStock === false || s.code === 'QUOTED') ?? null
+  );
+
+  activeStatuses = computed(() =>
+    this.statuses().filter(s => s.reservesStock !== false && s.code !== 'QUOTED')
   );
 
   orderUrl = computed(() =>
@@ -75,7 +100,9 @@ export class OrderMainDetail {
 
   private buildForm(): void {
   this.form = this.fb.group({
+    customerId: [null],
     customerName: ['', Validators.required],
+    customerAlias: [''],
     customerAddress: [''],
     size: [''],
     dni: [''],
@@ -118,7 +145,9 @@ export class OrderMainDetail {
     if (!o) return;
 
     this.form.patchValue({
+      customerId: o.customerId ?? null,
       customerName: o.customerName,
+      customerAlias: o.customerAlias ?? '',
       customerAddress: o.customerAddress,
       size: o.size,
       dni: o.dni,
@@ -133,6 +162,22 @@ export class OrderMainDetail {
     });
 
     this.isEditing.set(true);
+  }
+
+  onCustomerSelected(customer: CustomerResponse): void {
+    this.form.patchValue({
+      customerId: customer.id,
+      customerName: customer.name,
+      customerAlias: customer.alias ?? '',
+      customerAddress: customer.address ?? '',
+      dni: customer.dni ?? '',
+    });
+  }
+
+  onCustomerCleared(): void {
+    if (this.form.get('customerId')?.value !== null) {
+      this.form.patchValue({ customerId: null });
+    }
   }
 
   cancelEdit(): void {
@@ -160,15 +205,112 @@ export class OrderMainDetail {
     };
 
     this.isSaving.set(true);
+    this.saveError.set(null);
     this.orderService
       .update(this.orderId, value)
       .pipe(finalize(() => this.isSaving.set(false)))
       .subscribe({
         next: updated => {
-          this.order.set(updated as OrderResponseFull);
+          const current = this.order();
+          this.order.set(current ? { ...current, ...updated } : (updated as OrderResponseFull));
           this.isEditing.set(false);
+          this.statusChanged.emit();
         },
-        error: err => console.error(err),
+        error: err => {
+          console.error(err);
+          this.saveError.set(
+            err?.error?.message ?? 'No se pudieron guardar los cambios.'
+          );
+        },
+      });
+  }
+
+  // ── Cotización ↔ Activar orden ───────────────────────────────────
+  openQuoteConfirm(): void {
+    this.stockCheckError.set(null);
+    this.showQuoteConfirm.set(true);
+  }
+
+  cancelQuoteConfirm(): void {
+    this.showQuoteConfirm.set(false);
+  }
+
+  confirmMoveToQuote(): void {
+    const q = this.quotedStatus();
+    if (!q) return;
+    this.isChangingStatus.set(true);
+    this.stockCheckError.set(null);
+    this.orderService
+      .changeStatus(this.orderId, q.id)
+      .pipe(finalize(() => this.isChangingStatus.set(false)))
+      .subscribe({
+        next: updated => {
+          const current = this.order();
+          this.order.set(current ? { ...current, ...updated } : (updated as OrderResponseFull));
+          this.showQuoteConfirm.set(false);
+          this.statusChanged.emit();
+        },
+        error: err => {
+          console.error(err);
+          this.stockCheckError.set(err?.error?.message ?? 'No se pudo pasar la orden a cotización.');
+        },
+      });
+  }
+
+  openActivateModal(): void {
+    const actives = this.activeStatuses();
+    if (!this.targetActiveStatusId() && actives.length > 0) {
+      this.targetActiveStatusId.set(actives[0].id);
+    }
+    this.stockCheck.set(null);
+    this.stockCheckError.set(null);
+    this.showActivateModal.set(true);
+    this.runStockCheck();
+  }
+
+  closeActivateModal(): void {
+    this.showActivateModal.set(false);
+  }
+
+  runStockCheck(): void {
+    this.isCheckingStock.set(true);
+    this.stockCheckError.set(null);
+    this.orderService
+      .checkStock(this.orderId)
+      .pipe(finalize(() => this.isCheckingStock.set(false)))
+      .subscribe({
+        next: res => this.stockCheck.set(res),
+        error: err => {
+          console.error(err);
+          this.stockCheckError.set('No se pudo verificar la disponibilidad de stock.');
+        },
+      });
+  }
+
+  confirmActivateOrder(): void {
+    const targetId = this.targetActiveStatusId();
+    if (!targetId) return;
+    this.isChangingStatus.set(true);
+    this.stockCheckError.set(null);
+    this.orderService
+      .changeStatus(this.orderId, targetId)
+      .pipe(finalize(() => this.isChangingStatus.set(false)))
+      .subscribe({
+        next: updated => {
+          const current = this.order();
+          this.order.set(current ? { ...current, ...updated } : (updated as OrderResponseFull));
+          this.showActivateModal.set(false);
+          this.statusChanged.emit();
+        },
+        error: err => {
+          console.error(err);
+          if (err?.error?.items) {
+            this.stockCheck.set({ allAvailable: false, items: err.error.items });
+          }
+          this.stockCheckError.set(
+            err?.error?.message ?? 'Stock insuficiente para confirmar la orden.'
+          );
+        },
       });
   }
 

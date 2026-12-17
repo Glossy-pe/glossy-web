@@ -7,7 +7,6 @@ export interface OrderItemResponseFull {
   quantity: number;
 
   isPaid: boolean;
-  isSeparated: boolean;
   isPacked: boolean;
 
   amountPaid: number | null;

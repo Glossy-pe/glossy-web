@@ -32,7 +32,30 @@
           @else if (hasChanges()) { Guardar ({{ summary().added + summary().modified + summary().removed }}) }
           @else { Sin cambios }
         </button>
+        } @else if (moveMode()) {
+        <button type="button"
+          class="h-9 rounded-lg border border-gray-300 px-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          (click)="selectAllForMove()">
+          Seleccionar todos
+        </button>
+        <button type="button"
+          class="h-9 rounded-lg border border-gray-300 px-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          (click)="cancelMoveMode()">
+          Cancelar
+        </button>
+        <button type="button"
+          class="h-9 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+          [disabled]="selectedForMove().size === 0" (click)="openMoveModalForSelected()">
+          Mover ({{ selectedForMove().size }})
+        </button>
         } @else {
+        @if (items().length > 0) {
+        <button type="button"
+          class="h-9 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          (click)="startMoveMode()">
+          Mover items
+        </button>
+        }
         <button type="button" class="h-9 rounded-lg bg-gray-900 px-6 text-sm font-semibold text-white hover:bg-gray-700"
           (click)="startEditMode()">
           Editar
@@ -59,6 +82,12 @@
         Registrar pago {{ paymentOpen() ? '▴' : '▾' }}
       </button>
 
+      @if (isQuoted) {
+      <span class="inline-flex h-8 items-center rounded-lg bg-violet-100 px-2.5 text-xs font-medium text-violet-700">
+        Cotización · no descuenta stock
+      </span>
+      }
+
       @if (hasChanges()) {
       <div class="ml-auto flex flex-wrap items-center gap-1 text-xs font-medium">
         @if (summary().added) {
@@ -78,6 +107,24 @@
 
   @if (saveError()) {
   <p class="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{{ saveError() }}</p>
+  }
+
+  @if (moveSuccess(); as ms) {
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+    <span>
+      Se {{ ms.count === 1 ? 'movió 1 item' : 'movieron ' + ms.count + ' items' }} a la orden
+      <strong class="font-mono">#{{ ms.targetOrder.id }}</strong> ({{ ms.targetOrder.customerName }}).
+    </span>
+    <div class="flex items-center gap-3">
+      <a [routerLink]="['/manager/orders', ms.targetOrder.id]"
+        class="text-xs font-semibold text-emerald-700 underline hover:text-emerald-900">
+        Ir a la orden →
+      </a>
+      <button type="button" (click)="moveSuccess.set(null)" class="text-xs text-emerald-600 hover:text-emerald-900">
+        ✕
+      </button>
+    </div>
+  </div>
   }
 
   @if (editMode()) {
@@ -126,12 +173,35 @@
 
     @if (pickerMode() === 'product') {
 
-    <div class="relative">
-      <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true">🔍</span>
-      <input #searchInput type="text" autocomplete="off" aria-label="Buscar producto" [value]="query()"
-        (input)="onQueryChange(searchInput.value)" placeholder="Agregar producto: nombre o código..."
-        class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 pl-9 pr-3 text-sm outline-none transition focus:border-gray-400 focus:bg-white" />
+    <div class="flex flex-wrap gap-2">
+      <select aria-label="Filtrar por marca"
+        [value]="selectedBrandId() === undefined ? '' : selectedBrandId()"
+        (change)="onBrandFilterChange($any($event.target).value)"
+        class="h-9 rounded-lg border border-gray-200 bg-gray-50 px-2.5 text-xs font-medium text-gray-700 outline-none transition focus:border-gray-400 focus:bg-white">
+        <option value="">Todas las marcas</option>
+        <option value="0">Genérica</option>
+        @for (b of brands(); track b.id) {
+        <option [value]="b.id">{{ b.name }}</option>
+        }
+      </select>
+
+      <div class="relative min-w-[200px] flex-1">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true">🔍</span>
+        <input #searchInput type="text" autocomplete="off" aria-label="Buscar producto o variante" [value]="query()"
+          (input)="onQueryChange(searchInput.value)" placeholder="Buscar por producto o nombre de variante..."
+          class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 pl-9 pr-3 text-sm outline-none transition focus:border-gray-400 focus:bg-white" />
+      </div>
     </div>
+
+    @if (!isSearching() && !searchError() && results().length > 0) {
+    <p class="mt-2 text-[11px] font-medium text-gray-400">
+      @if (isShowingRecent()) {
+        Recomendados · Más recientes en órdenes ({{ results().length }})
+      } @else {
+        Resultados para «{{ query().trim() }}» ({{ results().length }})
+      }
+    </p>
+    }
 
     @if (isSearching()) {
     <div class="mt-2 grid gap-1.5 sm:grid-cols-2">
@@ -165,7 +235,26 @@
 
           <div class="min-w-0 flex-1">
             <p class="truncate text-sm font-medium text-gray-800">{{ product.name }}</p>
-            <p class="text-xs text-gray-500">{{ product.variants?.length ?? 0 }} variante(s)</p>
+            <div class="flex flex-wrap items-center gap-1.5 text-xs text-gray-500">
+              <span class="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-600">
+                {{ product.brandName || 'Genérica' }}
+              </span>
+              <span>{{ product.variants?.length ?? 0 }} variante(s)</span>
+            </div>
+            @let matches = matchingVariants(product);
+            @if (matches.length > 0 && !isOpen) {
+            <div class="mt-1 flex flex-wrap gap-1">
+              @for (mv of matches; track mv.id) {
+              <button type="button"
+                (click)="quickAddVariant(product, mv, $event)"
+                [disabled]="!isQuoted && mv.stock === 0"
+                title="Clic para agregar directo"
+                class="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 ring-1 ring-blue-200 transition hover:bg-blue-100 disabled:opacity-40">
+                + {{ mv.toneName }} (Stock {{ mv.stock }})
+              </button>
+              }
+            </div>
+            }
           </div>
 
           <span class="pr-1 text-gray-400 transition-transform" [class.rotate-180]="isOpen" aria-hidden="true">▾</span>
@@ -181,8 +270,10 @@
               class="rounded-lg border px-2 py-1.5 text-left transition disabled:cursor-not-allowed disabled:opacity-40"
               [class]="isSelected
                 ? 'border-gray-900 bg-gray-900 text-white'
-                : 'border-gray-200 bg-white enabled:hover:border-gray-400'"
-              [disabled]="variant.stock === 0" [attr.aria-pressed]="isSelected" (click)="selectVariant(variant)">
+                : isVariantMatchingQuery(variant)
+                  ? 'border-blue-400 bg-blue-50 text-blue-900 enabled:hover:border-blue-500'
+                  : 'border-gray-200 bg-white enabled:hover:border-gray-400'"
+              [disabled]="!isQuoted && variant.stock === 0" [attr.aria-pressed]="isSelected" (click)="selectVariant(variant)">
               <p class="truncate text-sm font-medium">{{ variant.toneName }}</p>
               <p class="text-xs" [class]="isSelected ? 'text-gray-300' : 'text-gray-500'">
                 S/ {{ variant.price | number: '1.2-2' }} · Stock {{ variant.stock }}
@@ -225,7 +316,7 @@
       </div>
       <button type="button"
         class="h-8 flex-shrink-0 rounded-lg bg-gray-900 px-3 text-xs font-semibold text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
-        [disabled]="!templateInStock(t)" (click)="addTemplate(t)">
+        [disabled]="!isQuoted && !templateInStock(t)" (click)="addTemplate(t)">
         + Agregar
       </button>
     </div>
@@ -257,9 +348,17 @@
   <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6">
 
     @for (item of visibleItems(); track item.id) {
-    <div class="overflow-hidden rounded-xl border bg-white transition" [class]="cardClass(item)">
+    <div class="overflow-hidden rounded-xl border bg-white transition"
+      [class]="moveMode() && isSelectedForMove(item.id) ? 'ring-2 ring-blue-500 border-blue-400 cursor-pointer' : (moveMode() ? 'cursor-pointer hover:border-blue-300' : cardClass(item))"
+      (click)="moveMode() && toggleSelectForMove(item)">
 
       <div class="relative">
+        @if (moveMode() && !item.isNew) {
+        <div class="absolute right-1.5 top-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-md border text-xs font-bold shadow-sm"
+          [class]="isSelectedForMove(item.id) ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-300 bg-white/90 text-transparent'">
+          ✓
+        </div>
+        }
         @let img = imageOf(item);
         @if (img && !failedImages().has(img)) {
         <img [src]="img | cfImage:thumbWidth" [alt]="item.productName" loading="lazy"
@@ -366,11 +465,124 @@
           (click)="toggleDelete(item)">
           {{ item.isNew ? 'Quitar' : 'Eliminar' }}
         </button>
+        } @else if (!moveMode() && !item.isNew) {
+        <button type="button"
+          class="mt-1.5 h-8 w-full rounded-lg border border-gray-200 text-[11px] font-medium text-gray-600 transition hover:bg-gray-50 hover:text-gray-900 sm:h-7"
+          (click)="openMoveModalForSingle(item)">
+          Mover a otra orden
+        </button>
         }
         }
       </div>
     </div>
     }
+  </div>
+  }
+
+  <!-- ═══ Modal mover items a otra orden ═══ -->
+  @if (showMoveModal()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+    <div class="flex max-h-[85vh] w-full max-w-lg flex-col rounded-2xl bg-white p-6 shadow-2xl">
+      <div class="mb-3 flex items-start justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-gray-900">Mover a otra orden</h2>
+          <p class="mt-0.5 text-xs text-gray-500">
+            Elige la orden destino (del mismo cliente o de otro cliente). El stock no se altera.
+          </p>
+        </div>
+        <button type="button" (click)="closeMoveModal()" class="text-gray-400 hover:text-gray-600">✕</button>
+      </div>
+
+      <!-- Resumen de items a mover -->
+      <div class="mb-3 rounded-lg border border-gray-100 bg-gray-50 p-2.5 text-xs text-gray-700">
+        <p class="mb-1 font-semibold text-gray-800">
+          {{ moveItemsPreview().length }} {{ moveItemsPreview().length === 1 ? 'item seleccionado' : 'items seleccionados' }}:
+        </p>
+        <div class="flex flex-wrap gap-1">
+          @for (it of moveItemsPreview(); track it.id) {
+          <span class="rounded-md bg-white px-2 py-0.5 text-[11px] text-gray-700 ring-1 ring-gray-200">
+            {{ it.productName }} · {{ it.toneName }}
+          </span>
+          }
+        </div>
+      </div>
+
+      <!-- Buscador de orden destino -->
+      <input #orderSearchInput type="text" autocomplete="off"
+        placeholder="Buscar orden por cliente, alias, código o #ID…"
+        [value]="targetOrderQuery()"
+        (input)="onTargetOrderQueryChange(orderSearchInput.value)"
+        class="mb-3 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-800 outline-none focus:border-gray-400" />
+
+      <!-- Lista de órdenes destino -->
+      <div class="min-h-[180px] flex-1 space-y-1.5 overflow-y-auto pr-1">
+        @if (searchingOrders()) {
+        <div class="space-y-2 py-4">
+          @for (i of [1, 2, 3]; track i) {
+          <div class="h-14 animate-pulse rounded-lg bg-gray-100"></div>
+          }
+        </div>
+        } @else if (targetOrders().length === 0) {
+        <p class="py-8 text-center text-sm text-gray-400">No se encontraron otras órdenes.</p>
+        } @else {
+        @for (ord of targetOrders(); track ord.id) {
+        @let isPicked = selectedTargetOrder()?.id === ord.id;
+        <button type="button"
+          (click)="selectedTargetOrder.set(ord)"
+          class="w-full rounded-xl border p-3 text-left transition"
+          [class]="isPicked
+            ? 'border-blue-500 bg-blue-50/70 ring-1 ring-blue-500'
+            : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50'">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex min-w-0 items-center gap-1.5">
+              <span class="font-mono text-xs font-bold text-gray-900">#{{ ord.id }}</span>
+              <span class="font-mono text-[11px] text-gray-400">{{ ord.orderCode }}</span>
+              @if (isSameCustomer(ord)) {
+              <span class="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                Mismo cliente
+              </span>
+              }
+            </div>
+            <span class="shrink-0 text-[11px] text-gray-400">
+              {{ ord.createdAt ? (ord.createdAt | date: 'dd/MM/yy') : '' }}
+            </span>
+          </div>
+          <div class="mt-1 flex items-center gap-2">
+            <span class="truncate text-sm font-semibold text-gray-800">{{ ord.customerName }}</span>
+            @if (ord.customerAlias) {
+            <span class="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600">
+              {{ ord.customerAlias }}
+            </span>
+            }
+          </div>
+          @if (ord.customerAddress) {
+          <p class="mt-0.5 truncate text-xs text-gray-400">{{ ord.customerAddress }}</p>
+          }
+        </button>
+        }
+        }
+      </div>
+
+      @if (moveError()) {
+      <p class="mt-3 text-xs text-red-600">{{ moveError() }}</p>
+      }
+
+      <div class="mt-4 flex justify-end gap-2 border-t border-gray-100 pt-3">
+        <button type="button" (click)="closeMoveModal()" [disabled]="isMoving()"
+          class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50">
+          Cancelar
+        </button>
+        <button type="button" (click)="confirmMoveItems()"
+          [disabled]="isMoving() || !selectedTargetOrder()"
+          class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40">
+          @if (isMoving()) {
+          Moviendo…
+          } @else {
+          Mover aquí
+          }
+        </button>
+      </div>
+    </div>
   </div>
   }
 

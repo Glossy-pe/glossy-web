@@ -35,6 +35,10 @@ export class BoxPresentationService {
   }
 
   deactivateTemplate(id: number): Observable<void> {
+    return this.http.patch<void>(`${this.api}/sale-templates/${id}/deactivate`, {});
+  }
+
+  deleteTemplate(id: number): Observable<void> {
     return this.http.delete<void>(`${this.api}/sale-templates/${id}`);
   }
 

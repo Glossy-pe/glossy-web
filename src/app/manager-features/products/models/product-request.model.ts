@@ -5,4 +5,5 @@ export interface ProductRequest {
   label: string;
   active: boolean;
   categoryId: number;
+  brandId?: number | null;
 }

@@ -39,9 +39,9 @@
       
     </div>
 
-    <!-- Variantes: ancho completo porque suele ser tabla/lista -->
+    <!-- Órdenes donde está incluida esta variante -->
     <div class="mt-6">
-      <app-order-list [variantId]="v.id"/>
+      <app-variant-orders [variantId]="v.id" [toneName]="v.toneName" />
     </div>
 
   } @else {

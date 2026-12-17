@@ -40,6 +40,8 @@ export class BoxPresentationSection {
   rows      = signal<EditorRow[]>([]);
   savingTpl = signal(false);
   tplError  = signal('');
+  deletingTemplate = signal<SaleTemplateResponse | null>(null);
+  isDeletingTpl = signal(false);
 
   // Derivados del editor
   selectedRows   = computed(() => this.rows().filter(r => r.selected));
@@ -156,5 +158,33 @@ export class BoxPresentationSection {
 
   deactivate(t: SaleTemplateResponse): void {
     this.service.deactivateTemplate(t.id).subscribe(() => this.loadTemplates());
+  }
+
+  confirmDeleteTemplate(t: SaleTemplateResponse): void {
+    this.deletingTemplate.set(t);
+  }
+
+  cancelDeleteTemplate(): void {
+    this.deletingTemplate.set(null);
+  }
+
+  deleteTemplate(): void {
+    const t = this.deletingTemplate();
+    if (!t) return;
+    this.isDeletingTpl.set(true);
+    this.service
+      .deleteTemplate(t.id)
+      .pipe(finalize(() => this.isDeletingTpl.set(false)))
+      .subscribe({
+        next: () => {
+          this.deletingTemplate.set(null);
+          this.loadTemplates();
+        },
+        error: (err) => {
+          console.error(err);
+          this.tplError.set(err?.error?.message ?? 'No se pudo eliminar la plantilla.');
+          this.deletingTemplate.set(null);
+        },
+      });
   }
 }

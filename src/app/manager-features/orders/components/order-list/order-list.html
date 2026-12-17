@@ -142,9 +142,16 @@
       </div>
 
       <!-- Cliente -->
-<h3 class="mb-1 truncate text-base font-semibold text-gray-900">
-  {{ order.customerName }}
-</h3>
+<div class="mb-1 flex items-center gap-2">
+  <h3 class="truncate text-base font-semibold text-gray-900">
+    {{ order.customerName }}
+  </h3>
+  @if (order.customerAlias) {
+  <span class="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600">
+    {{ order.customerAlias }}
+  </span>
+  }
+</div>
 <p class="mb-3 truncate text-sm text-gray-500">
   {{ order.customerAddress }}
 </p>
@@ -242,14 +249,48 @@
   }
 
   @if (showCreateConfirm()) {
-  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-    <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
       <h2 class="mb-1 text-base font-bold text-gray-900">Nueva orden</h2>
-      <p class="mb-4 text-sm text-gray-500">Ingresa el nombre del cliente para continuar.</p>
+      <p class="mb-4 text-sm text-gray-500">
+        Busca un cliente existente para autocompletar sus datos o escribe cualquier nombre.
+      </p>
 
-      <input #nameInput type="text" placeholder="Nombre del cliente" [value]="newCustomerName()"
-        (input)="newCustomerName.set(nameInput.value)" (keydown.enter)="confirmAndCreate()"
-        class="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm outline-none focus:border-gray-400 mb-6">
+      <div class="mb-4">
+        <app-customer-autocomplete
+          placeholder="Buscar cliente o escribir nombre…"
+          [linked]="!!selectedCustomerForCreate()"
+          (textChange)="newCustomerName.set($event)"
+          (customerSelected)="onCreateCustomerSelected($event)"
+          (customerCleared)="selectedCustomerForCreate.set(null)"
+          (enterPressed)="confirmAndCreate()" />
+      </div>
+
+      @if (selectedCustomerForCreate(); as sel) {
+      <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900">
+        <div class="mb-1 flex items-center justify-between">
+          <span class="font-semibold">Datos autocompletados</span>
+          <button type="button" (click)="selectedCustomerForCreate.set(null)"
+            class="text-[11px] font-medium text-emerald-700 hover:underline">
+            Desvincular
+          </button>
+        </div>
+        <div class="space-y-0.5 text-emerald-800">
+          <div><span class="font-medium">Alias:</span> {{ sel.alias || '—' }}</div>
+          <div><span class="font-medium">DNI:</span> {{ sel.dni || '—' }}</div>
+          <div class="truncate"><span class="font-medium">Dirección:</span> {{ sel.address || '—' }}</div>
+        </div>
+      </div>
+      }
+
+      <label class="mb-5 flex cursor-pointer items-center gap-2 rounded-lg border border-violet-200 bg-violet-50/70 px-3 py-2 text-xs text-violet-900">
+        <input type="checkbox" [checked]="createAsQuote()"
+          (change)="createAsQuote.set($any($event.target).checked)"
+          class="h-4 w-4 rounded border-violet-300 text-violet-600" />
+        <span>
+          <strong>Crear como cotización (QUOTED)</strong> — no descontará stock hasta confirmarla
+        </span>
+      </label>
 
       <div class="flex justify-end gap-2">
         <button (click)="cancelCreate()"

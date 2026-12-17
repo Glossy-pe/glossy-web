@@ -4,7 +4,9 @@ import { OrderStatusResponse } from "./order-status-response.model";
 
 export interface OrderResponseFull {
   id: number;
+  customerId: number | null;
   customerName: string;
+  customerAlias: string;
   customerAddress: string;
   size: string;
   dni: string;
@@ -14,7 +16,6 @@ export interface OrderResponseFull {
   orderStatusId: number;
   orderStatus: OrderStatusResponse | null;
   packed: boolean;
-  separated: boolean;
   paid: boolean;
   costTotal: number;
   total: number;

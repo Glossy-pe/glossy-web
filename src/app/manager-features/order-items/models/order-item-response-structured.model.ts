@@ -8,7 +8,6 @@ export interface ManagerOrderItemResponseStructured {
   price: number | null;
   definedPrice: number | null;
   amountPaid: number | null;
-  isSeparated: boolean;
   isPacked: boolean;
   image: string;
 }

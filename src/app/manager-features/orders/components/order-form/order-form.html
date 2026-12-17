@@ -58,33 +58,58 @@
               Nombre cliente <span class="text-red-400">*</span>
             </label>
             <div class="col-span-2">
-              <input id="customerName" type="text" formControlName="customerName"
-                placeholder="Ej. Juan Pérez"
-                class="w-full rounded-lg border px-3 py-2 text-sm text-gray-800 outline-none transition
-                       focus:border-gray-400 focus:ring-2 focus:ring-gray-100"
-                [class.border-red-300]="isInvalid('customerName')"
-                [class.border-gray-200]="!isInvalid('customerName')"/>
+              <app-customer-autocomplete
+                formControlName="customerName"
+                placeholder="Buscar cliente o escribir nombre…"
+                [invalid]="isInvalid('customerName')"
+                [linked]="!!form.get('customerId')?.value"
+                (customerSelected)="onCustomerSelected($event)"
+                (customerCleared)="onCustomerCleared()" />
+              @if (form.get('customerId')?.value) {
+                <p class="mt-1 text-xs text-emerald-600">Cliente vinculado (datos autocompletados).</p>
+              }
               @if (isInvalid('customerName')) {
                 <p class="mt-1 text-xs text-red-500">El nombre del cliente es requerido.</p>
               }
             </div>
           </div>
 
+          <!-- Alias -->
+          <div class="grid grid-cols-3 gap-4 py-3">
+            <label class="self-start pt-2 text-sm text-gray-400" for="customerAlias">
+              Alias
+            </label>
+            <div class="col-span-2">
+              <input id="customerAlias" type="text" formControlName="customerAlias"
+                placeholder="Ej. @juanperez"
+                class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-800 outline-none transition
+                       focus:border-gray-400 focus:ring-2 focus:ring-gray-100"/>
+            </div>
+          </div>
+
+          <!-- DNI -->
+          <div class="grid grid-cols-3 gap-4 py-3">
+            <label class="self-start pt-2 text-sm text-gray-400" for="dni">
+              DNI
+            </label>
+            <div class="col-span-2">
+              <input id="dni" type="text" inputmode="numeric" formControlName="dni"
+                placeholder="Ej. 71234567"
+                class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-800 outline-none transition
+                       focus:border-gray-400 focus:ring-2 focus:ring-gray-100"/>
+            </div>
+          </div>
+
           <!-- Customer Address -->
           <div class="grid grid-cols-3 gap-4 py-3">
             <label class="self-start pt-2 text-sm text-gray-400" for="customerAddress">
-              Dirección <span class="text-red-400">*</span>
+              Dirección
             </label>
             <div class="col-span-2">
-              <input id="customerAddress" type="text" formControlName="customerAddress"
+              <app-address-autocomplete
+                formControlName="customerAddress"
                 placeholder="Ej. Av. Lima 123"
-                class="w-full rounded-lg border px-3 py-2 text-sm text-gray-800 outline-none transition
-                       focus:border-gray-400 focus:ring-2 focus:ring-gray-100"
-                [class.border-red-300]="isInvalid('customerAddress')"
-                [class.border-gray-200]="!isInvalid('customerAddress')"/>
-              @if (isInvalid('customerAddress')) {
-                <p class="mt-1 text-xs text-red-500">La dirección es requerida.</p>
-              }
+                [invalid]="isInvalid('customerAddress')" />
             </div>
           </div>
 

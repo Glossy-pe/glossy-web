@@ -77,6 +77,22 @@ export const routes: Routes = [
       {
         path: 'kits/:id',          // estático antes que :id
         loadComponent: () => import('./manager-features/kits/components/kit-detail/kit-detail').then(m => m.KitDetail)
+      },
+      {
+        path: 'customers',
+        loadComponent: () => import('./manager-features/customers/components/customer-list/customer-list').then(m => m.CustomerList)
+      },
+      {
+        path: 'customers/:id',
+        loadComponent: () => import('./manager-features/customers/components/customer-detail/customer-detail').then(m => m.CustomerDetail)
+      },
+      {
+        path: 'brands',
+        loadComponent: () => import('./manager-features/brands/components/brand-list/brand-list').then(m => m.BrandList)
+      },
+      {
+        path: 'brands/:id',
+        loadComponent: () => import('./manager-features/brands/components/brand-detail/brand-detail').then(m => m.BrandDetail)
       }
 
     ]
