@@ -19,6 +19,11 @@ export class OrderMainDetail {
   readonly sizes = ['XXS', 'XS', 'S', 'M', 'L'];
 
   @Input({ required: true }) orderId!: number;
+  @Input() set orderData(value: OrderResponseFull | null | undefined) {
+    if (value) {
+      this.order.set(value);
+    }
+  }
   
   order    = signal<OrderResponseFull | null>(null);
   statuses = signal<OrderStatusResponse[]>([]);
@@ -59,9 +64,11 @@ export class OrderMainDetail {
 
   ngOnInit(): void {
     this.buildForm();
-    this.orderId = Number(this.route.snapshot.paramMap.get('id'));
+    if (!this.orderId) {
+      this.orderId = Number(this.route.snapshot.paramMap.get('id'));
+    }
     this.loadStatuses();
-    if (this.orderId) this.loadOrder();
+    if (this.orderId && !this.order()) this.loadOrder();
   }
 
   deleteConfirmInput = signal('');

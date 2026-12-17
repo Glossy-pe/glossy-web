@@ -22,7 +22,7 @@
       }
     </button>
 
-    <button (click)="exportPendingShipping()" [disabled]="isExporting()"
+    <button (click)="confirmExportPendingShipping()" [disabled]="isExporting()"
   class="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-60">
   {{ isExporting() ? 'Generando...' : 'Exportar pendientes de envío' }}
 </button>
@@ -63,7 +63,6 @@
   (click)="toggleFilter('isPaid')"
   [ngClass]="{
     'rounded-lg px-3 py-1.5 text-xs font-medium border': true,
-    'bg-green-600 text-white border-green-600': isPaid() === true,
     'bg-red-600 text-white border-red-600': isPaid() === false,
     'bg-white text-gray-600 border-gray-200 hover:bg-gray-50': isPaid() === undefined
   }">
@@ -71,21 +70,9 @@
 </button>
 
 <button
-  (click)="toggleFilter('isSeparated')"
-  [ngClass]="{
-    'rounded-lg px-3 py-1.5 text-xs font-medium border': true,
-    'bg-green-600 text-white border-green-600': isSeparated() === true,
-    'bg-red-600 text-white border-red-600': isSeparated() === false,
-    'bg-white text-gray-600 border-gray-200 hover:bg-gray-50': isSeparated() === undefined
-  }">
-  Separado
-</button>
-
-<button
   (click)="toggleFilter('isPacked')"
   [ngClass]="{
     'rounded-lg px-3 py-1.5 text-xs font-medium border': true,
-    'bg-green-600 text-white border-green-600': isPacked() === true,
     'bg-red-600 text-white border-red-600': isPacked() === false,
     'bg-white text-gray-600 border-gray-200 hover:bg-gray-50': isPacked() === undefined
   }">
@@ -280,6 +267,28 @@
           } @else {
           Confirmar
           }
+        </button>
+      </div>
+    </div>
+  </div>
+  }
+
+  @if (showExportConfirm()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
+      <h2 class="mb-1 text-base font-bold text-gray-900">Exportar pendientes de envío</h2>
+      <p class="mb-6 text-sm text-gray-500">
+        ¿Deseas generar y descargar el Excel con las órdenes en estado PENDIENTE_ENVIO?
+      </p>
+
+      <div class="flex justify-end gap-2">
+        <button (click)="cancelExportPendingShipping()"
+          class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-50">
+          Cancelar
+        </button>
+        <button (click)="confirmAndExportPendingShipping()" [disabled]="isExporting()"
+          class="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-gray-700 disabled:opacity-60">
+          Confirmar
         </button>
       </div>
     </div>

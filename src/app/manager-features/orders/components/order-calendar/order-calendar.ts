@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { Subject, catchError, of, switchMap, tap } from 'rxjs';
 import { FullCalendarComponent, FullCalendarModule } from '@fullcalendar/angular';
 import {
-  CalendarOptions, DatesSetArg, DayCellContentArg, EventApi, EventInput,
+  CalendarOptions, DatesSetArg, DayCellContentArg, EventApi, EventContentArg, EventInput,
 } from '@fullcalendar/core';
 import esLocale from '@fullcalendar/core/locales/es';
 import dayGridPlugin from '@fullcalendar/daygrid';
@@ -105,6 +105,11 @@ export class OrderCalendar {
     eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
     editable: true,
     events: [],
+    views: {
+      listWeek: {
+        eventContent: (arg: EventContentArg) => this.renderListEvent(arg),
+      },
+    },
     datesSet: (arg) => this.onDatesSet(arg),
     eventClick: (info) => {
     info.jsEvent.preventDefault();
@@ -150,6 +155,94 @@ export class OrderCalendar {
   colorOf(statusId: number | null): string {
     const i = this.statuses().findIndex((s) => s.id === statusId);
     return i >= 0 ? PALETTE[i % PALETTE.length] : DEFAULT_COLOR;
+  }
+
+  private statusLabelOf(statusId: number | null): string | null {
+    const status = this.statuses().find((s) => s.id === statusId);
+    return status?.description ?? status?.code ?? null;
+  }
+
+  private renderListEvent(arg: EventContentArg): { domNodes: HTMLElement[] } {
+    const order = arg.event.extendedProps['order'] as OrderCalendarItem | undefined;
+    const statusLabel = arg.event.extendedProps['statusLabel'] as string | null | undefined;
+    const color = arg.event.backgroundColor || DEFAULT_COLOR;
+
+    const container = document.createElement('div');
+    container.className = 'fc-order-list-item';
+
+    // Fila principal: cliente, #id / código y estado
+    const header = document.createElement('div');
+    header.className = 'fc-order-list-header';
+
+    const name = document.createElement('span');
+    name.className = 'fc-order-list-name';
+    name.textContent = order?.customerName || arg.event.title;
+    header.appendChild(name);
+
+    if (order) {
+      const idText = order.orderCode?.trim() ? `#${order.id} · ${order.orderCode}` : `#${order.id}`;
+      const code = document.createElement('span');
+      code.className = 'fc-order-list-code';
+      code.textContent = idText;
+      header.appendChild(code);
+    }
+
+    if (statusLabel) {
+      const badge = document.createElement('span');
+      badge.className = 'fc-order-list-status';
+      badge.textContent = statusLabel;
+      badge.style.color = color;
+      badge.style.borderColor = color;
+      badge.style.backgroundColor = `${color}1a`;
+      header.appendChild(badge);
+    }
+
+    container.appendChild(header);
+
+    // Fila secundaria: talla, DNI y shipper
+    if (order) {
+      const hasMeta = !!(order.size?.trim() || order.dni?.trim() || order.shipper?.trim());
+      if (hasMeta) {
+        const meta = document.createElement('div');
+        meta.className = 'fc-order-list-meta';
+
+        if (order.size?.trim()) {
+          const size = document.createElement('span');
+          size.className = 'fc-order-list-size';
+          size.textContent = order.size;
+          meta.appendChild(size);
+        }
+
+        if (order.dni?.trim()) {
+          const dniWrap = document.createElement('span');
+          dniWrap.className = 'fc-order-list-chip';
+          const lbl = document.createElement('span');
+          lbl.className = 'fc-order-list-label';
+          lbl.textContent = 'DNI';
+          const val = document.createElement('span');
+          val.className = 'fc-order-list-mono';
+          val.textContent = order.dni;
+          dniWrap.append(lbl, val);
+          meta.appendChild(dniWrap);
+        }
+
+        if (order.shipper?.trim()) {
+          const shipperWrap = document.createElement('span');
+          shipperWrap.className = 'fc-order-list-chip';
+          const lbl = document.createElement('span');
+          lbl.className = 'fc-order-list-label';
+          lbl.textContent = 'Envío';
+          const val = document.createElement('span');
+          val.textContent = order.shipper;
+          shipperWrap.append(lbl, val);
+          meta.appendChild(shipperWrap);
+        }
+
+        container.appendChild(meta);
+      }
+    }
+
+    return { domNodes: [container] };
   }
 
   private applyResponsive(mobile: boolean): void {
@@ -210,6 +303,10 @@ export class OrderCalendar {
         start: o.scheduledSendAt,
         backgroundColor: color,
         borderColor: color,
+        extendedProps: {
+          order: o,
+          statusLabel: this.statusLabelOf(o.orderStatusId),
+        },
       });
     }
 

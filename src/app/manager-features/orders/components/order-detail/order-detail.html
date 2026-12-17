@@ -1,6 +1,6 @@
 @if (order(); as o) {
   <div class="product-container">
-    <app-order-main-detail [orderId]="o.id" />
+    <app-order-main-detail [orderId]="o.id" [orderData]="o" />
 
     <app-order-payment-proofs [orderId]="o.id" />
 

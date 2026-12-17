@@ -34,13 +34,13 @@ exportError = signal('');
   currentPage = signal(0);
   readonly pageSize = 10;
   showCreateConfirm = signal(false);
+  showExportConfirm = signal(false);
   newCustomerName = signal('');
 
   statuses = signal<OrderStatusResponse[]>([]);
   selectedStatusId = signal<number | undefined>(2);
 
   isPaid = signal<boolean | undefined>(undefined);
-  isSeparated = signal<boolean | undefined>(undefined);
   isPacked = signal<boolean | undefined>(undefined);
 
   @Input() variantId: number | undefined;
@@ -67,6 +67,19 @@ exportError = signal('');
 
     this.restoreFromUrl();   // 👈 lee el estado inicial desde la URL
     this.loadOrders();
+  }
+
+  confirmExportPendingShipping(): void {
+    this.showExportConfirm.set(true);
+  }
+
+  cancelExportPendingShipping(): void {
+    this.showExportConfirm.set(false);
+  }
+
+  confirmAndExportPendingShipping(): void {
+    this.showExportConfirm.set(false);
+    this.exportPendingShipping();
   }
 
 async exportPendingShipping(): Promise<void> {
@@ -109,7 +122,6 @@ async exportPendingShipping(): Promise<void> {
   }
 
   private parseBool(value: string | null): boolean | undefined {
-    if (value === 'true') return true;
     if (value === 'false') return false;
     return undefined;
   }
@@ -148,25 +160,14 @@ private syncUrlAndLoad(): void {
     this.syncUrlAndLoad();
   }
 
-  toggleFilter(filter: 'isPaid' | 'isSeparated' | 'isPacked'): void {
+  toggleFilter(filter: 'isPaid' | 'isPacked'): void {
     const map = {
       isPaid: this.isPaid,
-      isSeparated: this.isSeparated,
       isPacked: this.isPacked,
     };
 
     const signal = map[filter];
-    const current = signal();
-
-    let next: boolean | undefined;
-
-    if (current === undefined) {
-      next = true;
-    } else if (current === true) {
-      next = false;
-    } else {
-      next = undefined;
-    }
+    const next = signal() === false ? undefined : false;
 
     signal.set(next);
     this.currentPage.set(0);
