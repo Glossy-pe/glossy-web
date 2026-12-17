@@ -2,7 +2,7 @@
   <div class="bg-white border border-gray-200 rounded-xl overflow-hidden">
 
     <!-- Header -->
-    <div class="flex items-start justify-between gap-4 px-6 py-4 border-b border-gray-100">
+    <div class="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 px-4 py-3 sm:px-6 sm:py-4">
       <div class="flex items-center gap-3">
         <span
           class="inline-block h-8 w-8 rounded-lg border border-gray-200 shadow-sm shrink-0"
@@ -41,11 +41,11 @@
       </div>
     </div>
 
-    <div class="px-6 py-5">
+    <div class="px-4 py-4 sm:px-6 sm:py-5">
 
       <!-- Vista -->
       @if (!editMode()) {
-        <div class="grid grid-cols-2 gap-x-8 gap-y-5">
+        <div class="grid grid-cols-2 gap-x-4 gap-y-4 sm:gap-x-8 sm:gap-y-5">
 
           <div>
             <span class="block text-[11px] font-semibold tracking-widest uppercase text-gray-400 mb-1">Nombre del Tono</span>
@@ -103,7 +103,7 @@
         <form class="flex flex-col gap-5" [formGroup]="form">
 
           <!-- Fila 1: Nombre + Color -->
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div class="flex flex-col gap-1">
               <label class="text-[11px] font-semibold tracking-widest uppercase text-gray-400" for="f-toneName">
                 Nombre del Tono
@@ -130,28 +130,28 @@
           </div>
 
           <!-- Fila 2: Costo + Precio + Stock -->
-          <div class="grid grid-cols-3 gap-4">
+          <div class="grid grid-cols-3 gap-2 sm:gap-4">
             <div class="flex flex-col gap-1">
               <label class="text-[11px] font-semibold tracking-widest uppercase text-gray-400" for="f-cost">Costo</label>
-              <input id="f-cost" type="number" formControlName="cost" min="0" step="0.01"
-                class="border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition" />
+              <input id="f-cost" type="number" inputmode="decimal" formControlName="cost" min="0" step="0.01"
+                class="w-full border border-gray-200 rounded-lg px-2.5 py-2 text-sm text-gray-900 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition sm:px-3" />
             </div>
 
             <div class="flex flex-col gap-1">
               <label class="text-[11px] font-semibold tracking-widest uppercase text-gray-400" for="f-price">Precio</label>
-              <input id="f-price" type="number" formControlName="price" min="0" step="0.01"
-                class="border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition" />
+              <input id="f-price" type="number" inputmode="decimal" formControlName="price" min="0" step="0.01"
+                class="w-full border border-gray-200 rounded-lg px-2.5 py-2 text-sm text-gray-900 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition sm:px-3" />
             </div>
 
             <div class="flex flex-col gap-1">
               <label class="text-[11px] font-semibold tracking-widest uppercase text-gray-400" for="f-stock">Stock</label>
-              <input id="f-stock" type="number" formControlName="stock" min="0"
-                class="border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition" />
+              <input id="f-stock" type="number" inputmode="numeric" formControlName="stock" min="0"
+                class="w-full border border-gray-200 rounded-lg px-2.5 py-2 text-sm text-gray-900 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition sm:px-3" />
             </div>
           </div>
 
           <!-- Fila 3: Posición + Estado -->
-          <div class="grid grid-cols-2 gap-4 items-end">
+          <div class="grid grid-cols-1 gap-4 items-end sm:grid-cols-2">
             <div class="flex flex-col gap-1">
               <label class="text-[11px] font-semibold tracking-widest uppercase text-gray-400" for="f-position">Posición</label>
               <input id="f-position" type="number" formControlName="position"

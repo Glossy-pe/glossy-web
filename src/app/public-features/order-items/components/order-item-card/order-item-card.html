@@ -1,17 +1,17 @@
 <!-- ============ TARJETA ============ -->
-<div class="flex w-full items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white/60 p-3 shadow-sm backdrop-blur-[2px] transition-all hover:border-gray-300">
+<div class="flex w-full items-center justify-between gap-2.5 rounded-xl border border-gray-200 bg-white/75 p-2.5 shadow-sm backdrop-blur-[2px] transition-all hover:border-gray-300 sm:gap-4 sm:p-3">
 
   <!-- Imagen + info -->
-  <div class="flex min-w-0 flex-1 items-center gap-3">
+  <div class="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center sm:gap-3">
 
     <button type="button" class="group relative shrink-0 focus:outline-none"
             aria-label="Ver imagen" (click)="openLightbox()">
       @if (group.images[0]; as first) {
         <img [src]="first.url | cfImage:miniWidth" [alt]="group.productName"
              width="48" height="48" loading="lazy" decoding="async"
-             class="h-12 w-12 rounded-lg object-cover ring-1 ring-gray-100 transition-opacity group-hover:opacity-90" />
+             class="h-14 w-14 rounded-lg object-cover ring-1 ring-gray-100 transition-opacity group-hover:opacity-90 sm:h-12 sm:w-12" />
       } @else {
-        <div class="flex h-12 w-12 items-center justify-center rounded-lg border border-gray-200 bg-gray-50">
+        <div class="flex h-14 w-14 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 sm:h-12 sm:w-12">
           <span class="text-lg">🖼️</span>
         </div>
       }
@@ -19,24 +19,26 @@
 
     <div class="min-w-0 flex-1">
       <button type="button" (click)="navigateToProduct()"
-        class="block w-full truncate text-left text-sm font-bold leading-snug text-gray-800 hover:text-blue-600 hover:underline focus:outline-none">
+        class="line-clamp-2 block w-full text-left text-xs font-bold leading-snug text-gray-800 hover:text-blue-600 hover:underline focus:outline-none sm:text-sm">
         {{ group.productName }}
       </button>
 
-      <p class="mt-0.5 text-xs text-gray-500">
-        @for (variant of group.variants; track variant.variantId; let last = $last) {
-          <span class="font-medium">{{ variant.toneName }}</span>
-          <span class="ml-0.5 text-[11px] font-semibold text-gray-400">(x{{ variant.quantity }})</span>{{ last ? '' : ', ' }}
+      <div class="mt-1 flex flex-wrap gap-1">
+        @for (variant of group.variants; track variant.variantId) {
+          <span class="inline-flex items-center rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-600">
+            <span class="font-medium">{{ variant.toneName }}</span>
+            <span class="ml-0.5 text-[10px] font-semibold text-gray-400">×{{ variant.quantity }}</span>
+          </span>
         }
-      </p>
+      </div>
     </div>
   </div>
 
   <!-- Montos -->
-  <div class="min-w-[96px] shrink-0 text-right">
+  <div class="min-w-[84px] shrink-0 text-right sm:min-w-[96px]">
     @if (group.pendingAmount > 0) {
       <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Falta pagar</p>
-      <p class="text-base font-extrabold leading-tight text-gray-900">
+      <p class="text-sm font-extrabold leading-tight text-gray-900 sm:text-base">
         S/ {{ group.pendingAmount | number:'1.2-2' }}
       </p>
 
@@ -45,12 +47,12 @@
              [style.width.%]="group.totalAmount > 0 ? (group.amountPaid / group.totalAmount) * 100 : 0"></div>
       </div>
 
-      <p class="mt-1 text-[11px] text-gray-400">
-        Pagado S/ {{ group.amountPaid | number:'1.2-2' }} de S/ {{ group.totalAmount | number:'1.2-2' }}
+      <p class="mt-1 text-[10px] text-gray-400 sm:text-[11px]">
+        Pagado S/ {{ group.amountPaid | number:'1.2-2' }} / {{ group.totalAmount | number:'1.2-2' }}
       </p>
     } @else {
       <p class="text-sm font-extrabold text-gray-800">S/ {{ group.totalAmount | number:'1.2-2' }}</p>
-      <p class="mt-0.5 text-[11px] font-semibold text-emerald-600">✓ Pagado completo</p>
+      <p class="mt-0.5 text-[10px] font-semibold text-emerald-600 sm:text-[11px]">✓ Pagado</p>
     }
 
     @if (hasProductDiscount()) {
@@ -76,9 +78,9 @@
         {{ selectedImageIndex() + 1 }} / {{ group.images.length }}
       </span>
       <button type="button" (click)="prevImage(); $event.stopPropagation()" aria-label="Anterior"
-        class="absolute left-4 flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-white/10 text-2xl text-white transition-colors hover:bg-white/20">‹</button>
+        class="absolute left-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/15 text-2xl text-white transition-colors hover:bg-white/25 sm:left-4 sm:h-12 sm:w-12">‹</button>
       <button type="button" (click)="nextImage(); $event.stopPropagation()" aria-label="Siguiente"
-        class="absolute right-4 flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-white/10 text-2xl text-white transition-colors hover:bg-white/20">›</button>
+        class="absolute right-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/15 text-2xl text-white transition-colors hover:bg-white/25 sm:right-4 sm:h-12 sm:w-12">›</button>
     }
 
     @if (activeImage().type === 'video') {

@@ -1,75 +1,81 @@
 <div class="min-h-screen bg-gray-50">
 
-  <nav class="border-b border-gray-200 bg-white px-6 py-3">
-    <div class="mx-auto flex max-w-7xl items-center justify-between">
+  <nav class="border-b border-gray-200 bg-white px-3 py-2.5 sm:px-6 sm:py-3">
+    <div class="mx-auto flex max-w-7xl flex-col gap-2 md:flex-row md:items-center md:justify-between">
 
-      <!-- Logo / Brand -->
-      <span class="text-sm font-bold tracking-tight text-gray-900">
-        Admin Panel
-      </span>
+      <!-- Top row on mobile: Brand + Logout -->
+      <div class="flex items-center justify-between">
+        <span class="text-sm font-bold tracking-tight text-gray-900">
+          Admin Panel
+        </span>
 
-      <!-- Links -->
-      <div class="flex items-center gap-1">
-        
+        <button
+          class="rounded-lg px-2.5 py-1 text-xs font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 md:hidden">
+          Cerrar sesión
+        </button>
+      </div>
+
+      <!-- Links: scroll horizontal limpio en celular -->
+      <div class="-mx-1 flex items-center gap-1 overflow-x-auto px-1 pb-0.5 md:mx-0 md:overflow-visible md:px-0 md:pb-0">
         <a
           routerLink="/manager/products"
-          routerLinkActive="bg-gray-100 text-gray-900"
+          routerLinkActive="bg-gray-100 text-gray-900 font-medium"
           [routerLinkActiveOptions]="{ exact: false }"
-          class="rounded-lg px-3 py-1.5 text-sm text-gray-500 transition hover:bg-gray-100 hover:text-gray-900">
+          class="shrink-0 rounded-lg px-3 py-1.5 text-xs text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 sm:text-sm">
           Productos
         </a>
 
         <a
           routerLink="/manager/brands"
-          routerLinkActive="bg-gray-100 text-gray-900"
+          routerLinkActive="bg-gray-100 text-gray-900 font-medium"
           [routerLinkActiveOptions]="{ exact: false }"
-          class="rounded-lg px-3 py-1.5 text-sm text-gray-500 transition hover:bg-gray-100 hover:text-gray-900">
+          class="shrink-0 rounded-lg px-3 py-1.5 text-xs text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 sm:text-sm">
           Marcas
         </a>
 
         <a
           routerLink="/manager/orders"
-          routerLinkActive="bg-gray-100 text-gray-900"
+          routerLinkActive="bg-gray-100 text-gray-900 font-medium"
           [routerLinkActiveOptions]="{ exact: false }"
-          class="rounded-lg px-3 py-1.5 text-sm text-gray-500 transition hover:bg-gray-100 hover:text-gray-900">
+          class="shrink-0 rounded-lg px-3 py-1.5 text-xs text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 sm:text-sm">
           Órdenes
         </a>
 
         <a
           routerLink="/manager/customers"
-          routerLinkActive="bg-gray-100 text-gray-900"
+          routerLinkActive="bg-gray-100 text-gray-900 font-medium"
           [routerLinkActiveOptions]="{ exact: false }"
-          class="rounded-lg px-3 py-1.5 text-sm text-gray-500 transition hover:bg-gray-100 hover:text-gray-900">
+          class="shrink-0 rounded-lg px-3 py-1.5 text-xs text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 sm:text-sm">
           Clientes
         </a>
 
         <a
           routerLink="/manager/order-calendar"
-          routerLinkActive="bg-gray-100 text-gray-900"
+          routerLinkActive="bg-gray-100 text-gray-900 font-medium"
           [routerLinkActiveOptions]="{ exact: false }"
-          class="rounded-lg px-3 py-1.5 text-sm text-gray-500 transition hover:bg-gray-100 hover:text-gray-900">
+          class="shrink-0 rounded-lg px-3 py-1.5 text-xs text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 sm:text-sm">
           Calendario
         </a>
 
         <a
           routerLink="/manager/kits"
-          routerLinkActive="bg-gray-100 text-gray-900"
+          routerLinkActive="bg-gray-100 text-gray-900 font-medium"
           [routerLinkActiveOptions]="{ exact: false }"
-          class="rounded-lg px-3 py-1.5 text-sm text-gray-500 transition hover:bg-gray-100 hover:text-gray-900">
+          class="shrink-0 rounded-lg px-3 py-1.5 text-xs text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 sm:text-sm">
           Kits
         </a>
       </div>
 
-      <!-- Logout placeholder -->
+      <!-- Logout desktop -->
       <button
-        class="rounded-lg px-3 py-1.5 text-sm text-gray-500 transition hover:bg-gray-100 hover:text-gray-900">
+        class="hidden rounded-lg px-3 py-1.5 text-sm text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 md:inline-flex">
         Cerrar sesión
       </button>
 
     </div>
   </nav>
 
-  <main class="p-6">
+  <main class="p-3 sm:p-6">
     <router-outlet />
   </main>
 

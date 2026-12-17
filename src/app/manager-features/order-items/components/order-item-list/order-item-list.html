@@ -3,30 +3,30 @@
   <!-- ═══ Barra fija ═══ -->
   <div class="sticky top-0 z-20 mb-3 space-y-2 border-b border-gray-200 bg-white/95 pb-2 pt-1 backdrop-blur">
 
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
 
       <!-- Filtros -->
-      <div class="flex gap-1 rounded-lg bg-gray-100 p-1">
+      <div class="flex gap-1 overflow-x-auto rounded-lg bg-gray-100 p-1">
         @for (o of filterOptions; track o.key) {
-        <button type="button" class="h-8 rounded-md px-3 text-sm font-medium transition"
+        <button type="button" class="h-8 shrink-0 flex-1 rounded-md px-2.5 text-xs font-medium transition sm:flex-none sm:px-3 sm:text-sm"
           [class]="filter() === o.key ? 'bg-gray-900 text-white shadow-sm' : 'text-gray-600 hover:bg-white'"
           [attr.aria-pressed]="filter() === o.key" (click)="filter.set(o.key)">
           {{ o.label }}
-          <span class="ml-0.5 text-xs opacity-70">{{ counts()[o.key] }}</span>
+          <span class="ml-0.5 text-[11px] opacity-70 sm:text-xs">{{ counts()[o.key] }}</span>
         </button>
         }
       </div>
 
       <!-- Acción principal -->
-      <div class="ml-auto flex gap-2">
+      <div class="flex flex-wrap gap-2 sm:ml-auto">
         @if (editMode()) {
         <button type="button"
-          class="h-9 rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+          class="h-9 flex-1 rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 sm:flex-none"
           [disabled]="saving()" (click)="cancelEditMode()">
           Cancelar
         </button>
         <button type="button"
-          class="h-9 rounded-lg bg-emerald-600 px-5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
+          class="h-9 flex-1 rounded-lg bg-emerald-600 px-5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
           [disabled]="saving() || !hasChanges()" (click)="saveChanges()">
           @if (saving()) { Guardando... }
           @else if (hasChanges()) { Guardar ({{ summary().added + summary().modified + summary().removed }}) }
@@ -34,29 +34,29 @@
         </button>
         } @else if (moveMode()) {
         <button type="button"
-          class="h-9 rounded-lg border border-gray-300 px-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          class="h-9 flex-1 rounded-lg border border-gray-300 px-3 text-xs font-medium text-gray-700 hover:bg-gray-50 sm:flex-none sm:text-sm"
           (click)="selectAllForMove()">
-          Seleccionar todos
+          Todos
         </button>
         <button type="button"
-          class="h-9 rounded-lg border border-gray-300 px-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          class="h-9 flex-1 rounded-lg border border-gray-300 px-3 text-xs font-medium text-gray-700 hover:bg-gray-50 sm:flex-none sm:text-sm"
           (click)="cancelMoveMode()">
           Cancelar
         </button>
         <button type="button"
-          class="h-9 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+          class="h-9 flex-1 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none sm:text-sm"
           [disabled]="selectedForMove().size === 0" (click)="openMoveModalForSelected()">
           Mover ({{ selectedForMove().size }})
         </button>
         } @else {
         @if (items().length > 0) {
         <button type="button"
-          class="h-9 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          class="h-9 flex-1 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:flex-none"
           (click)="startMoveMode()">
           Mover items
         </button>
         }
-        <button type="button" class="h-9 rounded-lg bg-gray-900 px-6 text-sm font-semibold text-white hover:bg-gray-700"
+        <button type="button" class="h-9 flex-1 rounded-lg bg-gray-900 px-6 text-sm font-semibold text-white hover:bg-gray-700 sm:flex-none"
           (click)="startEditMode()">
           Editar
         </button>
@@ -136,7 +136,7 @@
       <input #paymentEl type="number" min="0" step="0.01" inputmode="decimal" aria-label="Monto pagado por el cliente"
         [value]="paymentInput() ?? ''" (input)="onPaymentInput(paymentEl.value)" (keydown.enter)="applyGeneralPayment()"
         placeholder="Monto pagado (S/)"
-        class="h-9 w-40 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm outline-none focus:border-gray-400 focus:bg-white" />
+        class="h-9 min-w-[130px] flex-1 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm outline-none focus:border-gray-400 focus:bg-white sm:w-40 sm:flex-none" />
       <button type="button" class="h-9 rounded-lg bg-gray-900 px-4 text-sm font-semibold text-white disabled:opacity-40"
         [disabled]="!paymentInput()" (click)="applyGeneralPayment()">
         Distribuir
@@ -173,11 +173,11 @@
 
     @if (pickerMode() === 'product') {
 
-    <div class="flex flex-wrap gap-2">
+    <div class="flex flex-col gap-2 sm:flex-row">
       <select aria-label="Filtrar por marca"
         [value]="selectedBrandId() === undefined ? '' : selectedBrandId()"
         (change)="onBrandFilterChange($any($event.target).value)"
-        class="h-9 rounded-lg border border-gray-200 bg-gray-50 px-2.5 text-xs font-medium text-gray-700 outline-none transition focus:border-gray-400 focus:bg-white">
+        class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-2.5 text-xs font-medium text-gray-700 outline-none transition focus:border-gray-400 focus:bg-white sm:w-auto">
         <option value="">Todas las marcas</option>
         <option value="0">Genérica</option>
         @for (b of brands(); track b.id) {
@@ -185,7 +185,7 @@
         }
       </select>
 
-      <div class="relative min-w-[200px] flex-1">
+      <div class="relative flex-1">
         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true">🔍</span>
         <input #searchInput type="text" autocomplete="off" aria-label="Buscar producto o variante" [value]="query()"
           (input)="onQueryChange(searchInput.value)" placeholder="Buscar por producto o nombre de variante..."

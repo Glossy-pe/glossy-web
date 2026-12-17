@@ -1,14 +1,14 @@
 <div class="mt-6">
   <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
 
-    <div class="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-3 sm:px-6 sm:py-4">
       <div>
         <h2 class="text-base font-bold text-gray-900">Variantes</h2>
         <p class="text-xs text-gray-400 mt-0.5">Tonos y stock disponibles</p>
       </div>
       <button
         (click)="openModal()"
-        class="rounded-lg bg-black px-3 py-1.5 text-sm font-medium text-white transition hover:bg-gray-800">
+        class="rounded-lg bg-black px-3 py-1.5 text-xs font-medium text-white transition hover:bg-gray-800 sm:text-sm">
         + Nueva variante
       </button>
     </div>
@@ -51,9 +51,9 @@
     }
 
     @if (!isLoading() && !hasError() && variants().length > 0) {
-      <div class="p-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div class="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 sm:gap-4 sm:p-6 lg:grid-cols-3 xl:grid-cols-4">
         @for (variant of sortedVariants(); track variant.id) {
-          <div class="relative flex flex-col justify-between rounded-xl border border-gray-100 bg-gray-50/50 p-4 transition hover:border-gray-200 hover:bg-white hover:shadow-md">
+          <div class="relative flex flex-col justify-between rounded-xl border border-gray-100 bg-gray-50/50 p-3.5 transition hover:border-gray-200 hover:bg-white hover:shadow-md sm:p-4">
             
             <div class="absolute top-3 right-3">
               <span
@@ -130,7 +130,7 @@
 
 <!-- Modal confirm delete -->
 @if (variantToDelete()) {
-  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
     <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
       <h2 class="mb-2 text-lg font-bold text-gray-900">¿Eliminar variante?</h2>
       <p class="mb-6 text-sm text-gray-500">

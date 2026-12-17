@@ -47,44 +47,44 @@
   </div>
 
   <!-- Información -->
-  <div class="flex flex-1 flex-col p-4">
-    <div class="mb-3 flex-1">
-      <div class="mb-0.5 flex items-center justify-between">
+  <div class="flex flex-1 flex-col p-2.5 sm:p-4">
+    <div class="mb-2.5 flex-1 sm:mb-3">
+      <div class="mb-0.5 flex items-center justify-between gap-1">
         <span class="font-mono text-[10px] text-gray-400">#{{ product.id }}</span>
         @if (variantCount > 1) {
-        <span class="text-[10px] text-gray-400">{{ variantCount }} variantes</span>
+        <span class="truncate text-[10px] text-gray-400">{{ variantCount }} var.</span>
         }
       </div>
-      <h3 class="mb-1 line-clamp-1 text-sm font-bold text-gray-900">
+      <h3 class="mb-1 line-clamp-2 text-xs font-bold leading-snug text-gray-900 sm:line-clamp-1 sm:text-sm">
   <a
     [href]="'/manager/products/' + product.id"
     target="_blank"
     rel="noopener noreferrer"
-    class="mb-1 line-clamp-1 block text-sm font-bold text-gray-900 hover:underline"
+    class="block hover:underline"
     [title]="product.name">
     {{ product.name }}
   </a>
 
 </h3>
-      <p class="line-clamp-2 text-xs leading-normal text-gray-500">
+      <p class="hidden line-clamp-2 text-xs leading-normal text-gray-500 sm:block">
         {{ product.description }}
       </p>
     </div>
 
     <!-- Lo que importa para administrar: precio y stock -->
-    <div class="mb-4 grid grid-cols-2 gap-2 border-t border-gray-100 pt-3 text-center">
-      <div class="rounded bg-gray-50 p-1.5">
-        <span class="block text-[10px] font-medium uppercase tracking-wider text-gray-400">Precio</span>
-        <span class="text-xs font-bold text-gray-800">
+    <div class="mb-2.5 grid grid-cols-2 gap-1.5 border-t border-gray-100 pt-2 text-center sm:mb-4 sm:gap-2 sm:pt-3">
+      <div class="rounded bg-gray-50 p-1 sm:p-1.5">
+        <span class="block text-[9px] font-medium uppercase tracking-wider text-gray-400 sm:text-[10px]">Precio</span>
+        <span class="text-[11px] font-bold text-gray-800 sm:text-xs">
           {{ product.variants?.[0]?.price != null ? (product.variants[0].price | currency:'PEN':'symbol-narrow') : 'N/D' }}
         </span>
       </div>
-      <div class="rounded p-1.5"
+      <div class="rounded p-1 sm:p-1.5"
         [class.bg-red-50]="stock <= 0"
         [class.bg-amber-50]="stock > 0 && stock < 5"
         [class.bg-gray-50]="stock >= 5">
-        <span class="block text-[10px] font-medium uppercase tracking-wider text-gray-400">Stock</span>
-        <span class="text-xs font-bold"
+        <span class="block text-[9px] font-medium uppercase tracking-wider text-gray-400 sm:text-[10px]">Stock</span>
+        <span class="text-[11px] font-bold sm:text-xs"
           [class.text-red-600]="stock <= 0"
           [class.text-amber-600]="stock > 0 && stock < 5"
           [class.text-gray-800]="stock >= 5">
@@ -96,10 +96,10 @@
     <!-- Acciones -->
     <!-- Acciones -->
     @if (!confirmingDelete()) {
-      <div class="flex gap-2">
+      <div class="flex gap-1.5 sm:gap-2">
         <button type="button"
           (click)="goToDetail(product.id)"
-          class="flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">
+          class="flex-1 rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 sm:px-3 sm:py-2">
           Editar
         </button>
 
@@ -107,23 +107,25 @@
           aria-label="Eliminar producto"
           title="Eliminar producto"
           (click)="requestDelete()"
-          class="rounded-lg border border-gray-300 bg-white p-2 text-gray-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500">
+          class="rounded-lg border border-gray-300 bg-white p-1.5 text-gray-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 sm:p-2">
           <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397M4.772 5.79c.34-.059.68-.114 1.022-.166m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
           </svg>
         </button>
       </div>
     } @else {
-      <div class="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-2">
-        <span class="flex-1 text-xs font-medium text-red-700">¿Eliminar este producto?</span>
-        <button type="button" (click)="cancelDelete()" [disabled]="isDeleting()"
-          class="rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50">
-          Cancelar
-        </button>
-        <button type="button" (click)="confirmDelete()" [disabled]="isDeleting()"
-          class="rounded-md bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:opacity-50">
-          {{ isDeleting() ? 'Eliminando…' : 'Eliminar' }}
-        </button>
+      <div class="flex flex-col gap-1.5 rounded-lg border border-red-200 bg-red-50 p-2 sm:flex-row sm:items-center">
+        <span class="flex-1 text-[11px] font-medium text-red-700 sm:text-xs">¿Eliminar?</span>
+        <div class="flex gap-1.5">
+          <button type="button" (click)="cancelDelete()" [disabled]="isDeleting()"
+            class="flex-1 rounded-md border border-gray-300 bg-white px-2 py-1 text-[11px] font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50 sm:flex-none sm:px-2.5 sm:py-1.5 sm:text-xs">
+            No
+          </button>
+          <button type="button" (click)="confirmDelete()" [disabled]="isDeleting()"
+            class="flex-1 rounded-md bg-red-600 px-2 py-1 text-[11px] font-semibold text-white transition hover:bg-red-700 disabled:opacity-50 sm:flex-none sm:px-2.5 sm:py-1.5 sm:text-xs">
+            {{ isDeleting() ? '…' : 'Sí' }}
+          </button>
+        </div>
       </div>
     }
 

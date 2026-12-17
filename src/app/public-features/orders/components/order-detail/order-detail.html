@@ -24,8 +24,40 @@
 }
 
 @if (!isLoading() && !hasError() && !isExpired() && order(); as ord) {
-<div class="relative isolate min-h-screen bg-gray-50 pb-32 md:pb-16">
+<div class="relative isolate min-h-screen bg-gray-50 pb-44 md:pb-16">
   <app-christmas-tree-bg />
+
+  <!-- Header compacto: solo mobile -->
+  <div class="sticky top-0 z-30 border-b border-gray-200/80 bg-white/95 px-3.5 py-2.5 backdrop-blur-md md:hidden">
+    <div class="mx-auto flex max-w-2xl items-center justify-between gap-2">
+      <div class="min-w-0">
+        <p class="truncate font-mono text-[11px] font-semibold text-gray-500">
+          Orden #{{ ord.id }} · {{ ord.orderCode || '—' }}
+        </p>
+        @if (ord.orderStatus) {
+          <div class="mt-1 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5"
+            [style.border-color]="ord.orderStatus.hexColor"
+            [style.background-color]="ord.orderStatus.hexColor + '15'">
+            <span class="h-1.5 w-1.5 rounded-full animate-pulse"
+              [style.background-color]="ord.orderStatus.hexColor"></span>
+            <span class="text-[11px] font-semibold" [style.color]="ord.orderStatus.hexColor">
+              {{ ord.orderStatus.code }}
+            </span>
+          </div>
+        }
+      </div>
+
+      <button type="button" (click)="refresh()" [disabled]="isLoading()"
+        aria-label="Actualizar orden"
+        class="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 text-xs font-medium text-gray-600 active:scale-95 disabled:opacity-40">
+        <svg class="h-3.5 w-3.5" [class.animate-spin]="isLoading()" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        Actualizar
+      </button>
+    </div>
+  </div>
 
   <!-- Header: solo desktop -->
   <div class="hidden md:block">
@@ -39,7 +71,7 @@
     </app-order-customer-header>
   </div>
 
-  <div class="mx-auto max-w-2xl px-4 pt-6 space-y-4">
+  <div class="mx-auto max-w-2xl px-3 pt-4 space-y-4 sm:px-4 md:pt-6">
 
     <!-- Resumen: solo desktop -->
     <div class="hidden md:block rounded-2xl border border-gray-200 bg-white/60 backdrop-blur-[2px] p-4 shadow-sm">
@@ -174,40 +206,40 @@
 
       <!-- Barra siempre visible: toggle + totales -->
       <button type="button" (click)="toggleCart()"
-        class="w-full px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-left">
+        class="w-full px-3.5 pt-2.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-left">
 
-        <div class="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden mb-2.5">
+        <div class="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden mb-2">
           <div class="h-full rounded-full bg-amber-400 transition-all"
             [style.width.%]="ord.total > 0 ? (totalPaid() / ord.total) * 100 : 0"></div>
         </div>
 
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
             <svg class="h-3.5 w-3.5 text-gray-400 transition-transform shrink-0" [class.rotate-180]="isCartExpanded()"
               fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
             </svg>
             <div>
               <p class="text-[10px] text-gray-400 font-medium">Total</p>
-              <div class="flex items-baseline gap-1">
+              <div class="flex flex-wrap items-baseline gap-1">
                 @if (totalDiscount() > 0) {
                   <span class="text-[10px] font-semibold text-red-400 line-through">
                     S/ {{ totalOriginal() | number:'1.2-2' }}
                   </span>
                 }
-                <p class="text-sm font-bold text-gray-500">S/ {{ ord.total | number:'1.2-2' }}</p>
+                <p class="text-xs font-bold text-gray-600 sm:text-sm">S/ {{ ord.total | number:'1.2-2' }}</p>
               </div>
             </div>
-            <div>
+            <div class="border-l border-gray-100 pl-2">
               <p class="text-[10px] text-gray-400 font-medium">Pagado</p>
-              <p class="text-sm font-bold text-amber-600">S/ {{ totalPaid() | number:'1.2-2' }}</p>
+              <p class="text-xs font-bold text-amber-600 sm:text-sm">S/ {{ totalPaid() | number:'1.2-2' }}</p>
             </div>
           </div>
 
           <!-- Protagonista: lo que debe el cliente -->
           <div class="text-right shrink-0">
             <p class="text-[10px] text-gray-400 font-medium">Falta pagar</p>
-            <p class="text-lg font-extrabold text-gray-900 leading-tight">
+            <p class="text-base font-extrabold text-gray-900 leading-tight sm:text-lg">
               S/ {{ totalPending() | number:'1.2-2' }}
             </p>
             @if (totalDiscount() > 0) {
