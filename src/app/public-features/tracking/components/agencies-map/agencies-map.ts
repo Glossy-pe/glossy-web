@@ -7,34 +7,36 @@ import {
   viewChild,
   OnDestroy,
   NgZone,
+  inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-
-interface AgenciaRaw {
-  nombre: string;
-  lat: number;
-  lng: number;
-  ubicacion: string;   // "Departamento / Provincia / Distrito / Nombre"
-  direccion: string;
-  tipo: string;
-  horario_lunes_sabado: string;
-  horario_domingo: string;
-  telefono: string;
-}
+import { firstValueFrom } from 'rxjs';
+import {
+  AgencySchedule,
+  AgencyService,
+  formatAgencyLocation,
+  formatDaySchedule,
+} from '../../services/agency.service';
 
 interface AgenciaPin {
   id: number;
+  code: string;
   lat: number;
   lng: number;
   nombre: string;
   ubicacion: string;
-  provincia: string;
   departamento: string;
+  provincia: string;
+  distrito: string;
   direccion: string;
+  schedule: AgencySchedule | null;
   horarioSemana: string;
   horarioDomingo: string;
-  telefono: string;
+  receivesShipments: boolean;
+  sendsShipments: boolean;
+  airService: boolean;
+  receiveLimitLabel: string | null;
   searchText: string;
 }
 
@@ -45,6 +47,16 @@ interface FormData {
   dni: string;
   celular: string;
 }
+
+const WEEKDAY_KEY_MAP: Record<string, keyof AgencySchedule> = {
+  Mon: 'monday',
+  Tue: 'tuesday',
+  Wed: 'wednesday',
+  Thu: 'thursday',
+  Fri: 'friday',
+  Sat: 'saturday',
+  Sun: 'sunday',
+};
 
 @Component({
   selector: 'app-agencies-map',
@@ -59,6 +71,8 @@ export class AgenciesMap implements OnDestroy {
   private readonly INITIAL_LNG = -77.042793;
   private readonly BATCH = 60;
 
+  private readonly agencyService = inject(AgencyService);
+
   /** Abierto / cerrado según el horario de hoy (hora de Lima). null si no se puede determinar. */
   estado = computed(() => {
     const p = this.selected();
@@ -66,18 +80,21 @@ export class AgenciesMap implements OnDestroy {
   });
 
   // ── Estado ────────────────────────────────────────────────────────────────
-  ready           = signal(false);
-  selected        = signal<AgenciaPin | null>(null);
-  showSearch      = signal(false);
-  showForm        = signal(false);
-  searchQuery     = signal('');
-  formSubmitted   = signal(false);
+  ready         = signal(false);
+  selected      = signal<AgenciaPin | null>(null);
+  showSearch    = signal(false);
+  showForm      = signal(false);
+  searchQuery   = signal('');
+  formSubmitted = signal(false);
 
-searchResults = computed(() => {
-  const q = this.norm(this.searchQuery());
-  if (q.length < 2) return [];
-  return this.allPins.filter(p => p.searchText.includes(q)).slice(0, 40);
-});
+  searchResults = computed(() => {
+    const q = this.norm(this.searchQuery());
+    if (q.length < 2) return [];
+    const tokens = q.split(/\s+/).filter(Boolean);
+    return this.allPins
+      .filter((p) => tokens.every((t) => p.searchText.includes(t)))
+      .slice(0, 40);
+  });
 
   form: FormData = { apPaterno: '', apMaterno: '', nombre: '', dni: '', celular: '' };
 
@@ -100,37 +117,46 @@ searchResults = computed(() => {
     this.initMap();
   }
 
-private async loadPins(): Promise<AgenciaPin[]> {
-  try {
-    const res = await fetch('assets/data/agencias.json');
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const raw: AgenciaRaw[] = await res.json();
-    return raw
-      .map((a, i) => {
-        const lat = Number(a.lat);
-        const lng = Number(a.lng);
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-        const [departamento = '', provincia = ''] = (a.ubicacion ?? '')
-          .split('/').map(s => s.trim());
-        return {
-          id: i, lat, lng,
-          nombre: a.nombre,
-          ubicacion: a.ubicacion,
-          departamento,
-          provincia,
-          direccion: a.direccion,
-          horarioSemana: a.horario_lunes_sabado,
-          horarioDomingo: a.horario_domingo,
-          telefono: a.telefono,
-          searchText: this.norm(`${a.ubicacion} ${a.direccion} ${a.nombre}`),
-        } as AgenciaPin;
-      })
-      .filter((p): p is AgenciaPin => p !== null);
-  } catch (e) {
-    console.warn('agencias.json:', e);
-    return [];
+  private async loadPins(): Promise<AgenciaPin[]> {
+    try {
+      const raw = await firstValueFrom(this.agencyService.loadRaw());
+      return raw
+        .map((a, i) => {
+          const lat = Number(a.latitude);
+          const lng = Number(a.longitude);
+          if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) {
+            return null;
+          }
+          const ubicacion = formatAgencyLocation(a);
+          return {
+            id: i,
+            code: a.code ?? '',
+            lat,
+            lng,
+            nombre: a.name ?? '',
+            ubicacion,
+            departamento: a.department ?? '',
+            provincia: a.province ?? '',
+            distrito: a.district ?? '',
+            direccion: a.address ?? '',
+            schedule: a.schedule ?? null,
+            horarioSemana: formatDaySchedule(a.schedule?.monday),
+            horarioDomingo: formatDaySchedule(a.schedule?.sunday),
+            receivesShipments: a.receivesShipments !== false,
+            sendsShipments: a.sendsShipments !== false,
+            airService: a.airService === true,
+            receiveLimitLabel: a.receiveLimit?.label ?? null,
+            searchText: this.norm(
+              `${ubicacion} ${a.address ?? ''} ${a.name ?? ''} ${a.code ?? ''} ${a.ubigeo ?? ''}`
+            ),
+          } as AgenciaPin;
+        })
+        .filter((p): p is AgenciaPin => p !== null);
+    } catch (e) {
+      console.warn('agencies.json:', e);
+      return [];
+    }
   }
-}
 
   private loadMapsScript(): Promise<void> {
     if (window.google?.maps) return Promise.resolve();
@@ -177,19 +203,22 @@ private async loadPins(): Promise<AgenciaPin[]> {
 
     const inView = new Set(
       this.allPins
-        .filter(p => bounds.contains({ lat: p.lat, lng: p.lng }))
-        .map(p => p.id)
+        .filter((p) => bounds.contains({ lat: p.lat, lng: p.lng }))
+        .map((p) => p.id)
     );
 
     for (const [id, marker] of this.visibleMarkers) {
-      if (!inView.has(id)) { marker.setMap(null); this.visibleMarkers.delete(id); }
+      if (!inView.has(id)) {
+        marker.setMap(null);
+        this.visibleMarkers.delete(id);
+      }
     }
 
-    this.addInBatches([...inView].filter(id => !this.visibleMarkers.has(id)));
+    this.addInBatches([...inView].filter((id) => !this.visibleMarkers.has(id)));
   }
 
   private addInBatches(ids: number[], offset = 0): void {
-    const pinMap = new Map(this.allPins.map(p => [p.id, p]));
+    const pinMap = new Map(this.allPins.map((p) => [p.id, p]));
     for (const id of ids.slice(offset, offset + this.BATCH)) {
       const pin = pinMap.get(id);
       if (!pin || this.visibleMarkers.has(id)) continue;
@@ -203,14 +232,19 @@ private async loadPins(): Promise<AgenciaPin[]> {
       marker.addListener('click', () => this.zone.run(() => this.selectPin(pin, marker)));
       this.visibleMarkers.set(id, marker);
     }
-    if (offset + this.BATCH < ids.length)
+    if (offset + this.BATCH < ids.length) {
       requestAnimationFrame(() => this.addInBatches(ids, offset + this.BATCH));
+    }
   }
 
   private selectPin(pin: AgenciaPin, marker?: google.maps.Marker): void {
-    if (this.activeMarkerId !== null)
+    if (this.activeMarkerId !== null) {
       this.visibleMarkers.get(this.activeMarkerId)?.setIcon(this.icon(false));
-    if (marker) { marker.setIcon(this.icon(true)); this.activeMarkerId = pin.id; }
+    }
+    if (marker) {
+      marker.setIcon(this.icon(true));
+      this.activeMarkerId = pin.id;
+    }
     this.selected.set(pin);
     this.showSearch.set(false);
     this.showForm.set(false);
@@ -238,14 +272,19 @@ private async loadPins(): Promise<AgenciaPin[]> {
   }
 
   // ── Búsqueda ──────────────────────────────────────────────────────────────
-  onSearchInput(value: string): void { this.searchQuery.set(value); }
+  onSearchInput(value: string): void {
+    this.searchQuery.set(value);
+  }
 
   clearSearch(): void {
     this.searchQuery.set('');
     this.showSearch.set(false);
   }
 
-  closeSearch(): void { this.showSearch.set(false); this.searchQuery.set(''); }
+  closeSearch(): void {
+    this.showSearch.set(false);
+    this.searchQuery.set('');
+  }
 
   pickFromSearch(pin: AgenciaPin): void {
     this.map.setCenter({ lat: pin.lat, lng: pin.lng });
@@ -265,13 +304,15 @@ private async loadPins(): Promise<AgenciaPin[]> {
     this.showForm.set(true);
   }
 
-  closeForm(): void { this.showForm.set(false); }
+  closeForm(): void {
+    this.showForm.set(false);
+  }
 
   submitForm(): void {
     const { apPaterno, apMaterno, nombre, dni, celular } = this.form;
     if (!apPaterno || !apMaterno || !nombre || !dni || !celular) return;
 
-    const agencia = this.selected()?.nombre ?? '';
+    const agencia = this.selected()?.ubicacion || this.selected()?.nombre || '';
 
     const mensaje =
       `📦 *NUEVA SELECCIÓN DE AGENCIA*\n\n` +
@@ -295,47 +336,52 @@ private async loadPins(): Promise<AgenciaPin[]> {
         this.map.panTo({ lat: coords.latitude, lng: coords.longitude });
         this.map.setZoom(15);
       },
-      err => console.warn('GPS:', err.message)
+      (err) => console.warn('GPS:', err.message)
     );
   }
 
   ngOnDestroy(): void {
     clearTimeout(this.renderTimer);
     this.idleListener?.remove();
-    this.visibleMarkers.forEach(m => m.setMap(null));
+    this.visibleMarkers.forEach((m) => m.setMap(null));
     delete (window as any).__mapsReady;
   }
 
   private norm(s: string): string {
-  return (s ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
-}
+    return (s ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+  }
 
-/** "08:00 AM A 08:00 PM" -> [480, 1200] (minutos desde medianoche) */
-private parseRange(text: string): [number, number] | null {
-  const m = /(\d{1,2}):(\d{2})\s*(AM|PM)\s*A\s*(\d{1,2}):(\d{2})\s*(AM|PM)/i.exec(text ?? '');
-  if (!m) return null;
-  const toMin = (h: string, mi: string, ap: string) =>
-    ((+h % 12) + (ap.toUpperCase() === 'PM' ? 12 : 0)) * 60 + +mi;
-  return [toMin(m[1], m[2], m[3]), toMin(m[4], m[5], m[6])];
-}
+  /** Convierte "08:00" -> 480 minutos desde medianoche. */
+  private toMinutes(hhmm: string | null | undefined): number | null {
+    if (!hhmm) return null;
+    const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
+    if (!m) return null;
+    return Number(m[1]) * 60 + Number(m[2]);
+  }
 
-private openState(p: AgenciaPin): 'abierto' | 'cerrado' | null {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Lima',
-    weekday: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(new Date());
-  const get = (t: string) => parts.find(x => x.type === t)?.value ?? '';
+  private openState(p: AgenciaPin): 'abierto' | 'cerrado' | null {
+    if (!p.schedule) return null;
 
-  const text = get('weekday') === 'Sun' ? p.horarioDomingo : p.horarioSemana;
-  if (/cerrad/i.test(text ?? '')) return 'cerrado';
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Lima',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(new Date());
+    const get = (t: string) => parts.find((x) => x.type === t)?.value ?? '';
 
-  const range = this.parseRange(text);
-  if (!range) return null;
+    const dayKey = WEEKDAY_KEY_MAP[get('weekday')];
+    if (!dayKey) return null;
 
-  const now = +get('hour') * 60 + +get('minute');
-  return now >= range[0] && now < range[1] ? 'abierto' : 'cerrado';
-}
+    const daySchedule = p.schedule[dayKey];
+    if (!daySchedule || !daySchedule.open || !daySchedule.close) return 'cerrado';
+
+    const openMin = this.toMinutes(daySchedule.open);
+    const closeMin = this.toMinutes(daySchedule.close);
+    if (openMin === null || closeMin === null) return null;
+
+    const now = Number(get('hour')) * 60 + Number(get('minute'));
+    return now >= openMin && now < closeMin ? 'abierto' : 'cerrado';
+  }
 }

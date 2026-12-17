@@ -36,7 +36,7 @@
         (click)="pickFromSearch(pin)"
       >
         <p class="text-xs font-semibold text-gray-800 leading-snug line-clamp-2">{{ pin.nombre }}</p>
-        <p class="text-xs text-gray-400 mt-0.5">{{ pin.departamento }} · {{ pin.provincia }}</p>
+        <p class="text-xs text-gray-400 mt-0.5">{{ pin.departamento }} · {{ pin.provincia }} · {{ pin.distrito }}</p>
       </button>
     }
   </div>
@@ -86,12 +86,19 @@
     {{ e === 'abierto' ? 'Abierto' : 'Cerrado' }}
   </p>
 }
-<h2 class="text-sm font-bold text-gray-900 leading-snug pr-6 mb-2 line-clamp-3">{{ selected()!.nombre }}</h2>
+<h2 class="text-sm font-bold text-gray-900 leading-snug pr-6 mb-1 line-clamp-3">{{ selected()!.nombre }}</h2>
+<p class="text-[11px] text-gray-400 mb-2">{{ selected()!.departamento }} · {{ selected()!.provincia }} · {{ selected()!.distrito }}</p>
 
-<div class="mb-4 space-y-0.5 text-xs text-gray-500">
+<div class="mb-4 space-y-1 text-xs text-gray-500">
   <p>{{ selected()!.direccion }}</p>
   <p>Lun–Sáb: {{ selected()!.horarioSemana }}</p>
   <p>Dom: {{ selected()!.horarioDomingo }}</p>
+  @if (selected()!.receiveLimitLabel) {
+    <p class="text-gray-600 font-medium">Recibe: {{ selected()!.receiveLimitLabel }}</p>
+  }
+  @if (!selected()!.receivesShipments) {
+    <p class="text-red-600 font-semibold">⚠ Esta agencia no recibe envíos</p>
+  }
 </div>
       <button class="w-full h-11 bg-blue-600 text-white text-sm font-bold rounded-xl hover:bg-blue-700 active:scale-98 transition-all"
               (click)="openForm()">

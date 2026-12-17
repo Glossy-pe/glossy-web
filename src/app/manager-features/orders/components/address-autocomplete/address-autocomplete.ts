@@ -56,7 +56,10 @@ import { AgencyOption, AgencyService, normalize } from '../../../../public-featu
               class="cursor-pointer px-2.5 py-1.5 text-sm text-gray-700"
               [class.bg-gray-100]="i === activeIndex()"
             >
-              {{ o.label }}
+              <div class="truncate font-medium text-gray-800">{{ o.label }}</div>
+              @if (o.address) {
+                <div class="truncate text-[11px] text-gray-400">{{ o.address }}</div>
+              }
             </li>
           } @empty {
             <li class="px-2.5 py-1.5 text-xs text-gray-400">
