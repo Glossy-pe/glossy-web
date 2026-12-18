@@ -62,28 +62,63 @@
           </div>
         } @else if (!presentation()!.valid) {
           <div class="rounded-lg bg-amber-50 p-3 text-sm text-amber-700">
-            Las {{ presentation()!.totalUnits }} unidades del BOX no se dividen exacto entre las
-            {{ presentation()!.activeVariants }} variantes activas.
+            @if (presentation()!.boxMode === 'MIXED_TONES') {
+              Las {{ presentation()!.totalUnits }} unidades del BOX no se dividen exacto entre las
+              {{ presentation()!.activeVariants }} variantes activas.
+            } @else {
+              El producto necesita al menos una variante activa para registrar BOX.
+            }
             <a [routerLink]="['/manager/products', p.id]" class="font-medium underline">Corrígelo en el detalle del producto</a>.
           </div>
         } @else {
 
           <p class="mb-4 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700">
-            Cada BOX trae <span class="font-medium">{{ presentation()!.totalUnits }} unidades</span>:
-            {{ presentation()!.unitsPerVariant }} de cada una de las {{ presentation()!.activeVariants }} variantes.
+            @if (presentation()!.boxMode === 'SINGLE_TONE') {
+              Cada BOX trae <span class="font-medium">{{ presentation()!.totalUnits }} unidades de un mismo tono</span>.
+              Indica cuántos BOX llegaron por variante.
+            } @else {
+              Cada BOX trae <span class="font-medium">{{ presentation()!.totalUnits }} unidades</span>:
+              {{ presentation()!.unitsPerVariant }} de cada una de las {{ presentation()!.activeVariants }} variantes.
+            }
           </p>
 
           <div class="grid gap-3 sm:grid-cols-2">
-            <label class="block">
-              <span class="mb-1 block text-xs font-medium text-gray-600">Cantidad de BOX recibidos</span>
-              <input type="number" min="1" max="100" step="1" [ngModel]="boxCount()"
-                (ngModelChange)="boxCount.set($event === '' ? null : $event)"
-                class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-black" />
-            </label>
+            @if (presentation()!.boxMode === 'MIXED_TONES') {
+              <label class="block">
+                <span class="mb-1 block text-xs font-medium text-gray-600">Cantidad de BOX recibidos</span>
+                <input type="number" min="1" max="100" step="1" [ngModel]="boxCount()"
+                  (ngModelChange)="boxCount.set($event === '' ? null : $event)"
+                  class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-black" />
+              </label>
+            } @else {
+              <div class="sm:col-span-2">
+                <p class="mb-2 text-xs font-medium text-gray-600">BOX recibidos por tono</p>
+                <div class="divide-y divide-gray-100 rounded-lg border border-gray-200">
+                  @for (v of activeVariants(); track v.id) {
+                    <label class="flex items-center justify-between gap-3 px-3 py-2">
+                      <span class="flex items-center gap-2 text-sm">
+                        <span class="h-4 w-4 rounded-full border border-gray-200" [style.background-color]="v.toneCode"></span>
+                        {{ v.toneName }}
+                      </span>
+                      <input type="number" min="0" max="100" step="1" [ngModel]="toneBoxCount(v.id)"
+                        (ngModelChange)="setToneBoxCount(v.id, $event === '' ? 0 : $event)"
+                        class="w-24 rounded-lg border border-gray-200 px-3 py-1.5 text-right text-sm" />
+                    </label>
+                  }
+                </div>
+                <p class="mt-1 text-xs text-gray-500">Total: {{ selectedToneBoxCount() }} BOX (máximo 100).</p>
+              </div>
+            }
             <label class="block">
               <span class="mb-1 block text-xs font-medium text-gray-600">Costo por BOX (S/)</span>
               <input type="number" min="0" step="0.01" [ngModel]="costPerBox()"
                 (ngModelChange)="costPerBox.set($event === '' ? null : $event)"
+                class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-black" />
+            </label>
+            <label class="block">
+              <span class="mb-1 block text-xs font-medium text-gray-600">Fecha de ingreso</span>
+              <input type="datetime-local" [ngModel]="purchaseDate()"
+                (ngModelChange)="purchaseDate.set($event)"
                 class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-black" />
             </label>
           </div>
@@ -104,8 +139,8 @@
                   {{ v.toneName }}
                 </span>
                 <span class="text-gray-600">
-                  {{ v.stock }} → <span class="font-medium text-gray-900">
-                    {{ v.stock + (presentation()!.unitsPerVariant ?? 0) * (boxCount() ?? 0) }}</span>
+                    {{ v.stock }} → <span class="font-medium text-gray-900">
+                    {{ v.stock + boxesForVariant(v.id) }}</span>
                 </span>
               </li>
             }

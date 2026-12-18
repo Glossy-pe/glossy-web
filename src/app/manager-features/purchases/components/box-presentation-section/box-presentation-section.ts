@@ -25,6 +25,7 @@ export class BoxPresentationSection {
   // Presentación
   presentation = signal<BoxPresentationResponse | null>(null);
   totalUnits   = signal<number | null>(null);
+  boxMode = signal<'MIXED_TONES' | 'SINGLE_TONE'>('MIXED_TONES');
   savingPres   = signal(false);
   presError    = signal('');
 
@@ -70,7 +71,7 @@ export class BoxPresentationSection {
     this.editing.set(null);
 
     this.service.getPresentation(productId).subscribe({
-      next: p => { this.presentation.set(p); this.totalUnits.set(p.totalUnits); },
+      next: p => { this.presentation.set(p); this.totalUnits.set(p.totalUnits); this.boxMode.set(p.boxMode ?? 'MIXED_TONES'); },
       error: () => { this.presentation.set(null); this.totalUnits.set(null); }, // 404: aún no definida
     });
     this.service.getVariants(productId).subscribe(vs =>
@@ -91,7 +92,7 @@ export class BoxPresentationSection {
     if (total === null || total < 1) return;
     this.savingPres.set(true);
     this.presError.set('');
-    this.service.savePresentation(this.productId(), total)
+    this.service.savePresentation(this.productId(), total, this.boxMode())
       .pipe(finalize(() => this.savingPres.set(false)))
       .subscribe({
         next: p => this.presentation.set(p),

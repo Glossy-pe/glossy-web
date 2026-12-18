@@ -5,6 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { VariantResponse } from '../models/variant-response';
 import { VariantRequest } from '../models/variant.request';
 import { VariantQueryProjection } from '../models/variant-query-projection.model';
+import { VariantStockHistory } from '../models/variant-stock-history.model';
 
 @Injectable({
   providedIn: 'root',
@@ -28,6 +29,10 @@ export class VariantService {
 
   getByProductId(id: number): Observable<VariantResponse[]> {
     return this.http.get<VariantResponse[]>(`${environment.apiUrl}/api/admin/products/${id}/variants`);
+  }
+
+  getStockHistory(productId: number): Observable<VariantStockHistory> {
+    return this.http.get<VariantStockHistory>(`${this.baseUrl}/stock-history/${productId}`);
   }
 
   create(request: VariantRequest): Observable<VariantResponse> {

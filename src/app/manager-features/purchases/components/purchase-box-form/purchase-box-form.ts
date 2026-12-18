@@ -28,7 +28,9 @@ export class PurchaseBoxForm implements OnInit, OnDestroy {
   presentation = signal<BoxPresentationResponse | null>(null);
   loadingPres  = signal(false);
   boxCount     = signal<number | null>(1);
+  toneBoxCounts = signal<Record<number, number>>({});
   costPerBox   = signal<number | null>(null);
+  purchaseDate = signal(new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16));
   notes        = signal('');
 
   // Envío
@@ -44,13 +46,15 @@ export class PurchaseBoxForm implements OnInit, OnDestroy {
     const c = this.costPerBox();
     return p && c !== null && p.totalUnits > 0 ? c / p.totalUnits : null;
   });
-  canSubmit = computed(() =>
-    !!this.product() &&
-    !!this.presentation()?.valid &&
-    this.boxCount() !== null && Number.isInteger(this.boxCount()) && this.boxCount()! >= 1 && this.boxCount()! <= 100 &&
-    this.costPerBox() !== null && this.costPerBox()! >= 0 &&
-    !this.saving()
-  );
+  selectedToneBoxCount = computed(() => Object.values(this.toneBoxCounts()).reduce((sum, count) => sum + count, 0));
+  canSubmit = computed(() => {
+    const presentation = this.presentation();
+    const boxesValid = presentation?.boxMode === 'SINGLE_TONE'
+      ? this.selectedToneBoxCount() >= 1 && this.selectedToneBoxCount() <= 100
+      : this.boxCount() !== null && Number.isInteger(this.boxCount()) && this.boxCount()! >= 1 && this.boxCount()! <= 100;
+    return !!this.product() && !!presentation?.valid && boxesValid &&
+      this.costPerBox() !== null && this.costPerBox()! >= 0 && !this.saving();
+  });
 
   constructor(
     private productService: ProductService,
@@ -86,6 +90,8 @@ export class PurchaseBoxForm implements OnInit, OnDestroy {
     this.presentation.set(null);
     this.results.set([]);
     this.query.set('');
+    this.toneBoxCounts.set(Object.fromEntries((p.variants ?? [])
+      .filter((v: any) => v.active !== false && !v.deleted).map((v: any) => [v.id, 0])));
     this.error.set('');
     this.success.set('');
     this.loadingPres.set(true);
@@ -100,6 +106,24 @@ export class PurchaseBoxForm implements OnInit, OnDestroy {
   clearProduct(): void {
     this.product.set(null);
     this.presentation.set(null);
+    this.toneBoxCounts.set({});
+  }
+
+  setToneBoxCount(variantId: number, value: number | null): void {
+    this.toneBoxCounts.update(counts => ({ ...counts, [variantId]: Math.max(0, Math.min(100, Number(value) || 0)) }));
+  }
+
+  toneBoxCount(variantId: number): number { return this.toneBoxCounts()[variantId] ?? 0; }
+
+  boxesForVariant(variantId: number): number {
+    const presentation = this.presentation();
+    const count = presentation?.boxMode === 'SINGLE_TONE'
+      ? this.toneBoxCount(variantId)
+      : this.boxCount() ?? 0;
+    const units = presentation?.boxMode === 'SINGLE_TONE'
+      ? presentation.totalUnits
+      : presentation?.unitsPerVariant ?? 0;
+    return units * count;
   }
 
   save(): void {
@@ -108,10 +132,15 @@ export class PurchaseBoxForm implements OnInit, OnDestroy {
     this.error.set('');
     this.success.set('');
 
+    const presentation = this.presentation()!;
     this.purchaseService.registerBoxes({
       productId: this.product()!.id,
-      boxCount: this.boxCount()!,
+      boxCount: presentation.boxMode === 'MIXED_TONES' ? this.boxCount()! : undefined,
+      variantBoxes: presentation.boxMode === 'SINGLE_TONE'
+        ? Object.entries(this.toneBoxCounts()).map(([variantId, boxCount]) => ({ variantId: Number(variantId), boxCount }))
+        : undefined,
       costPerBox: this.costPerBox()!,
+      purchaseDate: this.purchaseDate(),
       notes: this.notes().trim() || undefined,
     }).pipe(finalize(() => this.saving.set(false)))
       .subscribe({

@@ -27,7 +27,8 @@ export interface PurchaseResponse {
 
 export interface BoxPurchaseRequest {
   productId: number;
-  boxCount: number;
+  boxCount?: number;
+  variantBoxes?: { variantId: number; boxCount: number }[];
   costPerBox: number;
   purchaseDate?: string;
   notes?: string;

@@ -4,7 +4,17 @@
   <!-- Unidades totales -->
   <div class="flex flex-wrap items-end gap-3">
     <label class="block">
-      <span class="mb-1 block text-xs font-medium text-gray-600">Unidades totales por BOX</span>
+      <span class="mb-1 block text-xs font-medium text-gray-600">Tipo de BOX</span>
+      <select [ngModel]="boxMode()" (ngModelChange)="boxMode.set($event)"
+        class="w-52 rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-black">
+        <option value="MIXED_TONES">Mixto: todos los tonos</option>
+        <option value="SINGLE_TONE">Un tono por BOX</option>
+      </select>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-medium text-gray-600">
+        {{ boxMode() === 'MIXED_TONES' ? 'Unidades totales por BOX' : 'Unidades por BOX y tono' }}
+      </span>
       <input type="number" min="1" step="1" [ngModel]="totalUnits()"
         (ngModelChange)="totalUnits.set($event === '' ? null : $event)"
         class="w-36 rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-black" />
@@ -23,7 +33,11 @@
   @if (presentation(); as p) {
     @if (p.valid) {
       <p class="mt-3 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">
+      @if (p.boxMode === 'SINGLE_TONE') {
+        {{ p.totalUnits }} unidades del mismo tono por BOX
+      } @else {
         {{ p.activeVariants }} variantes activas · {{ p.unitsPerVariant }} unidades de cada una por BOX
+      }
       </p>
     } @else {
       <p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700">
