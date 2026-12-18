@@ -19,7 +19,7 @@ export const authGuard: CanActivateFn = (route, state) => {
       // Verificar que el usuario esté autenticado
       const roles = String(userData?.roles ?? '');
       const email = String(userData?.email ?? '').trim().toLowerCase();
-      if (userData && userData.authenticated && !roles.includes('ROLE_CUSTOMER') && allowedManagerEmails.has(email)) {
+      if (userData && userData.authenticated && roles.includes('ROLE_MANAGER') && allowedManagerEmails.has(email)) {
         return true;
       }
     } catch (e) {
