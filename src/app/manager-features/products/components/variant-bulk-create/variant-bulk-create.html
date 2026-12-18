@@ -23,7 +23,7 @@
         <input type="number" min="0" step="0.01" [ngModel]="price()" (ngModelChange)="price.set($event)"
           class="mt-0.5 h-9 w-full rounded-lg border border-gray-200 px-2 text-sm" />
       </label>
-      <label class="text-xs text-gray-500">Stock (cada una)
+      <label class="text-xs text-gray-500">Saldo inicial (por tono)
         <input type="number" min="0" [ngModel]="stock()" (ngModelChange)="stock.set($event)"
           class="mt-0.5 h-9 w-full rounded-lg border border-gray-200 px-2 text-sm" />
       </label>
@@ -36,6 +36,9 @@
     <p class="text-xs text-gray-400">
       Se crearán {{ count() ?? 0 }} variantes (#1, #2…, continuando desde la última posición existente),
       con posición igual a su número.
+    </p>
+    <p class="text-xs text-gray-400">
+      Si aún no tienes unidades disponibles, deja el saldo inicial en 0. Para registrar cajas con fecha y composición, configura la presentación del BOX y usa “Registrar BOX”.
     </p>
 
     <button type="button" [disabled]="!canSubmit()" (click)="submit()"

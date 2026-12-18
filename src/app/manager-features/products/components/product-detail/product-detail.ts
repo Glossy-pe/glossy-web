@@ -12,10 +12,11 @@ import { ProductMainDetail } from "../product-main-detail/product-main-detail";
 import { ProductOrders } from '../product-orders/product-orders';
 import { VariantBulkCreate } from '../variant-bulk-create/variant-bulk-create';
 import { BoxPresentationSection } from '../../../purchases/components/box-presentation-section/box-presentation-section';
+import { VariantStockHistoryComponent } from '../../../variants/components/variant-stock-history/variant-stock-history';
 
 @Component({
   selector: 'app-product-detail',
-  imports: [CommonModule, VariantList, ProductCard, ProductImagesList, ProductMainDetail, ProductOrders, VariantBulkCreate, BoxPresentationSection],
+  imports: [CommonModule, VariantList, ProductCard, ProductImagesList, ProductMainDetail, ProductOrders, VariantBulkCreate, BoxPresentationSection, VariantStockHistoryComponent],
   templateUrl: './product-detail.html',
   styleUrl: './product-detail.scss',
 })

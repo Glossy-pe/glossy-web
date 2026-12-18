@@ -1,0 +1,105 @@
+<section class="rounded-xl border border-gray-200 bg-white shadow-sm">
+  <header class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:px-6">
+    <div>
+      <h2 class="text-base font-bold text-gray-900">Historial de cajas y unidades</h2>
+      <p class="mt-1 text-xs text-gray-500">Cada cuadro representa una unidad del inventario.</p>
+    </div>
+    <button type="button" (click)="load(productId())" [disabled]="loading()"
+      class="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50">
+      {{ loading() ? 'Actualizando…' : 'Actualizar' }}
+    </button>
+  </header>
+
+  <div class="p-4 sm:p-6">
+    @if (loading() && !history()) {
+      <p class="text-sm text-gray-500">Cargando inventario…</p>
+    } @else if (error()) {
+      <div class="rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ error() }}</div>
+    } @else if (history(); as data) {
+      <div class="mb-4 flex flex-wrap gap-4 text-xs text-gray-600">
+        <span class="inline-flex items-center gap-1.5"><i class="h-3 w-3 rounded bg-emerald-500"></i>Disponible</span>
+        <span class="inline-flex items-center gap-1.5"><i class="h-3 w-3 rounded border border-gray-300 bg-white"></i>Vinculada a orden</span>
+        <span class="inline-flex items-center gap-1.5"><i class="h-3 w-3 rounded bg-amber-300"></i>Retirada manualmente</span>
+      </div>
+
+      <div class="mb-4 grid grid-cols-2 gap-3">
+        <div class="rounded-lg bg-gray-50 px-3 py-2.5">
+          <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-500">BOX registrados</p>
+          <p class="mt-0.5 text-lg font-bold text-gray-900">{{ recordedBoxes(data) }}</p>
+        </div>
+        <div class="rounded-lg bg-gray-50 px-3 py-2.5">
+          <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-500">Unidades disponibles</p>
+          <p class="mt-0.5 text-lg font-bold text-gray-900">{{ totalAvailable(data) }}</p>
+        </div>
+      </div>
+
+      <div class="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        @for (variant of data.variants; track variant.id) {
+          <div class="flex items-center gap-2 rounded-lg bg-gray-50 px-3 py-2">
+            <span class="h-3 w-3 shrink-0 rounded-full border border-black/10" [style.background-color]="variant.toneCode"></span>
+            <span class="min-w-0 truncate text-xs text-gray-700">{{ variant.toneName }}</span>
+            <b class="ml-auto text-xs text-gray-900">{{ variant.stock }}</b>
+          </div>
+        }
+      </div>
+
+      @if (!data.batches.length) {
+        <p class="rounded-lg border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500">
+          Aún no hay movimientos. Los próximos ingresos crearán el primer registro de cajas.
+        </p>
+      } @else {
+        <div class="space-y-4">
+          @for (batch of data.batches; track batch.id) {
+            @let renderMode = batch.boxMode ?? data.boxMode;
+            <article class="overflow-hidden rounded-xl border border-gray-200">
+              <header class="flex flex-wrap items-center justify-between gap-2 bg-gray-50 px-3 py-2.5 sm:px-4">
+                <div>
+                  <p class="text-sm font-semibold text-gray-800">{{ batchTitle(batch.type) }} #{{ batch.id }}</p>
+                  <p class="text-xs text-gray-500">
+                    {{ batch.type === 'OPENING' ? 'Fecha de ingreso desconocida' : (batch.receivedAt | date:'dd/MM/yyyy HH:mm') }}
+                    @if (batch.notes) { <span> · {{ batch.notes }}</span> }
+                  </p>
+                </div>
+                <span class="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-gray-700">
+                  {{ available(batch) }} / {{ batch.units.length }} disponibles
+                </span>
+              </header>
+
+              <div class="grid gap-3 p-3 sm:p-4"
+                [ngClass]="batch.type !== 'BOX' || renderMode === 'SINGLE_TONE' ? 'sm:grid-cols-2 lg:grid-cols-3' : ''"
+                [style.grid-template-columns]="batch.type === 'BOX' && renderMode === 'MIXED_TONES' ? 'repeat(' + variantsInBatch(batch).length + ', minmax(0, 1fr))' : null">
+                @for (variant of variantsInBatch(batch); track variant.id) {
+                  <div class="min-w-0 rounded-lg border border-gray-100 p-2.5">
+                    <div class="mb-2 flex items-center gap-2">
+                      <span class="h-3 w-3 rounded-full border border-black/10" [style.background-color]="variant.toneCode"></span>
+                      <span class="truncate text-xs font-medium text-gray-700">{{ variant.toneName }}</span>
+                      <span class="ml-auto text-[10px] text-gray-400">{{ unitsForVariant(batch, variant.id).length }} u.</span>
+                    </div>
+                    <div class="grid gap-1.5"
+                      [ngClass]="batch.type === 'BOX' && renderMode === 'MIXED_TONES' ? 'grid-cols-1' : 'grid-cols-6'">
+                      @for (unit of unitsForVariant(batch, variant.id); track unit.id) {
+                        <span role="img" [attr.aria-label]="unitTitle(unit)" class="flex aspect-square min-h-7 items-center justify-center overflow-hidden rounded-md border text-[9px] font-semibold transition"
+                          [class.border-emerald-600]="unit.state === 'AVAILABLE'"
+                          [class.bg-emerald-500]="unit.state === 'AVAILABLE'"
+                          [class.text-white]="unit.state === 'AVAILABLE'"
+                          [class.border-gray-300]="unit.state === 'ORDER'"
+                          [class.bg-white]="unit.state === 'ORDER'"
+                          [class.text-gray-500]="unit.state === 'ORDER'"
+                          [class.border-amber-400]="unit.state === 'MANUAL'"
+                          [class.bg-amber-200]="unit.state === 'MANUAL'"
+                          [class.text-amber-900]="unit.state === 'MANUAL'"
+                          [title]="unitTitle(unit)">
+                          @if (unit.state === 'ORDER') { #{{ unit.orderId ?? 'ORD' }} } @else { {{ unit.unitNumber }} }
+                        </span>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      }
+    }
+  </div>
+</section>

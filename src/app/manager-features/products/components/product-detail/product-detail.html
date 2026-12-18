@@ -45,6 +45,8 @@
     @for (k of [variantsKey()]; track k) {
     <app-variant-list [productId]="p.id" />
     }
+
+    <app-variant-stock-history [productId]="p.id" />
   </div>
 
   <div class="mt-6">
