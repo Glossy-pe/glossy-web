@@ -7,6 +7,7 @@ import { ProductResponse } from '../models/product-response.model';
 import { ProductRequest } from '../models/product-request.model';
 import { PageResponse } from '../../../../shared/models/page-response.model';
 import { ProductResponseFull } from '../models/product-response-full.model';
+import { VariantResponse } from '../../variants/models/variant-response';
 
 @Injectable({
   providedIn: 'root',
@@ -37,6 +38,10 @@ export class ProductService {
 
   getById(id: number): Observable<ProductResponse> {
     return this.http.get<ProductResponse>(`${this.baseUrl}/${id}`);
+  }
+
+  getVariants(productId: number): Observable<VariantResponse[]> {
+    return this.http.get<VariantResponse[]>(`${this.baseUrl}/${productId}/variants`);
   }
 
   create(request: ProductRequest): Observable<ProductResponse> {

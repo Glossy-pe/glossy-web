@@ -1,6 +1,7 @@
 export interface ManagerOrderItemResponseStructured {
   id: number;
   productVariantId: number;
+  productId?: number;
   orderId: number;
   productName: string;
   toneName: string;

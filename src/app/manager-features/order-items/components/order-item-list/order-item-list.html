@@ -392,6 +392,21 @@
               {{ item.productName ?? '—' }}
             </p>
             <p class="truncate text-[10px] text-gray-400">{{ item.toneName ?? '—' }}</p>
+            @if (editMode() && !item.pendingDelete && item.productId) {
+              <label class="mt-2 block text-[9px] font-semibold uppercase tracking-wide text-gray-500">
+                Cambiar tono
+                <select [ngModel]="item.productVariantId" (ngModelChange)="changeItemVariant(item, $event)"
+                  [disabled]="saving() || isLoadingVariantsForItem(item)"
+                  class="mt-1 h-8 w-full rounded-md border border-gray-200 bg-white px-1 text-[10px] text-gray-700">
+                  @for (variant of variantsForItem(item); track variant.id) {
+                    <option [ngValue]="variant.id"
+                      [disabled]="!isQuoted && variant.id !== item.productVariantId && variant.stock < item.quantity">
+                      {{ variant.toneName }} · stock {{ variant.stock }}
+                    </option>
+                  }
+                </select>
+              </label>
+            }
           </div>
 
           @if (hasDiscount(item)) {

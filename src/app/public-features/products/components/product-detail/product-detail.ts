@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CurrencyPipe, Location } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, EMPTY, catchError, combineLatest, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs';
 import { ProductService } from '../../services/product.service';
 import { ProductResponseFull } from '../../models/product-response-full.model';
@@ -11,6 +11,8 @@ import { IMAGE_SIZES } from '../../../../../shared/utils/image-url';
 import { DecimalPipe } from '@angular/common';
 import { parseProductId, productSlug } from '../../../../../shared/utils/slug';
 import { PRODUCT_VIEW_CONFIG } from '../../config/product-view.config';
+import { ProductRecommendations } from '../product-recommendations/product-recommendations';
+import { CartService } from '../../../cart/services/cart.service';
 
 interface GalleryImage {
   url: string;
@@ -26,7 +28,7 @@ const PLACEHOLDER_IMAGE: GalleryImage = {
 
 @Component({
   selector: 'app-product-detail',
-  imports: [CurrencyPipe, CfImagePipe, DecimalPipe],
+  imports: [CurrencyPipe, CfImagePipe, DecimalPipe, ProductRecommendations, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product-detail.html',
   styleUrl: './product-detail.scss',
@@ -36,6 +38,7 @@ export class ProductDetail {
   private router = inject(Router);
   private location = inject(Location);
   private productService = inject(ProductService);
+  private cartService = inject(CartService);
   readonly config = inject(PRODUCT_VIEW_CONFIG);
 
   readonly mediumWidth = IMAGE_SIZES.medium;
@@ -53,6 +56,7 @@ export class ProductDetail {
   isLightboxOpen = signal(false);
   showToast = signal(false);
   imageLoading = signal(false);
+  cartToastMessage = signal('Producto agregado al carrito');
 
   private lastShownUrl: string | null = null;
   private static readonly LOADING_SPINNER_DELAY_MS = 150;
@@ -113,8 +117,9 @@ private initializeProduct(product: ProductResponseFull): void {
 
   // imagen: la de la URL si es válida, si no la de siempre
   const img = Number(params.get('img'));
-  const defaultIndex = product.images?.length ?? 0;
-  this.setActiveImageIndex(Number.isInteger(img) && img >= 1 ? img - 1 : defaultIndex);
+  const hasValidImageParam = Number.isInteger(img) && img >= 1 && img <= this.galleryImages().length;
+  const defaultIndex = tonoFromUrl ? this.firstSelectedVariantImageIndex() : 0;
+  this.setActiveImageIndex(hasValidImageParam ? img - 1 : defaultIndex);
 
   // visor ampliado
   this.isLightboxOpen.set(params.get('ver') === '1');
@@ -122,9 +127,13 @@ private initializeProduct(product: ProductResponseFull): void {
 
   // ── Variantes ────────────────────────────────────────────────────
 selectVariant(variant: VariantResponseFull): void {
-  if (this.selectedVariant()?.id === variant.id) return;
+  if (this.selectedVariant()?.id === variant.id) {
+    this.setActiveImageIndex(this.firstImageIndexForVariant(variant));
+    this.syncUrl();
+    return;
+  }
   this.selectedVariant.set(variant);
-  this.setActiveImageIndex(this.product()?.images?.length ?? 0);
+  this.setActiveImageIndex(this.firstImageIndexForVariant(variant));
 
   if (variant.stock > 0 && this.quantity() > variant.stock) {
     this.quantity.set(variant.stock);
@@ -157,8 +166,19 @@ selectVariant(variant: VariantResponseFull): void {
     if (first) this.selectVariant(first);
   }
 
-  private sortByPosition<T extends { position: number }>(items: T[]): T[] {
-    return [...items].sort((a, b) => a.position - b.position);
+  private sortByPosition<T extends { position: number; mainImage?: boolean }>(items: T[]): T[] {
+    return [...items].sort((a, b) => Number(!!b.mainImage) - Number(!!a.mainImage) || a.position - b.position);
+  }
+
+  private firstSelectedVariantImageIndex(): number {
+    const variant = this.selectedVariant();
+    return variant ? this.firstImageIndexForVariant(variant) : 0;
+  }
+
+  private firstImageIndexForVariant(variant: VariantResponseFull): number {
+    const productImageCount = this.sortByPosition(this.product()?.images ?? []).filter(img => !!img.url).length;
+    const variantImages = this.sortByPosition(variant.images ?? []).filter(img => !!img.url);
+    return variantImages.length ? productImageCount : 0;
   }
 
   // ── Galería ──────────────────────────────────────────────────────
@@ -286,8 +306,11 @@ prevImage(): void {
   }
 
   addToCart(): void {
-    if (!this.canAddToCart()) return;
-    // TODO: conectar con CartService
+    const product = this.product();
+    const variant = this.selectedVariant();
+    if (!product || !variant || !this.canAddToCart()) return;
+    const added = this.cartService.add(product, variant, this.quantity(), this.config.audience);
+    this.cartToastMessage.set(added ? 'Producto agregado al carrito' : 'No hay más stock disponible');
     this.showToast.set(true);
     if (this.toastTimeout) clearTimeout(this.toastTimeout);
     this.toastTimeout = setTimeout(() => {

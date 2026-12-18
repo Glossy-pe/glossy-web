@@ -31,7 +31,7 @@
 
   <!-- Grid -->
   <div class="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
-    @for (product of products(); track product.id; let i = $index) {
+    @for (product of visibleProducts(); track product.id; let i = $index) {
       <app-product-card [product]="product" [priority]="i < 6" />
     }
 
@@ -47,9 +47,11 @@
     }
   </div>
 
-  <!-- Sentinel + estados finales -->
-  @if (!loading() && hasMore()) {
-    <div #sentinel class="h-1"></div>
+  @if (!loading() && visibleProducts().length === 0 && products().length > 0) {
+    <p class="py-8 text-center text-xs font-bold uppercase tracking-widest text-gray-400">No hay productos para esta marca</p>
+  }
+  @if (!loading() && !error() && products().length === 0 && totalPages() === 0) {
+    <p class="py-8 text-center text-xs font-bold uppercase tracking-widest text-gray-400">No se encontraron productos</p>
   }
 
   @if (loading() && products().length > 0) {
@@ -67,8 +69,25 @@
     </div>
   }
 
-  @if (!hasMore() && products().length > 0) {
-    <p class="py-8 text-center text-[10px] font-black uppercase tracking-widest text-gray-300">— Fin de la colección —</p>
+  @if (!loading() && totalPages() > 1) {
+    <nav class="flex flex-wrap items-center justify-center gap-2 py-8" aria-label="Paginación de productos">
+      <button type="button" (click)="goToPage(currentPage() - 1)" [disabled]="currentPage() === 1"
+        class="border-2 border-[#FFDDE4] bg-white px-3 py-2 text-[10px] font-black uppercase tracking-wider text-gray-600 transition-colors hover:border-[#FF8DA1] hover:text-[#FF8DA1] disabled:cursor-not-allowed disabled:opacity-40">
+        Anterior
+      </button>
+      @for (page of pageNumbers(); track page) {
+        <button type="button" (click)="goToPage(page)" [attr.aria-current]="page === currentPage() ? 'page' : null"
+          [class.border-[#FF8DA1]]="page === currentPage()" [class.bg-[#FF8DA1]]="page === currentPage()"
+          [class.text-white]="page === currentPage()"
+          class="h-9 min-w-9 border-2 border-[#FFDDE4] bg-white px-2 text-xs font-black text-gray-600 transition-colors hover:border-[#FF8DA1] hover:text-[#FF8DA1]">
+          {{ page }}
+        </button>
+      }
+      <button type="button" (click)="goToPage(currentPage() + 1)" [disabled]="currentPage() >= totalPages()"
+        class="border-2 border-[#FFDDE4] bg-white px-3 py-2 text-[10px] font-black uppercase tracking-wider text-gray-600 transition-colors hover:border-[#FF8DA1] hover:text-[#FF8DA1] disabled:cursor-not-allowed disabled:opacity-40">
+        Siguiente
+      </button>
+    </nav>
   }
 
 </div>

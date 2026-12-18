@@ -8,6 +8,9 @@ import { CustomerService } from '../../services/customer.service';
 import { OrderService } from '../../../orders/services/order.service';
 import { OrderResponseFull } from '../../../orders/models/order-response-full.model';
 import { AddressAutocomplete } from '../../../orders/components/address-autocomplete/address-autocomplete';
+import { OrderResponse } from '../../../orders/models/order-response.model';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 
 @Component({
   selector: 'app-customer-detail',
@@ -25,6 +28,11 @@ export class CustomerDetail implements OnInit {
   isSaving = signal(false);
   isDeleting = signal(false);
   isCreatingOrder = signal(false);
+  recommendedOrders = signal<OrderResponse[]>([]);
+  recommendationsVisible = signal(true);
+  isSearchingRecommendations = signal(false);
+  linkingOrderId = signal<number | null>(null);
+  recommendationError = signal<string | null>(null);
   showDeleteConfirm = signal(false);
 
   form!: FormGroup;
@@ -59,12 +67,122 @@ export class CustomerDetail implements OnInit {
       .getById(this.customerId)
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
-        next: (c) => this.customer.set(c),
+        next: (c) => {
+          this.customer.set(c);
+          this.recommendationsVisible.set(!this.recommendationsDismissed());
+          if (this.recommendationsVisible()) this.loadRecommendedOrders();
+        },
         error: (err) => {
           console.error(err);
           this.hasError.set(true);
         },
       });
+  }
+
+  searchRecommendedOrders(): void {
+    this.recommendationsVisible.set(true);
+    this.setRecommendationsDismissed(false);
+    this.loadRecommendedOrders();
+  }
+
+  dismissRecommendations(): void {
+    this.recommendationsVisible.set(false);
+    this.setRecommendationsDismissed(true);
+  }
+
+  linkRecommendedOrder(order: OrderResponse): void {
+    const customer = this.customer();
+    if (!customer || order.customerId != null || this.linkingOrderId() !== null) return;
+
+    this.linkingOrderId.set(order.id);
+    this.orderService.update(order.id, {
+      customerId: customer.id,
+      customerName: customer.name,
+      customerAlias: customer.alias ?? '',
+      customerAddress: customer.address ?? '',
+      size: order.size ?? '',
+      dni: customer.dni ?? '',
+      shipper: order.shipper ?? '',
+      description: order.description ?? '',
+      orderCode: order.orderCode,
+      orderStatusId: order.orderStatusId,
+      costTotal: order.costTotal ?? 0,
+      total: order.total ?? 0,
+      expiresAt: order.expiresAt,
+      scheduledSendAt: order.scheduledSendAt,
+    }).pipe(finalize(() => this.linkingOrderId.set(null))).subscribe({
+      next: () => this.loadCustomer(),
+      error: err => {
+        console.error(err);
+        this.recommendationError.set('No se pudo vincular la orden.');
+      },
+    });
+  }
+
+  private loadRecommendedOrders(): void {
+    const customer = this.customer();
+    if (!customer || this.isSearchingRecommendations()) return;
+
+    const terms = this.searchTerms(customer);
+    if (terms.length === 0) {
+      this.recommendedOrders.set([]);
+      return;
+    }
+
+    this.isSearchingRecommendations.set(true);
+    this.recommendationError.set(null);
+    forkJoin(terms.map(term =>
+      this.orderService.search(term, undefined, 30).pipe(catchError(() => of([] as OrderResponse[])))
+    )).pipe(finalize(() => this.isSearchingRecommendations.set(false))).subscribe(results => {
+      const linkedIds = new Set(customer.orders.map(order => order.id));
+      const unique = new Map<number, OrderResponse>();
+      for (const order of results.flat()) {
+        if (
+          order.customerId == null &&
+          !linkedIds.has(order.id) &&
+          this.matchesCustomerName(customer.name, order.customerName)
+        ) {
+          unique.set(order.id, order);
+        }
+      }
+      this.recommendedOrders.set([...unique.values()].sort((a, b) => b.id - a.id));
+    });
+  }
+
+  private searchTerms(customer: CustomerDetailResponse): string[] {
+    const name = customer.name.trim();
+    return name ? [name] : [];
+  }
+
+  private matchesCustomerName(customerName: string, orderCustomerName: string | null | undefined): boolean {
+    const normalize = (value: string): string =>
+      value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const normalizedName = normalize(customerName).replace(/[^a-z0-9]/g, '');
+    const normalizedOrder = normalize(orderCustomerName ?? '').replace(/[^a-z0-9]/g, '');
+    if (!normalizedName || !normalizedOrder) return false;
+
+    // For phone or DNI style names, require the complete digit sequence. Matching
+    // one short digit group creates unrelated recommendations.
+    const digits = customerName.replace(/\D/g, '');
+    if (digits.length >= 6) return orderCustomerName!.replace(/\D/g, '').includes(digits);
+    if (normalizedOrder.includes(normalizedName)) return true;
+
+    const tokens = normalize(customerName).match(/[a-z0-9]+/g) ?? [];
+    const matchingTokens = tokens.filter(token => token.length >= 3 && normalize(orderCustomerName ?? '').includes(token));
+    const requiredMatches = tokens.length === 1 ? 1 : Math.max(2, Math.ceil(tokens.length * 0.67));
+    return matchingTokens.length >= requiredMatches;
+  }
+
+  private recommendationsDismissed(): boolean {
+    return typeof localStorage !== 'undefined'
+      && localStorage.getItem(`customer-${this.customerId}-recommendations-hidden`) === '1';
+  }
+
+  private setRecommendationsDismissed(dismissed: boolean): void {
+    if (typeof localStorage === 'undefined') return;
+    const key = `customer-${this.customerId}-recommendations-hidden`;
+    if (dismissed) localStorage.setItem(key, '1');
+    else localStorage.removeItem(key);
   }
 
   startEdit(): void {

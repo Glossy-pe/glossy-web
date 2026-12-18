@@ -245,8 +245,32 @@
           <div class="text-xs leading-relaxed text-gray-500 md:max-w-md md:text-sm">
             <p class="whitespace-pre-line">{{ p.fullDescription || p.description }}</p>
           </div>
+
+          <section class="mt-6 border-t border-[#F0FAFF] pt-5" aria-label="Agregar al carrito">
+            @if (selectedVariant(); as variant) {
+              @if (variant.stock > 0) {
+                <div class="mb-3 flex items-center justify-between">
+                  <span class="text-[10px] font-black uppercase tracking-widest text-gray-500">Cantidad</span>
+                  <div class="flex items-center gap-3">
+                    <button type="button" (click)="decreaseQuantity()" [disabled]="quantity() <= 1"
+                      aria-label="Disminuir cantidad" class="h-9 w-9 border-2 border-[#FFDDE4] text-lg text-gray-700 disabled:opacity-40">−</button>
+                    <span class="min-w-6 text-center text-sm font-black text-gray-800">{{ quantity() }}</span>
+                    <button type="button" (click)="increaseQuantity()" [disabled]="quantity() >= variant.stock"
+                      aria-label="Aumentar cantidad" class="h-9 w-9 border-2 border-[#FFDDE4] text-lg text-gray-700 disabled:opacity-40">+</button>
+                  </div>
+                </div>
+                <button type="button" (click)="addToCart()" [disabled]="!canAddToCart()"
+                  class="w-full bg-[#FF8DA1] px-4 py-3.5 text-[11px] font-black uppercase tracking-[0.2em] text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:bg-gray-300">
+                  Agregar al carrito · S/ {{ (variant.price * quantity()) | number:'1.2-2' }}
+                </button>
+              } @else {
+                <p class="border border-red-200 bg-red-50 px-3 py-3 text-center text-[10px] font-black uppercase tracking-widest text-red-600">Este tono está agotado</p>
+              }
+            }
+          </section>
         </div>
       </div>
+      <app-product-recommendations [product]="p" />
     </div>
   }
 
@@ -255,9 +279,11 @@
       class="fixed bottom-20 left-3 right-3 z-50 flex items-center gap-3 border-4 border-[#A7E9FF] bg-white p-3.5 shadow-[6px_6px_0px_#F0FAFF] md:bottom-6 md:left-auto md:right-6 md:max-w-sm">
       <div class="flex h-8 w-8 shrink-0 items-center justify-center bg-[#A7E9FF] text-lg font-black text-white">!</div>
       <div class="min-w-0 flex-grow">
-        <p class="text-[10px] font-black uppercase tracking-widest text-[#49B6D6]">Agregado</p>
+        <p class="text-[10px] font-black uppercase tracking-widest text-[#49B6D6]">{{ cartToastMessage() }}</p>
         <p class="truncate text-xs font-bold text-gray-700">{{ product()?.name }}</p>
       </div>
+      <a [routerLink]="[config.basePath, 'cart']"
+        class="shrink-0 bg-[#FF8DA1] px-3 py-2 text-[9px] font-black uppercase tracking-wider text-white hover:bg-gray-800">Ver carrito</a>
       <button (click)="dismissToast()" aria-label="Cerrar"
         class="shrink-0 cursor-pointer text-lg font-black text-[#A7E9FF] hover:text-[#FF8DA1]">✕</button>
     </div>

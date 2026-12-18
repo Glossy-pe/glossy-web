@@ -182,6 +182,33 @@
   }
 }
 
+.google-login {
+  margin-top: 22px;
+
+  .google-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    color: #a8a29e;
+    font-size: 11px;
+
+    &::before,
+    &::after {
+      content: '';
+      height: 1px;
+      flex: 1;
+      background: #e7e5e4;
+    }
+  }
+
+  .google-button {
+    display: flex;
+    justify-content: center;
+    min-height: 40px;
+  }
+}
+
 // Animations
 @keyframes shake {
   0%, 100% { transform: translateX(0); }

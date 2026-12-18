@@ -1,6 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SidebarService } from '../side-bar/sidebar.service';
+import { PRODUCT_VIEW_CONFIG } from '../../../../public-features/products/config/product-view.config';
+import { CartService } from '../../../../public-features/cart/services/cart.service';
+import { GuestAuthService } from '../../../../public-features/account/services/guest-auth.service';
 
 interface Flake {
   x: number;
@@ -23,6 +26,12 @@ export class NavBar {
   readonly snowOn = signal(this.readSnowPref());
 
   protected readonly sidebar = inject(SidebarService);
+  private readonly cart = inject(CartService);
+  readonly guestAuth = inject(GuestAuthService);
+  private readonly viewConfig = inject(PRODUCT_VIEW_CONFIG);
+  readonly cartCount = computed(() => this.cart.forAudience(this.viewConfig.audience)
+    .reduce((sum, line) => sum + line.quantity, 0));
+  readonly cartLink = [this.viewConfig.basePath, 'cart'];
 
   readonly flakes: Flake[] = Array.from({ length: 22 }, (_, i) => ({
     x: (i * 37 + 11) % 100,

@@ -171,6 +171,59 @@
       </div>
     </div>
 
+    <!-- Órdenes antiguas que podrían pertenecer al cliente -->
+    <section class="space-y-3 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-bold text-gray-900">Órdenes recomendadas</h2>
+          <p class="mt-0.5 text-xs text-gray-500">Busca órdenes sin cliente vinculado que coincidan por nombre, alias o DNI.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" (click)="searchRecommendedOrders()" [disabled]="isSearchingRecommendations()"
+            class="rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 disabled:opacity-60">
+            {{ isSearchingRecommendations() ? 'Buscando…' : 'Buscar órdenes recomendadas' }}
+          </button>
+          @if (recommendationsVisible()) {
+            <button type="button" (click)="dismissRecommendations()"
+              class="rounded-lg px-3 py-2 text-xs font-medium text-gray-500 transition hover:bg-white hover:text-gray-800">
+              No volver a mostrar
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (recommendationsVisible()) {
+        @if (isSearchingRecommendations() && recommendedOrders().length === 0) {
+          <p class="text-xs text-gray-500">Buscando coincidencias en órdenes anteriores…</p>
+        } @else if (!isSearchingRecommendations() && recommendedOrders().length === 0) {
+          <p class="text-xs text-gray-500">No encontramos órdenes sin vincular. Puedes volver a buscar cuando quieras.</p>
+        } @else {
+          <div class="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
+            @for (order of recommendedOrders(); track order.id) {
+              <article class="flex items-center justify-between gap-3 rounded-lg border border-amber-100 bg-white p-3">
+                <div class="min-w-0">
+                  <p class="truncate text-xs font-bold text-gray-800">#{{ order.id }} · {{ order.customerName }}</p>
+                  <p class="mt-1 truncate text-[11px] text-gray-500">
+                    {{ order.orderCode }}
+                    @if (order.dni) { · DNI {{ order.dni }} }
+                    @if (order.createdAt) { · {{ order.createdAt | date: 'dd/MM/yy' }} }
+                  </p>
+                  <p class="mt-1 text-xs font-semibold text-gray-700">S/ {{ order.total | number: '1.2-2' }}</p>
+                </div>
+                <button type="button" (click)="linkRecommendedOrder(order)" [disabled]="linkingOrderId() !== null"
+                  class="shrink-0 rounded-md bg-gray-900 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-gray-700 disabled:opacity-50">
+                  {{ linkingOrderId() === order.id ? 'Vinculando…' : 'Vincular' }}
+                </button>
+              </article>
+            }
+          </div>
+        }
+      }
+      @if (recommendationError()) {
+        <p role="alert" class="text-xs font-medium text-red-600">{{ recommendationError() }}</p>
+      }
+    </section>
+
     <!-- Órdenes asociadas -->
     <div class="space-y-4">
       <div class="flex items-center justify-between">

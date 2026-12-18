@@ -9,7 +9,7 @@
           Admin Panel
         </span>
 
-        <button
+        <button (click)="authService.logout()"
           class="rounded-lg px-2.5 py-1 text-xs font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 md:hidden">
           Cerrar sesión
         </button>
@@ -17,6 +17,12 @@
 
       <!-- Links: scroll horizontal limpio en celular -->
       <div class="-mx-1 flex items-center gap-1 overflow-x-auto px-1 pb-0.5 md:mx-0 md:overflow-visible md:px-0 md:pb-0">
+        <a
+          routerLink="/manager/profile"
+          routerLinkActive="bg-gray-100 text-gray-900 font-medium"
+          class="shrink-0 rounded-lg px-3 py-1.5 text-xs text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 sm:text-sm">
+          Mi perfil
+        </a>
         <a
           routerLink="/manager/products"
           routerLinkActive="bg-gray-100 text-gray-900 font-medium"
@@ -50,6 +56,13 @@
         </a>
 
         <a
+          routerLink="/manager/registered-customers"
+          routerLinkActive="bg-gray-100 text-gray-900 font-medium"
+          class="shrink-0 rounded-lg px-3 py-1.5 text-xs text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 sm:text-sm">
+          Cuentas guest
+        </a>
+
+        <a
           routerLink="/manager/order-calendar"
           routerLinkActive="bg-gray-100 text-gray-900 font-medium"
           [routerLinkActiveOptions]="{ exact: false }"
@@ -67,7 +80,7 @@
       </div>
 
       <!-- Logout desktop -->
-      <button
+      <button (click)="authService.logout()"
         class="hidden rounded-lg px-3 py-1.5 text-sm text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 md:inline-flex">
         Cerrar sesión
       </button>

@@ -7,6 +7,7 @@ import { OrderService } from '../../services/order.service';
 import { OrderStatusResponse } from '../../models/order-status-response.model';
 import { CustomerAutocomplete } from '../../../customers/components/customer-autocomplete/customer-autocomplete';
 import { CustomerResponse } from '../../../customers/models/customer.model';
+import { CustomerService } from '../../../customers/services/customer.service';
 import { AddressAutocomplete } from '../address-autocomplete/address-autocomplete';
 
 @Component({
@@ -19,6 +20,8 @@ export class OrderForm implements OnInit {
   isLoading = signal(false);
   isSaving = signal(false);
   hasError = signal(false);
+  isCreatingCustomer = signal(false);
+  customerCreateError = signal<string | null>(null);
   statuses = signal<OrderStatusResponse[]>([]);
   
 
@@ -30,6 +33,7 @@ export class OrderForm implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private orderService: OrderService,
+    private customerService: CustomerService,
     private fb: FormBuilder
   ) {}
 
@@ -68,6 +72,24 @@ export class OrderForm implements OnInit {
     if (this.form.get('customerId')?.value !== null) {
       this.form.patchValue({ customerId: null });
     }
+  }
+
+  createCustomerFromOrder(): void {
+    const value = this.form.getRawValue();
+    const name = String(value.customerName ?? '').trim();
+    if (!name || value.customerId || this.isCreatingCustomer()) return;
+
+    this.isCreatingCustomer.set(true);
+    this.customerCreateError.set(null);
+    this.customerService.create({
+      name,
+      alias: String(value.customerAlias ?? '').trim(),
+      address: String(value.customerAddress ?? '').trim(),
+      dni: String(value.dni ?? '').trim(),
+    }).pipe(finalize(() => this.isCreatingCustomer.set(false))).subscribe({
+      next: customer => this.onCustomerSelected(customer),
+      error: () => this.customerCreateError.set('No se pudo crear el cliente.'),
+    });
   }
 
   loadStatuses(): void {

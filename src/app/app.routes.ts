@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './manager-features/authentication/guards/auth.guard';
+import { customerGuard } from './public-features/account/guards/customer.guard';
 import { PRODUCT_VIEW_CONFIG, WHOLESALE_VIEW } from './public-features/products/config/product-view.config';
 
 export const routes: Routes = [
@@ -83,6 +84,10 @@ export const routes: Routes = [
         loadComponent: () => import('./manager-features/customers/components/customer-list/customer-list').then(m => m.CustomerList)
       },
       {
+        path: 'registered-customers',
+        loadComponent: () => import('./manager-features/customers/components/registered-customer-list/registered-customer-list').then(m => m.RegisteredCustomerList)
+      },
+      {
         path: 'customers/:id',
         loadComponent: () => import('./manager-features/customers/components/customer-detail/customer-detail').then(m => m.CustomerDetail)
       },
@@ -93,6 +98,10 @@ export const routes: Routes = [
       {
         path: 'brands/:id',
         loadComponent: () => import('./manager-features/brands/components/brand-detail/brand-detail').then(m => m.BrandDetail)
+      },
+      {
+        path: 'profile',
+        loadComponent: () => import('./manager-features/authentication/components/profile/profile').then(m => m.Profile)
       }
 
     ]
@@ -109,6 +118,13 @@ export const routes: Routes = [
     loadComponent: () => import('./layout/guest-layout/guest-layout')
       .then(m => m.GuestLayout),   // ← no NavBar
     children: [
+      { path: 'login', data: { mode: 'login' }, loadComponent: () => import('./public-features/account/components/guest-auth/guest-auth').then(m => m.GuestAuth) },
+      { path: 'register', data: { mode: 'register' }, loadComponent: () => import('./public-features/account/components/guest-auth/guest-auth').then(m => m.GuestAuth) },
+      { path: 'profile', canActivate: [customerGuard], loadComponent: () => import('./public-features/account/components/guest-profile/guest-profile').then(m => m.GuestProfilePage) },
+      {
+        path: 'cart',
+        loadComponent: () => import('./public-features/cart/components/cart-page/cart-page').then(m => m.CartPage),
+      },
       {
         path: 'products',
         loadComponent: () => import('./public-features/products/components/product-list/product-list').then(m => m.ProductList),
@@ -126,6 +142,7 @@ export const routes: Routes = [
   loadComponent: () => import('./layout/guest-layout/guest-layout').then(m => m.GuestLayout),
   providers: [{ provide: PRODUCT_VIEW_CONFIG, useValue: WHOLESALE_VIEW }],
   children: [
+    { path: 'cart', loadComponent: () => import('./public-features/cart/components/cart-page/cart-page').then(m => m.CartPage) },
     { path: 'products', loadComponent: () => import('./public-features/products/components/product-list/product-list').then(m => m.ProductList) },
     { path: 'products/:id', loadComponent: () => import('./public-features/products/components/product-detail/product-detail').then(m => m.ProductDetail) },
   ]

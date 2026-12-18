@@ -5,6 +5,7 @@ export const environment = {
   apiImageServer: 'http://localhost:8000',
   // apiImageServer: 'https://glossy-image-server.mimarca.pe',
   apiOAuth2Server: 'http://localhost:9000',
+  googleClientId: '571000702808-b5uvvvelnaff0hbhkfrctitkr6rc7kse.apps.googleusercontent.com',
   // apiOAuth2Server: 'https://glossy-oauth2-server.mimarca.pe',
   cloudinaryCloudName: 'dqyqtgkdk',
   cloudinaryUploadPreset: 'glossy_upload_preset',

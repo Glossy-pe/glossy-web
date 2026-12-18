@@ -1,6 +1,7 @@
 import { Component, computed, ElementRef, HostListener, Input, signal, ViewChild } from '@angular/core';
 import { VariantImageResponse } from '../../models/variant-image-response.model';
 import { VariantImageService } from '../../services/variant-image.service';
+import { forkJoin } from 'rxjs';
 
 @Component({
   selector: 'app-variant-images-list',
@@ -20,6 +21,7 @@ export class VariantImagesList {
   successMessage = signal<string | null>(null);
   isDragOver = signal(false);
   lightboxIndex = signal<number | null>(null);
+  savingImageChanges = signal(false);
 
   isVideoFile = computed(() => this.previewFile()?.type.startsWith('video/') ?? false);
   lightboxCurrent = computed(() => {
@@ -222,11 +224,43 @@ async processImage(
   // Acciones
   setMain(image: VariantImageResponse): void {
     if (image.mainImage) return;
-    this.variantImageService.update(image.id, { ...image, mainImage: true }).subscribe(updated => {
-      this.images.update(imgs =>
-        this.sortImages(imgs.map(i => ({ ...i, mainImage: i.id === updated.id })))
-      );
-      this.showSuccess('Imagen principal actualizada');
+    this.savingImageChanges.set(true);
+    forkJoin(this.images().map(img =>
+      this.variantImageService.update(img.id, { ...img, mainImage: img.id === image.id })
+    )).subscribe({
+      next: updated => {
+        this.images.set(this.sortImages(updated));
+        this.savingImageChanges.set(false);
+        this.showSuccess('Imagen principal actualizada');
+      },
+      error: () => {
+        this.savingImageChanges.set(false);
+        this.load();
+      },
+    });
+  }
+
+  moveImage(image: VariantImageResponse, direction: -1 | 1): void {
+    const ordered = [...this.images()].sort((a, b) => a.position - b.position);
+    const index = ordered.findIndex(item => item.id === image.id);
+    const target = ordered[index + direction];
+    if (!target || this.savingImageChanges()) return;
+
+    this.savingImageChanges.set(true);
+    forkJoin([
+      this.variantImageService.update(image.id, { ...image, position: target.position }),
+      this.variantImageService.update(target.id, { ...target, position: image.position }),
+    ]).subscribe({
+      next: ([updatedImage, updatedTarget]) => {
+        this.images.set(this.sortImages(ordered.map(item =>
+          item.id === updatedImage.id ? updatedImage : item.id === updatedTarget.id ? updatedTarget : item
+        )));
+        this.savingImageChanges.set(false);
+      },
+      error: () => {
+        this.savingImageChanges.set(false);
+        this.load();
+      },
     });
   }
 
@@ -272,10 +306,6 @@ async processImage(
   }
 
   private sortImages(imgs: VariantImageResponse[]): VariantImageResponse[] {
-    return [...imgs].sort((a, b) => {
-      if (a.mainImage && !b.mainImage) return -1;
-      if (!a.mainImage && b.mainImage) return 1;
-      return a.position - b.position;
-    });
+    return [...imgs].sort((a, b) => a.position - b.position);
   }
 }

@@ -12,7 +12,8 @@ export const authGuard: CanActivateFn = (route, state) => {
     try {
       const userData = JSON.parse(user);
       // Verificar que el usuario esté autenticado
-      if (userData && userData.authenticated) {
+      const roles = String(userData?.roles ?? '');
+      if (userData && userData.authenticated && !roles.includes('ROLE_CUSTOMER')) {
         return true;
       }
     } catch (e) {
@@ -22,6 +23,6 @@ export const authGuard: CanActivateFn = (route, state) => {
   }
   
   // No autenticado, redirigir a login
-  router.navigate(['/login']);
+  router.navigate(['/manager/login']);
   return false;
 };

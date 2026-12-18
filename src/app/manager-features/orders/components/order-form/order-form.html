@@ -67,6 +67,14 @@
                 (customerCleared)="onCustomerCleared()" />
               @if (form.get('customerId')?.value) {
                 <p class="mt-1 text-xs text-emerald-600">Cliente vinculado (datos autocompletados).</p>
+              } @else if (form.get('customerName')?.value?.trim()) {
+                <button type="button" (click)="createCustomerFromOrder()" [disabled]="isCreatingCustomer()"
+                  class="mt-2 text-xs font-semibold text-blue-600 hover:underline disabled:opacity-50">
+                  {{ isCreatingCustomer() ? 'Creando cliente…' : '+ Crear cliente con estos datos' }}
+                </button>
+              }
+              @if (customerCreateError()) {
+                <p class="mt-1 text-xs text-red-500">{{ customerCreateError() }}</p>
               }
               @if (isInvalid('customerName')) {
                 <p class="mt-1 text-xs text-red-500">El nombre del cliente es requerido.</p>

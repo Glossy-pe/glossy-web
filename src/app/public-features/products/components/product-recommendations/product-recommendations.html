@@ -1,0 +1,24 @@
+@if (recommendations().length > 0) {
+  <section class="mt-14 border-t-2 border-dashed border-[#FFDDE4] pt-8" aria-label="Productos recomendados">
+    <div class="mb-5 flex items-center justify-between gap-4">
+      <div>
+        <p class="text-[10px] font-black uppercase tracking-[0.25em] text-[#49B6D6]">Para completar tu rutina</p>
+        <h2 class="mt-1 text-xl font-black uppercase tracking-tight text-gray-800">También te puede gustar</h2>
+      </div>
+      <div class="flex shrink-0 gap-2">
+        <button type="button" aria-label="Ver recomendaciones anteriores" (click)="scroll(-1)"
+          class="flex h-9 w-9 items-center justify-center border-2 border-[#FFDDE4] bg-white text-lg text-gray-600 transition-colors hover:border-[#FF8DA1] hover:text-[#FF8DA1]">‹</button>
+        <button type="button" aria-label="Ver más recomendaciones" (click)="scroll(1)"
+          class="flex h-9 w-9 items-center justify-center border-2 border-[#FFDDE4] bg-white text-lg text-gray-600 transition-colors hover:border-[#FF8DA1] hover:text-[#FF8DA1]">›</button>
+      </div>
+    </div>
+
+    <div #track class="flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-4">
+      @for (recommended of recommendations(); track recommended.id) {
+        <div class="w-[48%] shrink-0 snap-start sm:w-[32%] lg:w-[23%]">
+          <app-product-card [product]="recommended" />
+        </div>
+      }
+    </div>
+  </section>
+}

@@ -9,6 +9,7 @@ import { OrderStatusResponse, OrderStockCheckResponse } from '../../../models/or
 import { AddressAutocomplete } from '../../address-autocomplete/address-autocomplete';
 import { CustomerAutocomplete } from '../../../../customers/components/customer-autocomplete/customer-autocomplete';
 import { CustomerResponse } from '../../../../customers/models/customer.model';
+import { CustomerService } from '../../../../customers/services/customer.service';
 
 @Component({
   selector: 'app-order-main-detail',
@@ -36,6 +37,7 @@ export class OrderMainDetail {
   isLoading  = signal(false);
   isDeleting = signal(false);
   isSaving   = signal(false);
+  isCreatingCustomer = signal(false);
   hasError   = signal(false);
   isEditing  = signal(false);
   showDeleteConfirm = signal(false);
@@ -84,6 +86,7 @@ export class OrderMainDetail {
     private route: ActivatedRoute,
     private router: Router,
     private orderService: OrderService,
+    private customerService: CustomerService,
     private fb: FormBuilder
   ) {}
 
@@ -178,6 +181,27 @@ export class OrderMainDetail {
     if (this.form.get('customerId')?.value !== null) {
       this.form.patchValue({ customerId: null });
     }
+  }
+
+  createAndLinkCustomer(): void {
+    const value = this.form.getRawValue();
+    const name = String(value.customerName ?? '').trim();
+    if (!name || value.customerId || this.isCreatingCustomer()) return;
+
+    this.isCreatingCustomer.set(true);
+    this.saveError.set(null);
+    this.customerService.create({
+      name,
+      alias: String(value.customerAlias ?? '').trim(),
+      address: String(value.customerAddress ?? '').trim(),
+      dni: String(value.dni ?? '').trim(),
+    }).pipe(finalize(() => this.isCreatingCustomer.set(false))).subscribe({
+      next: customer => {
+        this.form.patchValue({ customerId: customer.id });
+        this.save();
+      },
+      error: err => this.saveError.set(err?.error?.message ?? 'No se pudo crear el cliente.'),
+    });
   }
 
   cancelEdit(): void {

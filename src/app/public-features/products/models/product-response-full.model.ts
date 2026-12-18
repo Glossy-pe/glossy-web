@@ -28,6 +28,7 @@ export interface ProductResponseFull {
   label: string;
   active: boolean;
   categoryId: number;
+  brandId?: number | null;
   variants: VariantResponseFull[];
   images: ProductImageResponse[];
   saleTemplates?: SaleTemplate[] | null;

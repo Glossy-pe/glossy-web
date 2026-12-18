@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, ViewChild, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -12,18 +12,50 @@ import { environment } from '../../../../../environments/environment';
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
-export class Login {
+export class Login implements AfterViewInit {
   // Signals para el estado
   username = signal('');
   password = signal('');
   isLoading = signal(false);
   errorMessage = signal('');
   showError = signal(false);
+  @ViewChild('googleButton') googleButton?: ElementRef<HTMLDivElement>;
 
   constructor(
     private http: HttpClient,
     private router: Router
   ) {}
+
+  ngAfterViewInit(): void {
+    if (!environment.googleClientId) return;
+    const initialize = () => {
+      const googleApi = (window as any).google?.accounts?.id;
+      if (!googleApi || !this.googleButton) return;
+      googleApi.initialize({
+        client_id: environment.googleClientId,
+        callback: (response: { credential: string }) => this.loginWithGoogle(response.credential),
+      });
+      googleApi.renderButton(this.googleButton.nativeElement, {
+        theme: 'outline',
+        size: 'large',
+        width: 320,
+        text: 'signin_with',
+        shape: 'rectangular',
+      });
+    };
+
+    if ((window as any).google?.accounts?.id) {
+      initialize();
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = initialize;
+    script.onerror = () => this.showErrorMessage('No se pudo cargar el acceso con Google.');
+    document.head.appendChild(script);
+  }
 
   login() {
     // Limpiar errores previos
@@ -49,7 +81,7 @@ export class Login {
         localStorage.setItem('user', JSON.stringify(response));
         
         // Redirigir a home
-        this.router.navigate(['/admin/products']);
+        this.router.navigate(['/manager/products']);
       },  
       error: (error) => {
         // Error de autenticación
@@ -58,6 +90,22 @@ export class Login {
         const errorMsg = error.error?.message || 'Credenciales inválidas. Por favor intenta nuevamente.';
         this.showErrorMessage(errorMsg);
       }
+    });
+  }
+
+  private loginWithGoogle(credential: string): void {
+    this.errorMessage.set('');
+    this.showError.set(false);
+    this.isLoading.set(true);
+    this.http.post(`${environment.apiOAuth2Server}/api/auth/google`, { credential }).subscribe({
+      next: response => {
+        localStorage.setItem('user', JSON.stringify(response));
+        this.router.navigate(['/manager/products']);
+      },
+      error: err => {
+        this.isLoading.set(false);
+        this.showErrorMessage(err.error?.message || 'No se pudo iniciar sesión con Google.');
+      },
     });
   }
 

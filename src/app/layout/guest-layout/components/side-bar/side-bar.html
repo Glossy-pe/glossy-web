@@ -38,7 +38,7 @@
         @if (productsOpen()) {
           <div id="products-menu">
             <a routerLink="/guest/products"
-              [queryParams]="{ sort: 'newest', categoryId: null, page: null }"
+              [queryParams]="{ sort: 'newest', categoryId: null, brandId: null, page: null }"
               queryParamsHandling="merge" (click)="sidebar.close()"
               class="block px-4 py-1.5 text-[11px] font-bold text-[#FF8DA1]">
               ✨ Nuevos ingresos
@@ -50,6 +50,25 @@
                 class="block px-4 py-1.5 text-[11px] font-bold text-gray-600 hover:text-[#FF8DA1] transition-colors">
                 {{ cat.name }}
               </a>
+            }
+
+            <div class="mx-4 my-2 border-t border-dashed border-[#FFDDE4]"></div>
+            <p class="px-4 py-1 text-[9px] font-black uppercase tracking-widest text-gray-400">Marcas</p>
+            <a routerLink="/guest/products"
+              [queryParams]="{ brandId: null, page: null }"
+              queryParamsHandling="merge" (click)="sidebar.close()"
+              class="block px-4 py-1.5 text-[11px] font-bold text-gray-600 hover:text-[#FF8DA1] transition-colors">
+              Todas las marcas
+            </a>
+            @for (brand of brands(); track brand.id) {
+              @if (brand.active) {
+                <a routerLink="/guest/products"
+                  [queryParams]="{ brandId: brand.id, page: null }"
+                  queryParamsHandling="merge" (click)="sidebar.close()"
+                  class="block px-4 py-1.5 text-[11px] font-bold text-gray-600 hover:text-[#FF8DA1] transition-colors">
+                  {{ brand.name }}
+                </a>
+              }
             }
           </div>
         }

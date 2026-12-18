@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   Input,
   OnChanges,
   SimpleChanges,
@@ -35,11 +36,13 @@ import { ProductResponseFull } from '../../../products/models/product-response-f
 import { BrandService } from '../../../brands/services/brand.service';
 import { BrandResponse } from '../../../brands/models/brand.model';
 import { VariantResponseFull } from '../../../variants/models/variant-response.full.mode';
+import { VariantResponse } from '../../../variants/models/variant-response';
 import { OrderItemKitPicker, PickedKitItem } from '../../../kits/components/order-item-kit-picker/order-item-kit-picker';
 import { CfImagePipe } from '../../../../../shared/pipes/cf-image.pipe';
 import { IMAGE_SIZES } from '../../../../../shared/utils/image-url';
 
 interface ItemSnapshot {
+  productVariantId: number;
   amountPaid: number | null;
   definedPrice: number | null;
   isPacked: boolean;
@@ -68,6 +71,7 @@ export class OrderItemList implements OnChanges {
   private readonly orderService = inject(OrderService);
   private readonly productService = inject(ProductService);
   private readonly brandService = inject(BrandService);
+  private readonly destroyRef = inject(DestroyRef);
 
   @Input({ required: true }) orderItems!: ManagerOrderItemResponseStructured[];
   @Input({ required: true }) orderId!: number;
@@ -85,6 +89,9 @@ private readonly boxService = inject(BoxPresentationService);
 readonly templates = signal<SaleTemplateResponse[]>([]);
 readonly loadingTemplates = signal(false);
   readonly failedImages = signal<ReadonlySet<string>>(new Set());
+  readonly variantsByProductId = signal<Record<number, VariantResponse[]>>({});
+  readonly loadingVariantProductIds = signal<ReadonlySet<number>>(new Set());
+  private readonly variantRequestVersions = new Map<number, number>();
 
   /** Deuda pendiente de los items activos. */
   readonly pendingDebt = computed(() =>
@@ -149,7 +156,7 @@ readonly loadingTemplates = signal(false);
   ];
 
   private productKey(item: ManagerOrderItemResponseStructured): number {
-    return (item as { productId?: number }).productId ?? item.productVariantId ?? 0;
+    return item.productId ?? item.productVariantId ?? 0;
   }
 
   /** Nuevos (locales) primero, el más reciente arriba; luego los guardados por productId. */
@@ -269,7 +276,10 @@ readonly loadingTemplates = signal(false);
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['orderItems']) this.syncItems();
+    if (changes['orderItems']) {
+      this.syncItems();
+      this.loadVariantsForItems();
+    }
   }
 
   /**
@@ -288,6 +298,7 @@ readonly loadingTemplates = signal(false);
 
   private snapshotOf(item: ManagerOrderItemResponseStructured): ItemSnapshot {
     return {
+      productVariantId: item.productVariantId,
       amountPaid: item.amountPaid,
       definedPrice: item.definedPrice,
       isPacked: item.isPacked,
@@ -481,10 +492,68 @@ readonly loadingTemplates = signal(false);
   private differsFromSnapshot(item: EditableManagerOrderItem): boolean {
     const s = item._snapshot;
     return (
+      item.productVariantId !== s.productVariantId ||
       item.amountPaid !== s.amountPaid ||
       item.definedPrice !== s.definedPrice ||
       item.isPacked !== s.isPacked
     );
+  }
+
+  variantsForItem(item: EditableManagerOrderItem): VariantResponse[] {
+    const variants = item.productId ? this.variantsByProductId()[item.productId] ?? [] : [];
+    return variants.filter(variant => variant.active || variant.id === item.productVariantId);
+  }
+
+  isLoadingVariantsForItem(item: EditableManagerOrderItem): boolean {
+    return item.productId != null && this.loadingVariantProductIds().has(item.productId);
+  }
+
+  changeItemVariant(item: EditableManagerOrderItem, variantId: number): void {
+    const variant = this.variantsForItem(item).find(option => option.id === Number(variantId));
+    if (!variant || variant.id === item.productVariantId) return;
+    if (!this.isQuoted && variant.stock < item.quantity) return;
+
+    item.productVariantId = variant.id;
+    item.toneName = variant.toneName;
+    item.price = variant.price;
+    const total = this.totalOwed(item);
+    if ((item.amountPaid ?? 0) > total) item.amountPaid = total;
+    if (!item.isNew) item.dirty = this.differsFromSnapshot(item);
+    this.items.update(list => [...list]);
+  }
+
+  private loadVariantsForItems(forceRefresh = false): void {
+    const productIds = [...new Set(this.items().map(item => item.productId).filter((id): id is number => !!id))];
+    for (const productId of productIds) {
+      if (!forceRefresh && (this.variantsByProductId()[productId] || this.loadingVariantProductIds().has(productId))) continue;
+      if (forceRefresh) {
+        this.variantsByProductId.update(current => {
+          const next = { ...current };
+          delete next[productId];
+          return next;
+        });
+      }
+      const version = (this.variantRequestVersions.get(productId) ?? 0) + 1;
+      this.variantRequestVersions.set(productId, version);
+      this.loadingVariantProductIds.update(current => new Set(current).add(productId));
+      this.productService.getVariants(productId)
+        .pipe(
+          catchError(() => of([] as VariantResponse[])),
+          finalize(() => {
+            if (this.variantRequestVersions.get(productId) !== version) return;
+            this.loadingVariantProductIds.update(current => {
+              const next = new Set(current);
+              next.delete(productId);
+              return next;
+            });
+          }),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe(variants => {
+          if (this.variantRequestVersions.get(productId) !== version) return;
+          this.variantsByProductId.update(current => ({ ...current, [productId]: variants }));
+        });
+    }
   }
 
   onFieldChange(item: EditableManagerOrderItem): void {
@@ -674,6 +743,7 @@ private loadTemplates(productId: number): void {
     const draft = {
       id: this.nextTempId--,
       productVariantId: variant.id,
+      productId: product?.id,
       orderId: this.orderId,
       quantity: 1, // campo deprecado: se mantiene en 1 mientras el backend lo exija
       price: variant.price,
@@ -686,6 +756,9 @@ private loadTemplates(productId: number): void {
     } as unknown as ManagerOrderItemResponseStructured;
 
     this.items.update((list) => [...list, { ...this.toEditable(draft), isNew: true }]);
+    if (product) {
+      this.variantsByProductId.update(current => ({ ...current, [product.id]: product.variants }));
+    }
     this.selectedVariant.set(null);
   }
 
@@ -711,6 +784,7 @@ private loadTemplates(productId: number): void {
 
     // orderedItems invierte los nuevos; se invierte aquí para que el kit se vea en su orden.
     this.items.update((list) => [...list, ...drafts.reverse()]);
+    this.loadVariantsForItems();
   }
 
   /** ¿Hay stock suficiente de cada variante para esta plantilla? */
@@ -793,6 +867,7 @@ addTemplate(t: SaleTemplateResponse): void {
         next: (freshItems) => {
           this.items.set(freshItems.map((i) => this.toEditable(i)));
           this.exitEditMode();
+          this.loadVariantsForItems(true);
           this.changed.emit();
         },
         error: (err) => {
