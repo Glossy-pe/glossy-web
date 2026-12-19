@@ -12,6 +12,7 @@ import { DecimalPipe } from '@angular/common';
 import { parseProductId, productSlug } from '../../../../../shared/utils/slug';
 import { PRODUCT_VIEW_CONFIG } from '../../config/product-view.config';
 import { ProductRecommendations } from '../product-recommendations/product-recommendations';
+import { ProductReviewsComponent } from '../product-reviews/product-reviews';
 import { CartService } from '../../../cart/services/cart.service';
 
 interface GalleryImage {
@@ -28,7 +29,7 @@ const PLACEHOLDER_IMAGE: GalleryImage = {
 
 @Component({
   selector: 'app-product-detail',
-  imports: [CurrencyPipe, CfImagePipe, DecimalPipe, ProductRecommendations, RouterLink],
+  imports: [CurrencyPipe, CfImagePipe, DecimalPipe, ProductRecommendations, ProductReviewsComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product-detail.html',
   styleUrl: './product-detail.scss',

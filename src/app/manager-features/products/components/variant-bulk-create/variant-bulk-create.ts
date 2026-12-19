@@ -24,15 +24,13 @@ export class VariantBulkCreate {
   count = signal<number | null>(5);
   cost = signal<number | null>(null);
   price = signal<number | null>(null);
-  stock = signal<number | null>(0);
   toneCode = signal('#000000');
 
   canSubmit(): boolean {
     const c = this.count();
     return !this.saving() && !!c && c >= 1 && c <= 100
       && this.cost() != null && this.cost()! >= 0
-      && this.price() != null && this.price()! >= 0
-      && this.stock() != null && this.stock()! >= 0;
+      && this.price() != null && this.price()! >= 0;
   }
 
   submit(): void {
@@ -47,7 +45,7 @@ export class VariantBulkCreate {
         count: this.count(),
         cost: this.cost(),
         price: this.price(),
-        stock: this.stock(),
+        stock: 0,
         toneCode: this.toneCode(),
       })
       .pipe(finalize(() => this.saving.set(false)))

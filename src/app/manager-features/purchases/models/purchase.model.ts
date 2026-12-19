@@ -11,6 +11,7 @@ export interface PurchaseRequest {
   type: PurchaseType;
   purchaseDate?: string;
   notes?: string;
+  distributeIntoExistingBoxes?: boolean;
   items: PurchaseItemRequest[];
 }
 

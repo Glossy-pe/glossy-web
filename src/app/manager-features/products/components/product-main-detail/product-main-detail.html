@@ -168,6 +168,115 @@
       }
 
     </div>
+    <section class="border-t border-gray-100 px-4 py-4 sm:px-6">
+      <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 class="m-0 text-sm font-semibold text-gray-900">Etiquetas y filtros del catálogo</h3>
+          <p class="m-0 mt-1 text-xs text-gray-500">
+            Crea grupos y etiquetas a tu medida (ej. Cobertura, Acabado, Textura). En tienda solo se mostrarán las etiquetas relevantes para cada categoría.
+          </p>
+        </div>
+        <button type="button" (click)="saveFacets()" [disabled]="facetSaving()"
+          class="rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-blue-800 disabled:opacity-50">
+          {{ facetSaving() ? 'Guardando…' : 'Guardar etiquetas' }}
+        </button>
+      </div>
+
+      <!-- Resumen de etiquetas asignadas al producto -->
+      @if (selectedFacetLabels().length) {
+        <div class="mb-4 flex flex-wrap items-center gap-1.5 rounded-lg bg-blue-50/60 px-3 py-2">
+          <span class="mr-1 text-[11px] font-semibold uppercase tracking-wider text-blue-700">Asignadas:</span>
+          @for (item of selectedFacetLabels(); track item.id) {
+            <button type="button" (click)="toggleFacet(item.id)"
+              class="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-blue-800 shadow-sm ring-1 ring-blue-200 hover:bg-blue-100">
+              <span class="text-[10px] text-blue-400">{{ item.groupName }}:</span>
+              {{ item.name }}
+              <span aria-hidden="true" class="ml-0.5 text-blue-400">×</span>
+            </button>
+          }
+        </div>
+      }
+
+      <!-- Crear nuevo grupo dinámico -->
+      <div class="mb-4 flex flex-wrap items-center gap-2">
+        <input
+          [value]="newGroupName()"
+          (input)="newGroupName.set($any($event.target).value)"
+          (keyup.enter)="createFacetGroup()"
+          placeholder="Nuevo grupo de filtro (ej. Cobertura, Tipo de piel, Efecto…)"
+          class="min-w-[220px] flex-1 rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-gray-800 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100" />
+        <button type="button" (click)="createFacetGroup()" [disabled]="facetSaving() || !newGroupName().trim()"
+          class="rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-100 disabled:opacity-40">
+          + Crear grupo
+        </button>
+      </div>
+
+      @if (facetGroups().length) {
+        <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          @for (group of facetGroups(); track group.id) {
+            <div class="flex flex-col justify-between rounded-xl border border-gray-200 bg-gray-50/40 p-3">
+              <div>
+                <div class="mb-2.5 flex items-center justify-between gap-2">
+                  <h4 class="m-0 text-xs font-bold uppercase tracking-wide text-gray-600">{{ group.name }}</h4>
+                  <button type="button" (click)="deleteFacetGroup(group.id, group.name)"
+                    title="Eliminar grupo"
+                    class="rounded px-1.5 py-0.5 text-[11px] text-gray-400 transition hover:bg-red-50 hover:text-red-600">
+                    Eliminar
+                  </button>
+                </div>
+
+                @if (group.values.length) {
+                  <div class="flex max-h-40 flex-wrap gap-1.5 overflow-auto">
+                    @for (value of group.values; track value.id) {
+                      <div class="inline-flex items-center rounded-full border text-xs transition"
+                        [class.border-blue-500]="selectedFacetIds().includes(value.id)"
+                        [class.bg-blue-600]="selectedFacetIds().includes(value.id)"
+                        [class.text-white]="selectedFacetIds().includes(value.id)"
+                        [class.border-gray-200]="!selectedFacetIds().includes(value.id)"
+                        [class.bg-white]="!selectedFacetIds().includes(value.id)"
+                        [class.text-gray-700]="!selectedFacetIds().includes(value.id)">
+                        <button type="button" (click)="toggleFacet(value.id)" class="flex items-center gap-1 py-1 pl-2.5 pr-1.5 font-medium">
+                          <span>{{ value.name }}</span>
+                          @if (value.productCount) {
+                            <span class="text-[10px] opacity-70">({{ value.productCount }})</span>
+                          }
+                        </button>
+                        <button type="button" (click)="deleteFacetValue(value.id, value.name)"
+                          title="Eliminar etiqueta del catálogo"
+                          class="rounded-r-full px-1.5 py-1 text-[11px] opacity-60 transition hover:opacity-100">
+                          ×
+                        </button>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <p class="m-0 text-xs italic text-gray-400">Sin etiquetas todavía. Añade la primera abajo.</p>
+                }
+              </div>
+
+              <div class="mt-3 flex gap-1.5 border-t border-gray-100 pt-2.5">
+                <input [value]="facetDrafts()[group.slug] || ''"
+                  (input)="setFacetDraft(group.slug, $any($event.target).value)"
+                  (keyup.enter)="addFacetValue(group.slug)"
+                  [placeholder]="'Nueva etiqueta en ' + group.name.toLowerCase()"
+                  class="min-w-0 flex-1 rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs focus:border-blue-400 focus:outline-none" />
+                <button type="button" (click)="addFacetValue(group.slug)"
+                  class="rounded-md border border-gray-200 bg-white px-2.5 text-xs font-medium text-gray-700 hover:bg-gray-100">
+                  +
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="rounded-xl border border-dashed border-gray-200 bg-gray-50/50 p-5 text-center">
+          <p class="m-0 text-xs font-medium text-gray-600">Aún no hay grupos de filtros creados.</p>
+          <p class="m-0 mt-1 text-xs text-gray-400">Crea uno arriba (ej. Acabado, Cobertura, Efecto) y asigna etiquetas a tus productos.</p>
+        </div>
+      }
+
+      @if (facetMessage()) { <p class="mt-3 text-xs font-medium text-blue-700">{{ facetMessage() }}</p> }
+    </section>
   </div>
 
 } @else {

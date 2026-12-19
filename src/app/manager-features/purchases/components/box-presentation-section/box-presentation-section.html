@@ -1,63 +1,22 @@
-<section class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-  <h2 class="mb-4 text-lg font-semibold text-gray-900">Presentación BOX</h2>
-
-  <!-- Unidades totales -->
-  <div class="flex flex-wrap items-end gap-3">
-    <label class="block">
-      <span class="mb-1 block text-xs font-medium text-gray-600">Tipo de BOX</span>
-      <select [ngModel]="boxMode()" (ngModelChange)="boxMode.set($event)"
-        class="w-52 rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-black">
-        <option value="MIXED_TONES">Mixto: todos los tonos</option>
-        <option value="SINGLE_TONE">Un tono por BOX</option>
-      </select>
-    </label>
-    <label class="block">
-      <span class="mb-1 block text-xs font-medium text-gray-600">
-        {{ boxMode() === 'MIXED_TONES' ? 'Unidades totales por BOX' : 'Unidades por BOX y tono' }}
-      </span>
-      <input type="number" min="1" step="1" [ngModel]="totalUnits()"
-        (ngModelChange)="totalUnits.set($event === '' ? null : $event)"
-        class="w-36 rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-black" />
-    </label>
-    <button type="button" (click)="savePresentation()"
-      [disabled]="savingPres() || !totalUnits() || totalUnits()! < 1"
-      class="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white transition hover:bg-gray-800 disabled:opacity-50">
-      {{ savingPres() ? 'Guardando...' : 'Guardar' }}
-    </button>
-  </div>
-
-  @if (presError()) {
-    <div role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-600">{{ presError() }}</div>
-  }
-
-  @if (presentation(); as p) {
-    @if (p.valid) {
-      <p class="mt-3 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">
-      @if (p.boxMode === 'SINGLE_TONE') {
-        {{ p.totalUnits }} unidades del mismo tono por BOX
-      } @else {
-        {{ p.activeVariants }} variantes activas · {{ p.unitsPerVariant }} unidades de cada una por BOX
-      }
-      </p>
-    } @else {
-      <p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700">
-        {{ p.totalUnits }} unidades no se dividen exacto entre {{ p.activeVariants }} variantes activas.
-        Corrige el total o las variantes para poder registrar BOX.
-      </p>
-    }
+<section>
+  @if (!presentation()) {
+    <p class="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
+      Primero configura la capacidad del box en el historial de stock para poder crear plantillas.
+    </p>
   } @else {
-    <p class="mt-3 text-sm text-gray-500">Aún no defines la Presentación BOX de este producto.</p>
-  }
-
-  <!-- Plantillas -->
-  @if (presentation()) {
-    <div class="mt-6 flex items-center justify-between">
-      <h3 class="text-sm font-semibold text-gray-900">Plantillas de venta</h3>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <p class="m-0 text-xs text-gray-500">Define packs o filas con precio especial por unidad para agregarlos rápido en órdenes.</p>
       @if (editing() === null) {
-        <button type="button" (click)="newTemplate()"
-          class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50">
-          + Nueva plantilla
-        </button>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" (click)="newFullRowTemplate()"
+            class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700">
+            + Fila completa (todos los tonos)
+          </button>
+          <button type="button" (click)="newTemplate()"
+            class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50">
+            + Nueva plantilla
+          </button>
+        </div>
       }
     </div>
 

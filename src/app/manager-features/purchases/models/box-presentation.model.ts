@@ -2,6 +2,7 @@ export interface BoxPresentationResponse {
   productId: number;
   totalUnits: number;
   boxMode: 'MIXED_TONES' | 'SINGLE_TONE';
+  costPerBox: number | null;
   activeVariants: number;
   unitsPerVariant: number | null;
   valid: boolean;

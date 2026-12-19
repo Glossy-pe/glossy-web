@@ -29,7 +29,6 @@ export class PurchaseBoxForm implements OnInit, OnDestroy {
   loadingPres  = signal(false);
   boxCount     = signal<number | null>(1);
   toneBoxCounts = signal<Record<number, number>>({});
-  costPerBox   = signal<number | null>(null);
   purchaseDate = signal(new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16));
   notes        = signal('');
 
@@ -38,12 +37,12 @@ export class PurchaseBoxForm implements OnInit, OnDestroy {
   error   = signal('');
   success = signal('');
 
-  // Variantes activas del producto (para mostrar qué se va a sumar)
+  // Todos los tonos configurados participan en la distribución de los boxes.
   activeVariants = computed(() =>
-    (this.product()?.variants ?? []).filter((v: any) => v.active !== false && !v.deleted));
+    (this.product()?.variants ?? []).filter((v: any) => !v.deleted));
   unitCost = computed(() => {
     const p = this.presentation();
-    const c = this.costPerBox();
+    const c = p?.costPerBox ?? null;
     return p && c !== null && p.totalUnits > 0 ? c / p.totalUnits : null;
   });
   selectedToneBoxCount = computed(() => Object.values(this.toneBoxCounts()).reduce((sum, count) => sum + count, 0));
@@ -53,7 +52,7 @@ export class PurchaseBoxForm implements OnInit, OnDestroy {
       ? this.selectedToneBoxCount() >= 1 && this.selectedToneBoxCount() <= 100
       : this.boxCount() !== null && Number.isInteger(this.boxCount()) && this.boxCount()! >= 1 && this.boxCount()! <= 100;
     return !!this.product() && !!presentation?.valid && boxesValid &&
-      this.costPerBox() !== null && this.costPerBox()! >= 0 && !this.saving();
+      presentation.costPerBox !== null && presentation.costPerBox >= 0 && !this.saving();
   });
 
   constructor(
@@ -139,7 +138,7 @@ export class PurchaseBoxForm implements OnInit, OnDestroy {
       variantBoxes: presentation.boxMode === 'SINGLE_TONE'
         ? Object.entries(this.toneBoxCounts()).map(([variantId, boxCount]) => ({ variantId: Number(variantId), boxCount }))
         : undefined,
-      costPerBox: this.costPerBox()!,
+      costPerBox: presentation.costPerBox!,
       purchaseDate: this.purchaseDate(),
       notes: this.notes().trim() || undefined,
     }).pipe(finalize(() => this.saving.set(false)))
@@ -148,7 +147,6 @@ export class PurchaseBoxForm implements OnInit, OnDestroy {
           this.success.set(`${boxes.length} BOX registrado(s) y stock actualizado.`);
           this.clearProduct();
           this.boxCount.set(1);
-          this.costPerBox.set(null);
           this.notes.set('');
         },
         error: err => {

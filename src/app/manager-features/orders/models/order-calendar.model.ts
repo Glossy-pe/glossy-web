@@ -7,4 +7,8 @@ export interface OrderCalendarItem {
   shipper?: string | null;
   orderStatusId: number | null;
   scheduledSendAt: string | null;
+  totalUnits?: number;
+  packedUnits?: number;
+  packageComplete?: boolean;
+  stockSeparated?: boolean;
 }

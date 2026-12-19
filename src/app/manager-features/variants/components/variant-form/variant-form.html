@@ -159,21 +159,15 @@
           <!-- Stock -->
           <div class="grid grid-cols-3 gap-4 py-3">
             <label class="self-start pt-2 text-sm text-gray-400" for="stock">
-              Stock <span class="text-red-400">*</span>
+              Stock
             </label>
             <div class="col-span-2">
-              <input
-                id="stock"
-                type="number"
-                min="0"
-                formControlName="stock"
-                class="w-full rounded-lg border px-3 py-2 text-sm text-gray-800 outline-none transition
-                       focus:border-gray-400 focus:ring-2 focus:ring-gray-100"
-                [class.border-red-300]="isInvalid('stock')"
-                [class.border-gray-200]="!isInvalid('stock')"/>
-              @if (isInvalid('stock')) {
-                <p class="mt-1 text-xs text-red-500">El stock es requerido y debe ser ≥ 0.</p>
-              }
+              <div class="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 text-sm text-gray-700">
+                {{ form.get('stock')?.value ?? 0 }} unidades
+                <p class="mb-0 mt-1 text-xs text-gray-400">
+                  {{ isEditMode() ? 'Para cambiarlo, registra un ingreso o retiro de stock.' : 'Se crea con stock 0. Agrega stock desde "Añadir stock" (box completo o parcial/unidades).' }}
+                </p>
+              </div>
             </div>
           </div>
 

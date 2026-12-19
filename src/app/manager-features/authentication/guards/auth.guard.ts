@@ -7,6 +7,17 @@ const allowedManagerEmails = new Set([
   'rominagamarra615@gmail.com',
 ]);
 
+function tokenIsExpired(accessToken: unknown): boolean {
+  if (typeof accessToken !== 'string') return true;
+  try {
+    const payload = accessToken.split('.')[1];
+    const claims = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof claims.exp !== 'number' || claims.exp <= Math.floor(Date.now() / 1000);
+  } catch {
+    return true;
+  }
+}
+
 export const authGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
   
@@ -19,9 +30,11 @@ export const authGuard: CanActivateFn = (route, state) => {
       // Verificar que el usuario esté autenticado
       const roles = String(userData?.roles ?? '');
       const email = String(userData?.email ?? '').trim().toLowerCase();
-      if (userData && userData.authenticated && roles.includes('ROLE_MANAGER') && allowedManagerEmails.has(email)) {
+      if (userData && userData.authenticated && !tokenIsExpired(userData.accessToken)
+          && roles.includes('ROLE_MANAGER') && allowedManagerEmails.has(email)) {
         return true;
       }
+      if (userData?.authenticated && tokenIsExpired(userData.accessToken)) localStorage.removeItem('user');
     } catch (e) {
       // Si hay error al parsear, limpiar localStorage
       localStorage.removeItem('user');
@@ -29,6 +42,5 @@ export const authGuard: CanActivateFn = (route, state) => {
   }
   
   // No autenticado, redirigir a login
-  router.navigate(['/manager/login']);
-  return false;
+  return router.createUrlTree(['/manager/login'], { queryParams: { returnUrl: state.url } });
 };

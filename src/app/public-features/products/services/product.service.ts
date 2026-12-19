@@ -24,6 +24,8 @@ export class ProductService {
     categoryId?: number,
     sort?: string,
     audience: Audience = 'retail',
+    facetIds: number[] = [],
+    filters?: { brandIds?: number[]; minPrice?: number | null; maxPrice?: number | null; minRating?: number | null },
   ): Observable<PageResponse<ProductResponseFull>> {
     let params = new HttpParams()
       .set('page', page)
@@ -31,6 +33,11 @@ export class ProductService {
       .set('audience', audience);
     if (categoryId != null) params = params.set('categoryId', categoryId);
     if (sort)               params = params.set('sort', sort);
+    facetIds.forEach(id => params = params.append('facetIds', String(id)));
+    filters?.brandIds?.forEach(id => params = params.append('brandIds', String(id)));
+    if (filters?.minPrice != null) params = params.set('minPrice', String(filters.minPrice));
+    if (filters?.maxPrice != null) params = params.set('maxPrice', String(filters.maxPrice));
+    if (filters?.minRating != null) params = params.set('minRating', String(filters.minRating));
     return this.http.get<PageResponse<ProductResponseFull>>(`${this.baseUrl}/full`, { params });
   }
 
@@ -39,12 +46,19 @@ export class ProductService {
     categoryId?: number,
     active?: boolean,
     audience: Audience = 'retail',
+    facetIds: number[] = [],
+    filters?: { brandIds?: number[]; minPrice?: number | null; maxPrice?: number | null; minRating?: number | null },
   ): Observable<ProductResponseFull[]> {
     let params = new HttpParams()
       .set('q', q)
       .set('audience', audience);
     if (categoryId != null)  params = params.set('categoryId', categoryId);
     if (active !== undefined) params = params.set('active', active);
+    facetIds.forEach(id => params = params.append('facetIds', String(id)));
+    filters?.brandIds?.forEach(id => params = params.append('brandIds', String(id)));
+    if (filters?.minPrice != null) params = params.set('minPrice', String(filters.minPrice));
+    if (filters?.maxPrice != null) params = params.set('maxPrice', String(filters.maxPrice));
+    if (filters?.minRating != null) params = params.set('minRating', String(filters.minRating));
     return this.http.get<ProductResponseFull[]>(`${this.baseUrl}/search`, { params });
   }
 

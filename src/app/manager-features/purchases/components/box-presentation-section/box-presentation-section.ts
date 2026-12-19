@@ -77,6 +77,7 @@ export class BoxPresentationSection {
     this.service.getVariants(productId).subscribe(vs =>
       this.variants.set(
         vs.filter(v => v.active !== false && !v.deleted)
+          .sort((a, b) => (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER) || a.id - b.id)
           .map(v => ({ id: v.id, toneName: v.toneName, toneCode: v.toneCode, price: Number(v.price) || 0 }))
       ));
     this.loadTemplates();
@@ -115,6 +116,17 @@ export class BoxPresentationSection {
     this.tplActive.set(true);
     this.tplError.set('');
     this.rows.set(this.buildRows(new Map()));
+  }
+
+  /** Atajo: crea una plantilla "FILA" con 1 unidad de cada tono ya seleccionada. */
+  newFullRowTemplate(): void {
+    this.editing.set('new');
+    this.tplName.set('FILA');
+    this.tplUnitPrice.set(null);
+    this.tplActive.set(true);
+    this.tplError.set('');
+    const allOne = new Map(this.variants().map(v => [v.id, 1]));
+    this.rows.set(this.buildRows(allOne));
   }
 
   editTemplate(t: SaleTemplateResponse): void {

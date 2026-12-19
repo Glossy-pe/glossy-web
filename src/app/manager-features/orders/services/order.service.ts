@@ -7,6 +7,7 @@ import { OrderResponse } from '../models/order-response.model';
 import { OrderRequest } from '../models/order-request.model';
 import { OrderStatusResponse, OrderStockCheckResponse } from '../models/order-status-response.model';
 import { OrderResponseFull } from '../models/order-response-full.model';
+import { OrderHistoryEvent } from '../models/order-history-event.model';
 
 @Injectable({
   providedIn: 'root',
@@ -75,6 +76,10 @@ export class OrderService {
 
   getFullById(id: number): Observable<OrderResponseFull> {
     return this.http.get<OrderResponseFull>(`${this.baseUrl}/${id}/full`);
+  }
+
+  getHistory(id: number): Observable<OrderHistoryEvent[]> {
+    return this.http.get<OrderHistoryEvent[]>(`${this.baseUrl}/${id}/history`);
   }
 
   create(request: OrderRequest): Observable<OrderResponse> {

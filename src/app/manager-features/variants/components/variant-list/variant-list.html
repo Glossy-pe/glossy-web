@@ -6,11 +6,13 @@
         <h2 class="text-base font-bold text-gray-900">Variantes</h2>
         <p class="text-xs text-gray-400 mt-0.5">Tonos y stock disponibles</p>
       </div>
+      @if (showCreateAction) {
       <button
         (click)="openModal()"
         class="rounded-lg bg-black px-3 py-1.5 text-xs font-medium text-white transition hover:bg-gray-800 sm:text-sm">
         + Nueva variante
       </button>
+      }
     </div>
 
     @if (isLoading()) {

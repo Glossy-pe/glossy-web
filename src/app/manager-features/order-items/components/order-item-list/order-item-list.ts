@@ -820,6 +820,7 @@ addTemplate(t: SaleTemplateResponse): void {
 
   // orderedItems invierte los nuevos; se invierte aquí para verlos en su orden
   this.items.update(list => [...list, ...drafts.reverse()]);
+  this.variantsByProductId.update(current => ({ ...current, [product.id]: product.variants }));
 }
 
   private resetPicker(): void {

@@ -1,7 +1,7 @@
 <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
   <!-- Header -->
-  <div class="border-b border-gray-100 px-5 py-4">
-    <div class="flex flex-wrap items-center justify-between gap-3">
+  <div class="border-b border-gray-100 px-3 py-4 sm:px-5">
+    <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
       <div>
         <h2 class="text-base font-bold text-gray-900">Quién se lo llevó</h2>
         @if (data(); as d) {
@@ -13,7 +13,7 @@
 
       <!-- KPIs rápidos del producto -->
       @if (data() && !loading()) {
-        <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="grid grid-cols-2 gap-1.5 text-[11px] sm:flex sm:flex-wrap sm:items-center sm:gap-2 sm:text-xs">
           <div class="rounded-lg bg-gray-100 px-2.5 py-1.5">
             <span class="text-gray-500">Unidades: </span>
             <strong class="text-gray-900">{{ summary().totalUnits }}</strong>
@@ -22,7 +22,7 @@
             <span>Empacadas: </span>
             <strong>{{ summary().packedUnits }}/{{ summary().totalUnits }}</strong>
           </div>
-          <div class="rounded-lg bg-blue-50 px-2.5 py-1.5 text-blue-800">
+          <div class="col-span-2 rounded-lg bg-blue-50 px-2.5 py-1.5 text-blue-800 sm:col-span-1">
             <span>Pagado: </span>
             <strong>S/ {{ summary().totalPaid | number: '1.2-2' }}</strong>
             <span class="opacity-70"> / S/ {{ summary().totalOwed | number: '1.2-2' }}</span>
@@ -32,19 +32,19 @@
     </div>
 
     <!-- Filtros -->
-    <div class="mt-4 flex flex-wrap items-center gap-2">
+    <div class="mt-4 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
       <input
         #q
         type="text"
         placeholder="Filtrar por cliente…"
         [value]="name()"
         (input)="onSearch(q.value)"
-        class="min-w-[200px] flex-1 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-800 outline-none focus:border-gray-400 focus:bg-white"
+        class="min-w-0 flex-1 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-800 outline-none focus:border-gray-400 focus:bg-white sm:min-w-[200px] sm:py-1.5"
       />
 
       <select
         (change)="onStatusChange($any($event.target).value)"
-        class="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 outline-none focus:border-gray-400"
+        class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 outline-none focus:border-gray-400 sm:w-auto sm:py-1.5"
       >
         <option value="">Todos los estados</option>
         @for (status of statuses(); track status.id) {
@@ -54,11 +54,11 @@
         }
       </select>
 
-      <div class="flex gap-1 rounded-lg bg-gray-100 p-0.5 text-xs font-medium">
+      <div class="flex min-w-0 gap-1 overflow-x-auto rounded-lg bg-gray-100 p-0.5 text-xs font-medium sm:w-fit">
         <button
           type="button"
           (click)="quickFilter.set('all')"
-          class="rounded-md px-2.5 py-1 transition"
+          class="shrink-0 rounded-md px-2.5 py-1.5 transition"
           [class]="quickFilter() === 'all' ? 'bg-gray-900 text-white shadow-sm' : 'text-gray-600 hover:bg-white'"
         >
           Todas
@@ -66,7 +66,7 @@
         <button
           type="button"
           (click)="quickFilter.set('unpacked')"
-          class="rounded-md px-2.5 py-1 transition"
+          class="shrink-0 rounded-md px-2.5 py-1.5 transition"
           [class]="quickFilter() === 'unpacked' ? 'bg-gray-900 text-white shadow-sm' : 'text-gray-600 hover:bg-white'"
         >
           Sin empacar
@@ -74,7 +74,7 @@
         <button
           type="button"
           (click)="quickFilter.set('unpaid')"
-          class="rounded-md px-2.5 py-1 transition"
+          class="shrink-0 rounded-md px-2.5 py-1.5 transition"
           [class]="quickFilter() === 'unpaid' ? 'bg-gray-900 text-white shadow-sm' : 'text-gray-600 hover:bg-white'"
         >
           Sin pagar

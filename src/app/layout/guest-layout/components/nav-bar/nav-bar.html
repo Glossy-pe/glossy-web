@@ -15,14 +15,6 @@
   <nav class="nav">
     <div class="nav-content">
 <div class="flex items-center gap-3">
-  <button type="button" (click)="sidebar.toggle()"
-    aria-label="Abrir menú" [attr.aria-expanded]="sidebar.isOpen()"
-    class="flex flex-col gap-1 p-2 rounded-lg bg-white border border-[#FFDDE4] shadow-sm text-[#FF8DA1] hover:bg-[#FFF5F7] transition-colors cursor-pointer">
-    <span class="block h-0.5 w-4 bg-current rounded-full"></span>
-    <span class="block h-0.5 w-4 bg-current rounded-full"></span>
-    <span class="block h-0.5 w-4 bg-current rounded-full"></span>
-  </button>
-
   <a routerLink="/guest/products" class="logo" aria-label="Glossy">
     <img src="https://res.cloudinary.com/dqyqtgkdk/image/upload/v1782394206/Gemini-Generated-Image-a8qjlfa8qjlfa8qj_zfhhsx.png" alt="Glossy logo"
          width="auto" height="32" class="h-8 w-auto object-contain" />
@@ -37,7 +29,11 @@
         @if (guestAuth.isAuthenticated()) {
           <a routerLink="/guest/profile" aria-label="Mi cuenta"
             class="flex h-9 items-center gap-2 border border-[#FFDDE4] bg-white px-3 text-sm text-gray-700 shadow-sm transition hover:border-[#FF8DA1] hover:text-[#FF8DA1]">
-            <span aria-hidden="true">👤</span>
+            @if (guestAuth.currentUser()?.avatarUrl; as avatar) {
+              <img [src]="avatar" alt="Avatar" class="h-6 w-6 rounded-full object-cover" />
+            } @else {
+              <span aria-hidden="true">👤</span>
+            }
             <span class="hidden text-[10px] font-black uppercase tracking-wider sm:inline">Mi cuenta</span>
           </a>
           <button type="button" (click)="guestAuth.logout()" aria-label="Cerrar sesión de cliente"

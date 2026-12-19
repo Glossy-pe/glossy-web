@@ -41,7 +41,7 @@ export class VariantMainDetail implements OnInit {
     toneCode:  [variant.toneCode],
     cost:      [variant.cost, [Validators.required, Validators.min(0)]],
     price:     [variant.price, [Validators.required, Validators.min(0)]],
-    stock:     [variant.stock, [Validators.required, Validators.min(0)]],
+    stock:     [{ value: variant.stock, disabled: true }],
     position:  [variant.position],
     active:    [variant.active],
     productId: [variant.productId, Validators.required],

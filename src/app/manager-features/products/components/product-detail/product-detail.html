@@ -37,21 +37,65 @@
 
   <!-- Variantes -->
   <div class="mt-6 space-y-6">
+    @if (variantLoadError()) {
+      <div class="flex items-center justify-between rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <span>No se pudo revisar si el producto tiene variantes.</span>
+        <button type="button" (click)="loadVariants()" class="font-semibold underline">Reintentar</button>
+      </div>
+    } @else if (activeVariantCount() === null) {
+      <p class="rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-500">Revisando las variantes del producto…</p>
+    } @else if (activeVariantCount() === 0) {
+      <app-initial-product-setup [productId]="p.id" (completed)="onInitialSetupCompleted($event)" />
+    } @else {
+      @for (k of [variantsKey()]; track k) {
+        <app-variant-list [productId]="p.id" [showCreateAction]="false" />
+      }
 
-    <app-box-presentation-section [productId]="p.id" />
+      <details class="rounded-xl border border-gray-200 bg-white shadow-sm">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-gray-800">
+          <span>Añadir stock</span>
+          <span class="flex items-center gap-2 text-xs font-normal text-gray-500">Box completo o parcial <i aria-hidden="true">⌄</i></span>
+        </summary>
+        <div class="border-t border-gray-100 p-3 sm:p-4">
+          <app-product-stock-entry [productId]="p.id" (saved)="onStockEntrySaved()" />
+        </div>
+      </details>
 
-    <app-variant-bulk-create [productId]="p.id" (created)="onVariantsCreated()" />
+      @for (k of [stockHistoryKey()]; track k) {
+        <app-variant-stock-history [productId]="p.id" />
+      }
 
-    @for (k of [variantsKey()]; track k) {
-    <app-variant-list [productId]="p.id" />
+      <details class="rounded-xl border border-gray-200 bg-white shadow-sm">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-gray-800">
+          <span>Plantillas de venta</span>
+          <span class="text-xs font-normal text-gray-500">Fila de tonos, packs y precios especiales <i aria-hidden="true">⌄</i></span>
+        </summary>
+        <div class="border-t border-gray-100 p-3 sm:p-4">
+          <app-box-presentation-section [productId]="p.id" />
+        </div>
+      </details>
+
+      <details class="rounded-xl border border-gray-200 bg-white shadow-sm">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-gray-800">
+          <span>Gestión de descuentos</span>
+          <span class="text-xs font-normal text-gray-500">Promociones por variante <i aria-hidden="true">⌄</i></span>
+        </summary>
+        <div class="border-t border-gray-100 p-3 sm:p-4">
+          <app-product-discounts [productId]="p.id" />
+        </div>
+      </details>
     }
-
-    <app-variant-stock-history [productId]="p.id" />
   </div>
 
-  <div class="mt-6">
-    <app-product-orders [productId]="p.id" />
-  </div>
+  <details class="mt-6 rounded-xl border border-gray-200 bg-white shadow-sm">
+    <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-gray-800">
+      <span>Quién se lo llevó</span>
+      <span class="flex items-center gap-2 text-xs font-normal text-gray-500">Ver órdenes relacionadas <i aria-hidden="true">⌄</i></span>
+    </summary>
+    <div class="border-t border-gray-100 p-3 sm:p-4">
+      <app-product-orders [productId]="p.id" />
+    </div>
+  </details>
 
   } @else {
   <!-- Skeleton mientras carga el producto -->
