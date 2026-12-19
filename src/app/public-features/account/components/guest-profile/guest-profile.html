@@ -15,6 +15,29 @@
   @if (isLoading()) {
     <div class="rounded-xl border border-[#F7DCE2] bg-white p-6 text-sm text-stone-500">Cargando perfil…</div>
   } @else {
+    <div class="flex flex-wrap items-center gap-5 rounded-2xl border border-[#F7DCE2] bg-white p-6 shadow-sm sm:p-8">
+      @if (avatarUrl()) {
+        <img [src]="avatarUrl()" alt="Foto de perfil" class="h-20 w-20 rounded-full border-2 border-[#F7DCE2] object-cover" />
+      } @else {
+        <div class="flex h-20 w-20 items-center justify-center rounded-full bg-[#FCE8EC] text-xl font-bold text-[#C94B67]">
+          {{ initials() }}
+        </div>
+      }
+      <div class="min-w-0 flex-1">
+        <h2 class="m-0 text-base font-semibold text-stone-900">Foto de perfil</h2>
+        <p class="m-0 mt-1 text-xs text-stone-500">Se mostrará junto a tus reseñas y comentarios en la tienda.</p>
+        <div class="mt-3 flex flex-wrap items-center gap-3">
+          <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-[#E98296] hover:text-[#C94B67]">
+            <span>{{ isUploadingAvatar() ? 'Subiendo foto…' : (avatarUrl() ? 'Cambiar foto' : 'Elegir foto de perfil') }}</span>
+            <input type="file" accept="image/*" hidden (change)="onAvatarSelected($event)" [disabled]="isUploadingAvatar()" />
+          </label>
+          @if (avatarSuccess()) {
+            <span class="text-xs font-medium text-emerald-700">{{ avatarSuccess() }}</span>
+          }
+        </div>
+      </div>
+    </div>
+
     <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="space-y-5 rounded-2xl border border-[#F7DCE2] bg-white p-6 shadow-sm sm:p-8">
       <div>
         <h2 class="text-base font-semibold text-stone-900">Datos personales</h2>

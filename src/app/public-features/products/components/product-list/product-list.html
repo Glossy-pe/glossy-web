@@ -1,93 +1,372 @@
-<div class="min-h-screen bg-[#FFFDF9]">
+<div class="min-h-screen bg-[#FFFDF9] pb-12">
 
-  <!-- Header -->
-  <div class="mb-6 flex items-center justify-between border-b-2 border-dashed border-[#FFDDE4] p-4">
-    <h1 class="text-2xl font-black uppercase tracking-tighter text-gray-800">
-      {{ config.title }} <span class="text-[#FF8DA1]">✨</span>
-    </h1>
+  <!-- Barra superior: Título + Buscador + Orden -->
+  <div class="border-b border-[#FFE5EC] bg-white px-3 py-3.5 sm:px-5">
+    <div class="mx-auto flex max-w-[1440px] flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h1 class="m-0 text-xl font-black uppercase tracking-tight text-gray-900 sm:text-2xl">
+            {{ config.title }} <span class="text-[#FF8DA1]">✨</span>
+          </h1>
+          @if (!loading()) {
+            <p class="m-0 mt-0.5 text-xs text-gray-500">
+              {{ totalElements() }} {{ totalElements() === 1 ? 'resultado' : 'resultados' }}
+              @if (activeCategoryName()) { <span>en <strong class="text-gray-800">{{ activeCategoryName() }}</strong></span> }
+            </p>
+          }
+        </div>
 
-    @if (config.showSort) {
-      <select [ngModel]="sort()" (ngModelChange)="onSortChange($event)"
-        class="border-2 border-[#FFDDE4] bg-white px-3 py-2 text-[10px] font-black uppercase tracking-widest text-gray-600 outline-none focus:border-[#FF8DA1] cursor-pointer">
-        <option value="">✨ Relevancia</option>
-        <option value="newest">🆕 Más nuevos</option>
-        <option value="price_asc">💸 Menor precio</option>
-        <option value="price_desc">💎 Mayor precio</option>
-      </select>
-    }
+        <!-- Botón filtros en móvil -->
+        <button type="button" (click)="mobileFiltersOpen.set(true)"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-bold text-gray-800 shadow-sm lg:hidden">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M6 12h12m-9 6h6" />
+          </svg>
+          Filtros
+          @if (activeFilterCount() > 0) {
+            <span class="rounded-full bg-[#FF8DA1] px-1.5 py-0.5 text-[10px] font-black text-white">{{ activeFilterCount() }}</span>
+          }
+        </button>
+      </div>
+
+      <div class="flex flex-1 items-center justify-end gap-2.5 md:max-w-xl">
+        @if (config.showSearch) {
+          <div class="relative flex-1">
+            <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+              fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+            </svg>
+            <input type="text" [ngModel]="query()" (ngModelChange)="onQueryChange($event)"
+              placeholder="Buscar maquillaje, marca, gloss, cushion, mate…"
+              class="w-full rounded-lg border border-gray-300 bg-[#FFFDF9] py-2 pl-9 pr-8 text-xs text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-[#FF8DA1] focus:bg-white focus:ring-2 focus:ring-[#FFDDE4]" />
+            @if (query()) {
+              <button type="button" (click)="onQueryChange('')" aria-label="Limpiar búsqueda"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 hover:text-gray-700">✕</button>
+            }
+          </div>
+        }
+
+        @if (config.showSort) {
+          <select [ngModel]="sort()" (ngModelChange)="onSortChange($event)" aria-label="Ordenar productos"
+            class="shrink-0 cursor-pointer rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 outline-none focus:border-[#FF8DA1]">
+            <option value="newest">Ordenar: Más nuevos</option>
+            <option value="price_asc">Precio: menor a mayor</option>
+            <option value="price_desc">Precio: mayor a menor</option>
+            <option value="">Relevancia</option>
+          </select>
+        }
+      </div>
+    </div>
   </div>
 
-  <!-- Search -->
-  @if (config.showSearch) {
-    <div class="relative mb-6 px-2">
-      <input type="text" [ngModel]="query()" (ngModelChange)="onQueryChange($event)"
-        placeholder="BUSCAR PRODUCTOS..."
-        class="w-full border-2 border-[#F0FAFF] bg-white py-3.5 pl-11 pr-10 text-xs font-bold uppercase tracking-wider text-gray-700 outline-none focus:border-[#FF8DA1] placeholder:text-gray-300"/>
-      @if (query()) {
-        <button (click)="onQueryChange('')" class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#FF8DA1]">✕</button>
-      }
-    </div>
-  }
+  <!-- Layout principal estilo Amazon: Sidebar fijo izquierda + Grid derecha -->
+  <div class="mx-auto grid max-w-[1440px] grid-cols-1 gap-6 px-3 pt-4 sm:px-5 lg:grid-cols-[16.5rem_minmax(0,1fr)]">
 
-  <!-- Grid -->
-  <div class="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
-    @for (product of visibleProducts(); track product.id; let i = $index) {
-      <app-product-card [product]="product" [priority]="i < 6" />
-    }
+    <!-- SIDEBAR DESKTOP -->
+    <aside class="hidden h-fit rounded-xl border border-[#FFE5EC] bg-white p-4 shadow-sm lg:sticky lg:top-4 lg:block">
+      <ng-container *ngTemplateOutlet="filtersContent" />
+    </aside>
 
-    <!-- Skeletons iniciales -->
-    @if (loading() && products().length === 0) {
-      @for (i of [1,2,3,4,5,6,7,8,9,10,11,12]; track i) {
-        <div class="animate-pulse border-2 border-[#F0FAFF] bg-white p-4">
-          <div class="aspect-[3/4] bg-[#F0FAFF]"></div>
-          <div class="mt-3 h-3 w-3/4 bg-gray-200"></div>
-          <div class="mt-2 h-4 w-16 bg-[#FFDDE4]"></div>
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="min-w-0">
+
+      <!-- Pills de filtros activos -->
+      @if (hasAnyFilter()) {
+        <div class="mb-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-[#FFE5EC] bg-white px-3 py-2 text-xs">
+          <span class="mr-1 text-[11px] font-bold uppercase tracking-wider text-gray-400">Filtros activos:</span>
+
+          @if (activeCategoryName()) {
+            <button type="button" (click)="selectCategory(null)"
+              class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-0.5 font-medium text-gray-700 hover:bg-gray-200">
+              Categoría: {{ activeCategoryName() }} <span aria-hidden="true">×</span>
+            </button>
+          }
+
+          @for (brand of selectedBrandChips(); track brand.id) {
+            <button type="button" (click)="toggleBrand(brand.id)"
+              class="inline-flex items-center gap-1 rounded-full bg-[#FFF0F3] px-2.5 py-0.5 font-medium text-[#C94B67] hover:bg-[#FFE0E8]">
+              Marca: {{ brand.name }} <span aria-hidden="true">×</span>
+            </button>
+          }
+
+          @if (minPrice() != null || maxPrice() != null) {
+            <button type="button" (click)="applyPriceRange(null, null)"
+              class="inline-flex items-center gap-1 rounded-full bg-[#FFF0F3] px-2.5 py-0.5 font-medium text-[#C94B67] hover:bg-[#FFE0E8]">
+              Precio:
+              @if (minPrice() != null && maxPrice() != null) { S/ {{ minPrice() }} - S/ {{ maxPrice() }} }
+              @else if (minPrice() != null) { Desde S/ {{ minPrice() }} }
+              @else { Hasta S/ {{ maxPrice() }} }
+              <span aria-hidden="true">×</span>
+            </button>
+          }
+
+          @if (minRating() != null) {
+            <button type="button" (click)="selectMinRating(null)"
+              class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 font-medium text-amber-800 hover:bg-amber-100">
+              {{ minRating() }}★ o más <span aria-hidden="true">×</span>
+            </button>
+          }
+
+          @for (chip of selectedFacetChips(); track chip.id) {
+            <button type="button" (click)="toggleFacet(chip.id)"
+              class="inline-flex items-center gap-1 rounded-full bg-[#FFF0F3] px-2.5 py-0.5 font-medium text-[#C94B67] hover:bg-[#FFE0E8]">
+              {{ chip.groupName }}: {{ chip.name }} <span aria-hidden="true">×</span>
+            </button>
+          }
+
+          <button type="button" (click)="clearFilters()"
+            class="ml-auto text-[11px] font-bold text-[#E66F87] underline underline-offset-2 hover:text-[#C94B67]">
+            Limpiar todo
+          </button>
         </div>
       }
-    }
+
+      <!-- Grid de productos -->
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4">
+        @for (product of visibleProducts(); track product.id; let i = $index) {
+          <app-product-card [product]="product" [priority]="i < 6" />
+        }
+
+        @if (loading() && products().length === 0) {
+          @for (i of [1,2,3,4,5,6,7,8]; track i) {
+            <div class="animate-pulse rounded-xl border border-[#FFE5EC] bg-white p-3">
+              <div class="aspect-[3/4] rounded-lg bg-[#FFF5F7]"></div>
+              <div class="mt-3 h-3 w-3/4 rounded bg-gray-200"></div>
+              <div class="mt-2 h-4 w-16 rounded bg-[#FFDDE4]"></div>
+            </div>
+          }
+        }
+      </div>
+
+      @if (!loading() && !error() && visibleProducts().length === 0) {
+        <div class="mx-auto my-12 max-w-md rounded-2xl border border-dashed border-[#FFDDE4] bg-white p-8 text-center">
+          <p class="m-0 text-sm font-bold text-gray-800">No encontramos productos con esos filtros</p>
+          <p class="m-0 mt-1 text-xs text-gray-500">Prueba ampliando el rango de precio o quitando alguna característica seleccionada.</p>
+          @if (hasAnyFilter()) {
+            <button type="button" (click)="clearFilters()"
+              class="mt-4 rounded-lg bg-gray-900 px-5 py-2 text-xs font-bold text-white transition hover:bg-gray-700">
+              Restablecer filtros
+            </button>
+          }
+        </div>
+      }
+
+      @if (loading() && products().length > 0) {
+        <div class="flex justify-center py-8">
+          <div class="h-6 w-6 animate-spin rounded-full border-2 border-[#FF8DA1] border-t-transparent"></div>
+        </div>
+      }
+
+      @if (error()) {
+        <div class="flex flex-col items-center gap-3 py-8 text-center">
+          <p class="text-xs font-black uppercase text-gray-800">Error al cargar</p>
+          <button (click)="retry()" class="rounded-lg bg-[#49B6D6] px-5 py-2 text-xs font-black uppercase text-white hover:bg-gray-800">
+            Reintentar 🔄
+          </button>
+        </div>
+      }
+
+      @if (!loading() && totalPages() > 1) {
+        <nav class="flex flex-wrap items-center justify-center gap-2 py-8" aria-label="Paginación de productos">
+          <button type="button" (click)="goToPage(currentPage() - 1)" [disabled]="currentPage() === 1"
+            class="rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 transition hover:border-[#FF8DA1] disabled:cursor-not-allowed disabled:opacity-40">
+            Anterior
+          </button>
+          @for (page of pageNumbers(); track page) {
+            <button type="button" (click)="goToPage(page)" [attr.aria-current]="page === currentPage() ? 'page' : null"
+              [class.border-[#FF8DA1]]="page === currentPage()" [class.bg-[#FF8DA1]]="page === currentPage()"
+              [class.text-white]="page === currentPage()"
+              class="h-9 min-w-9 rounded-lg border border-gray-300 bg-white px-2 text-xs font-bold text-gray-700 transition hover:border-[#FF8DA1]">
+              {{ page }}
+            </button>
+          }
+          <button type="button" (click)="goToPage(currentPage() + 1)" [disabled]="currentPage() >= totalPages()"
+            class="rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 transition hover:border-[#FF8DA1] disabled:cursor-not-allowed disabled:opacity-40">
+            Siguiente
+          </button>
+        </nav>
+      }
+    </main>
   </div>
 
-  @if (!loading() && visibleProducts().length === 0 && products().length > 0) {
-    <p class="py-8 text-center text-xs font-bold uppercase tracking-widest text-gray-400">No hay productos para esta marca</p>
-  }
-  @if (!loading() && !error() && products().length === 0 && totalPages() === 0) {
-    <p class="py-8 text-center text-xs font-bold uppercase tracking-widest text-gray-400">No se encontraron productos</p>
-  }
-
-  @if (loading() && products().length > 0) {
-    <div class="flex justify-center py-8">
-      <div class="h-6 w-6 animate-spin rounded-full border-2 border-[#FF8DA1] border-t-transparent"></div>
+  <!-- DRAWER MÓVIL -->
+  @if (mobileFiltersOpen()) {
+    <div class="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px] lg:hidden" (click)="mobileFiltersOpen.set(false)">
+      <div class="flex h-full w-full max-w-xs flex-col bg-white shadow-2xl" (click)="$event.stopPropagation()">
+        <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3.5">
+          <h2 class="m-0 text-sm font-bold text-gray-900">Filtrar productos</h2>
+          <button type="button" (click)="mobileFiltersOpen.set(false)" class="rounded-full p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700">✕</button>
+        </div>
+        <div class="flex-1 overflow-y-auto px-4 py-3">
+          <ng-container *ngTemplateOutlet="filtersContent" />
+        </div>
+        <div class="border-t border-gray-100 p-3">
+          <button type="button" (click)="mobileFiltersOpen.set(false)"
+            class="w-full rounded-lg bg-gray-900 py-2.5 text-xs font-bold text-white">
+            Ver {{ totalElements() }} {{ totalElements() === 1 ? 'resultado' : 'resultados' }}
+          </button>
+        </div>
+      </div>
     </div>
   }
 
-  @if (error()) {
-    <div class="flex flex-col items-center py-8 gap-3 text-center">
-      <p class="text-xs font-black uppercase text-gray-800">Error al cargar</p>
-      <button (click)="retry()" class="bg-[#49B6D6] px-5 py-2 text-xs font-black uppercase text-white hover:bg-gray-800">
-        Reintentar 🔄
-      </button>
-    </div>
-  }
+  <!-- TEMPLATE REUTILIZABLE DE FILTROS ESTILO AMAZON -->
+  <ng-template #filtersContent>
+    <div class="space-y-4 text-xs text-gray-700">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-gray-900">Filtros</span>
+        @if (hasAnyFilter()) {
+          <button type="button" (click)="clearFilters()" class="text-[11px] font-semibold text-[#E66F87] hover:underline">Limpiar</button>
+        }
+      </div>
 
-  @if (!loading() && totalPages() > 1) {
-    <nav class="flex flex-wrap items-center justify-center gap-2 py-8" aria-label="Paginación de productos">
-      <button type="button" (click)="goToPage(currentPage() - 1)" [disabled]="currentPage() === 1"
-        class="border-2 border-[#FFDDE4] bg-white px-3 py-2 text-[10px] font-black uppercase tracking-wider text-gray-600 transition-colors hover:border-[#FF8DA1] hover:text-[#FF8DA1] disabled:cursor-not-allowed disabled:opacity-40">
-        Anterior
-      </button>
-      @for (page of pageNumbers(); track page) {
-        <button type="button" (click)="goToPage(page)" [attr.aria-current]="page === currentPage() ? 'page' : null"
-          [class.border-[#FF8DA1]]="page === currentPage()" [class.bg-[#FF8DA1]]="page === currentPage()"
-          [class.text-white]="page === currentPage()"
-          class="h-9 min-w-9 border-2 border-[#FFDDE4] bg-white px-2 text-xs font-black text-gray-600 transition-colors hover:border-[#FF8DA1] hover:text-[#FF8DA1]">
-          {{ page }}
+      <!-- 1. Categoría -->
+      <section class="border-t border-gray-100 pt-3">
+        <button type="button" (click)="toggleSection('category')" class="mb-2 flex w-full items-center justify-between text-left font-bold text-gray-900">
+          <span>Departamento / Categoría</span>
+          <span class="text-gray-400">{{ isSectionCollapsed('category') ? '+' : '−' }}</span>
         </button>
+        @if (!isSectionCollapsed('category')) {
+          <ul class="m-0 list-none space-y-1 p-0">
+            <li>
+              <button type="button" (click)="selectCategory(null)"
+                class="w-full rounded px-1.5 py-1 text-left transition hover:bg-[#FFF5F7]"
+                [class.font-bold]="categoryId() === null"
+                [class.text-[#C94B67]]="categoryId() === null">
+                Todas las categorías
+              </button>
+            </li>
+            @for (cat of categories(); track cat.id) {
+              <li>
+                <button type="button" (click)="selectCategory(cat.id)"
+                  class="w-full rounded px-1.5 py-1 text-left transition hover:bg-[#FFF5F7]"
+                  [class.font-bold]="categoryId() === cat.id"
+                  [class.text-[#C94B67]]="categoryId() === cat.id">
+                  {{ cat.name }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <!-- 2. Marca -->
+      @if (brands().length) {
+        <section class="border-t border-gray-100 pt-3">
+          <button type="button" (click)="toggleSection('brand')" class="mb-2 flex w-full items-center justify-between text-left font-bold text-gray-900">
+            <span>Marca</span>
+            <span class="text-gray-400">{{ isSectionCollapsed('brand') ? '+' : '−' }}</span>
+          </button>
+          @if (!isSectionCollapsed('brand')) {
+            <div class="space-y-1.5">
+              @for (brand of visibleBrands(); track brand.id) {
+                <label class="flex cursor-pointer items-center justify-between gap-2 rounded px-1 py-0.5 hover:bg-gray-50">
+                  <span class="flex min-w-0 items-center gap-2">
+                    <input type="checkbox" [checked]="selectedBrandIds().includes(brand.id)" (change)="toggleBrand(brand.id)"
+                      class="h-3.5 w-3.5 rounded accent-[#E66F87]" />
+                    <span class="truncate">{{ brand.name }}</span>
+                  </span>
+                  <span class="text-[11px] text-gray-400">({{ brand.productCount }})</span>
+                </label>
+              }
+              @if (brands().length > 6) {
+                <button type="button" (click)="showAllBrands.set(!showAllBrands())"
+                  class="mt-1 text-[11px] font-semibold text-[#E66F87] hover:underline">
+                  {{ showAllBrands() ? 'Ver menos' : 'Ver todas (' + brands().length + ')' }}
+                </button>
+              }
+            </div>
+          }
+        </section>
       }
-      <button type="button" (click)="goToPage(currentPage() + 1)" [disabled]="currentPage() >= totalPages()"
-        class="border-2 border-[#FFDDE4] bg-white px-3 py-2 text-[10px] font-black uppercase tracking-wider text-gray-600 transition-colors hover:border-[#FF8DA1] hover:text-[#FF8DA1] disabled:cursor-not-allowed disabled:opacity-40">
-        Siguiente
-      </button>
-    </nav>
-  }
+
+      <!-- 3. Rango de Precio -->
+      <section class="border-t border-gray-100 pt-3">
+        <button type="button" (click)="toggleSection('price')" class="mb-2 flex w-full items-center justify-between text-left font-bold text-gray-900">
+          <span>Precio</span>
+          <span class="text-gray-400">{{ isSectionCollapsed('price') ? '+' : '−' }}</span>
+        </button>
+        @if (!isSectionCollapsed('price')) {
+          <div class="space-y-1">
+            @for (preset of pricePresets; track preset.label) {
+              <button type="button" (click)="applyPriceRange(preset.min, preset.max)"
+                class="block w-full rounded px-1.5 py-1 text-left transition hover:bg-[#FFF5F7]"
+                [class.font-bold]="isPresetActive(preset)"
+                [class.text-[#C94B67]]="isPresetActive(preset)">
+                {{ preset.label }}
+              </button>
+            }
+          </div>
+          <div class="mt-2.5 flex items-center gap-1.5">
+            <input type="number" min="0" placeholder="Mín"
+              [ngModel]="draftMinPrice()" (ngModelChange)="draftMinPrice.set($event)"
+              (keyup.enter)="applyDraftPrice()"
+              class="w-full rounded-md border border-gray-300 px-2 py-1 text-xs outline-none focus:border-[#FF8DA1]" />
+            <span class="text-gray-400">–</span>
+            <input type="number" min="0" placeholder="Máx"
+              [ngModel]="draftMaxPrice()" (ngModelChange)="draftMaxPrice.set($event)"
+              (keyup.enter)="applyDraftPrice()"
+              class="w-full rounded-md border border-gray-300 px-2 py-1 text-xs outline-none focus:border-[#FF8DA1]" />
+            <button type="button" (click)="applyDraftPrice()"
+              class="shrink-0 rounded-md border border-gray-300 bg-gray-50 px-2.5 py-1 text-xs font-bold text-gray-700 hover:bg-gray-100">
+              Ir
+            </button>
+          </div>
+        }
+      </section>
+
+      <!-- 4. Calificación de clientes -->
+      @if (ratingOptions().length) {
+        <section class="border-t border-gray-100 pt-3">
+          <button type="button" (click)="toggleSection('rating')" class="mb-2 flex w-full items-center justify-between text-left font-bold text-gray-900">
+            <span>Opiniones de clientes</span>
+            <span class="text-gray-400">{{ isSectionCollapsed('rating') ? '+' : '−' }}</span>
+          </button>
+          @if (!isSectionCollapsed('rating')) {
+            <div class="space-y-1">
+              @for (opt of ratingOptions(); track opt.minStars) {
+                <button type="button" (click)="selectMinRating(opt.minStars)"
+                  class="flex w-full items-center justify-between rounded px-1.5 py-1 text-left transition hover:bg-amber-50/70"
+                  [class.bg-amber-50]="minRating() === opt.minStars"
+                  [class.font-bold]="minRating() === opt.minStars">
+                  <span class="flex items-center gap-1">
+                    <span class="text-amber-400">{{ '★'.repeat(opt.minStars) }}<span class="text-gray-300">{{ '★'.repeat(5 - opt.minStars) }}</span></span>
+                    <span class="text-[11px] text-gray-600">o más</span>
+                  </span>
+                  <span class="text-[11px] text-gray-400">({{ opt.productCount }})</span>
+                </button>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      <!-- 5. Características dinámicas de maquillaje (Acabado, Cobertura, Formato, etc.) -->
+      @for (group of facetGroups(); track group.id) {
+        <section class="border-t border-gray-100 pt-3">
+          <button type="button" (click)="toggleSection('facet-' + group.id)" class="mb-2 flex w-full items-center justify-between text-left font-bold text-gray-900">
+            <span>{{ group.name }}</span>
+            <span class="text-gray-400">{{ isSectionCollapsed('facet-' + group.id) ? '+' : '−' }}</span>
+          </button>
+          @if (!isSectionCollapsed('facet-' + group.id)) {
+            <div class="space-y-1.5">
+              @for (value of group.values; track value.id) {
+                <label class="flex cursor-pointer items-center justify-between gap-2 rounded px-1 py-0.5 hover:bg-gray-50">
+                  <span class="flex min-w-0 items-center gap-2">
+                    <input type="checkbox" [checked]="selectedFacetIds().includes(value.id)" (change)="toggleFacet(value.id)"
+                      class="h-3.5 w-3.5 rounded accent-[#E66F87]" />
+                    <span class="truncate">{{ value.name }}</span>
+                  </span>
+                  @if (value.productCount) {
+                    <span class="text-[11px] text-gray-400">({{ value.productCount }})</span>
+                  }
+                </label>
+              }
+            </div>
+          }
+        </section>
+      }
+    </div>
+  </ng-template>
 
 </div>

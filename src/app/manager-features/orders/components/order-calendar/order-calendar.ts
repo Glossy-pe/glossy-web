@@ -199,6 +199,26 @@ export class OrderCalendar {
 
     container.appendChild(header);
 
+    if (order) {
+      const operations = document.createElement('div');
+      operations.className = 'fc-order-list-operations';
+      if (order.packageComplete !== undefined) {
+        const pack = document.createElement('span');
+        pack.className = `fc-order-list-operation ${order.packageComplete ? 'is-complete' : 'is-pending'}`;
+        const packed = order.packedUnits ?? 0;
+        const total = order.totalUnits ?? 0;
+        pack.textContent = order.packageComplete ? `Paquete completo · ${packed}/${total}` : `Paquete pendiente · ${packed}/${total}`;
+        operations.appendChild(pack);
+      }
+      if (order.stockSeparated !== undefined) {
+        const separated = document.createElement('span');
+        separated.className = `fc-order-list-operation ${order.stockSeparated ? 'is-complete' : 'is-pending'}`;
+        separated.textContent = order.stockSeparated ? 'Stock separado' : 'Stock sin separar';
+        operations.appendChild(separated);
+      }
+      if (operations.childElementCount) container.appendChild(operations);
+    }
+
     // Fila secundaria: talla, DNI y shipper
     if (order) {
       const hasMeta = !!(order.size?.trim() || order.dni?.trim() || order.shipper?.trim());

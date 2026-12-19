@@ -6,6 +6,8 @@
 
   <!-- Imagen -->
 <a [routerLink]="link()"
+   (mouseenter)="startCarousel()"
+   (mouseleave)="stopCarousel()"
    class="relative block aspect-square overflow-hidden bg-[#FFFDF9]">
     @if (mainImageUrl(); as url) {
       <img
@@ -15,7 +17,7 @@
         decoding="async"
         [attr.loading]="priority() ? 'eager' : 'lazy'"
         [attr.fetchpriority]="priority() ? 'high' : 'auto'"
-        class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+        class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
     } @else {
       <div class="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#FFFDF9]">
         <svg class="h-6 w-6 text-[#FF8DA1] opacity-70" fill="currentColor" viewBox="0 0 24 24">
@@ -50,7 +52,10 @@
     @if (isWholesale) {
       <span class="mr-0.5 text-[9px] font-black uppercase tracking-widest text-gray-400">desde</span>
     }
-    S/ {{ price() | number:'1.2-2' }}
+    @if (hasDiscount()) {
+      <small class="mr-1 block text-[10px] font-semibold text-gray-400 line-through">S/ {{ regularPrice() | number:'1.2-2' }}</small>
+    }
+    <span [class.text-rose-600]="hasDiscount()">S/ {{ price() | number:'1.2-2' }}</span>
     @if (isWholesale) {
       <span class="text-[9px] font-black uppercase tracking-widest text-[#49B6D6]">c/u</span>
     }

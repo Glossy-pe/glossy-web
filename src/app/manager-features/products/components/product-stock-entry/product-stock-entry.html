@@ -1,0 +1,105 @@
+@if (loading()) {
+  <p class="text-sm text-gray-500">Cargando capacidad y variantes…</p>
+} @else if (!presentation()?.valid || presentation()?.costPerBox == null) {
+  <div class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+    Falta configurar la capacidad y el costo del box en el historial de stock.
+  </div>
+} @else {
+  <div class="mb-4 flex gap-2">
+    <button type="button" (click)="mode.set('BOX')" [class.bg-gray-900]="mode() === 'BOX'" [class.text-white]="mode() === 'BOX'"
+      class="rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold">Box completo</button>
+    <button type="button" (click)="mode.set('PARTIAL')" [class.bg-gray-900]="mode() === 'PARTIAL'" [class.text-white]="mode() === 'PARTIAL'"
+      class="rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold">Box parcial / unidades</button>
+  </div>
+
+  @if (mode() === 'BOX') {
+    <div class="grid gap-3 sm:grid-cols-2">
+      @if (presentation()!.boxMode === 'MIXED_TONES') {
+        <label class="text-xs font-medium text-gray-600">Cantidad de boxes completos
+          <input type="number" min="1" max="100" [ngModel]="boxCount()" (ngModelChange)="boxCount.set($event === '' ? null : +$event)"
+            class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" />
+        </label>
+      } @else {
+        <div class="sm:col-span-2">
+          <p class="mb-2 text-xs font-medium text-gray-600">Cantidad de boxes completos por tono</p>
+          <div class="divide-y divide-gray-100 rounded-lg border border-gray-200">
+            @for (variant of activeVariants(); track variant.id) {
+              <label class="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                <span class="flex items-center gap-2"><i class="h-3 w-3 rounded-full" [style.background-color]="variant.toneCode"></i>{{ variant.toneName }}</span>
+                <input type="number" min="0" max="100" [ngModel]="boxesByTone()[variant.id] ?? 0" (ngModelChange)="setBoxCount(variant.id, +$event)"
+                  class="w-20 rounded-lg border border-gray-200 px-2 py-1 text-right" />
+              </label>
+            }
+          </div>
+        </div>
+      }
+      <p class="flex items-end text-xs text-gray-500">Costo fijo: S/ {{ presentation()!.costPerBox | number:'1.2-2' }} por box</p>
+      @if (presentation()!.boxMode === 'MIXED_TONES') {
+        <div class="flex items-end text-xs text-gray-500">{{ boxCount() ?? 0 }} box(es) × {{ presentation()!.totalUnits }} unidades</div>
+      } @else {
+        <div class="flex items-end text-xs text-gray-500">{{ selectedBoxCount() }} box(es) seleccionados</div>
+      }
+    </div>
+    <button type="button" (click)="registerBoxes()" [disabled]="!canRegisterBoxes()"
+      class="mt-4 rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">
+      {{ savingRequest() ? 'Registrando…' : 'Registrar boxes completos' }}
+    </button>
+  } @else {
+    <div class="mb-3 flex flex-wrap gap-2">
+      <button type="button" (click)="partialTarget.set('NEW')"
+        class="rounded-lg border px-3 py-1.5 text-xs font-medium transition"
+        [class.border-indigo-500]="partialTarget() === 'NEW'"
+        [class.bg-indigo-50]="partialTarget() === 'NEW'"
+        [class.text-indigo-800]="partialTarget() === 'NEW'"
+        [class.border-gray-200]="partialTarget() !== 'NEW'"
+        [class.text-gray-600]="partialTarget() !== 'NEW'">
+        Crear nuevo box parcial
+      </button>
+      <button type="button" (click)="partialTarget.set('EXISTING')"
+        class="rounded-lg border px-3 py-1.5 text-xs font-medium transition"
+        [class.border-indigo-500]="partialTarget() === 'EXISTING'"
+        [class.bg-indigo-50]="partialTarget() === 'EXISTING'"
+        [class.text-indigo-800]="partialTarget() === 'EXISTING'"
+        [class.border-gray-200]="partialTarget() !== 'EXISTING'"
+        [class.text-gray-600]="partialTarget() !== 'EXISTING'">
+        Repartir en boxes existentes
+      </button>
+    </div>
+
+    <p class="mb-3 text-xs text-gray-500">
+      @if (partialTarget() === 'EXISTING') {
+        Las unidades se completarán automáticamente en espacios libres de boxes existentes (si sobran, se creará un nuevo box parcial).
+      } @else if (presentation()!.boxMode === 'MIXED_TONES') {
+        Indica unidades por tono. Máximo {{ presentation()!.unitsPerVariant }} de cada uno para este nuevo box parcial.
+      } @else {
+        Elige un tono y hasta {{ presentation()!.totalUnits }} unidades para crear un nuevo box parcial.
+      }
+    </p>
+    <div class="divide-y divide-gray-100 rounded-lg border border-gray-200">
+      @for (variant of activeVariants(); track variant.id) {
+        <label class="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+          <span class="flex items-center gap-2"><i class="h-3 w-3 rounded-full" [style.background-color]="variant.toneCode"></i>{{ variant.toneName }}</span>
+          <input type="number" min="0"
+            [max]="partialTarget() === 'EXISTING' ? 500 : (presentation()!.boxMode === 'SINGLE_TONE' ? presentation()!.totalUnits : presentation()!.unitsPerVariant)"
+            [ngModel]="unitsByTone()[variant.id] ?? 0" (ngModelChange)="setUnitCount(variant.id, +$event)"
+            class="w-20 rounded-lg border border-gray-200 px-2 py-1 text-right" />
+        </label>
+      }
+    </div>
+    <div class="mt-3 flex flex-wrap gap-3 text-xs text-gray-500">
+      <p>{{ partialUnitCount() }} unidades en este ingreso parcial</p>
+      <p>Costo unitario derivado: S/ {{ unitCost() | number:'1.2-4' }}</p>
+    </div>
+    <button type="button" (click)="registerPartial()" [disabled]="!canRegisterPartial()"
+      class="mt-4 rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">
+      {{ savingRequest() ? 'Registrando…' : 'Agregar unidades' }}
+    </button>
+  }
+  <label class="mt-4 block text-xs font-medium text-gray-600">Nota del ingreso (opcional)
+    <input type="text" maxlength="500" [ngModel]="notes()" (ngModelChange)="notes.set($event)"
+      class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" />
+  </label>
+}
+
+@if (error()) { <p role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ error() }}</p> }
+@if (notice()) { <p role="status" class="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{{ notice() }}</p> }

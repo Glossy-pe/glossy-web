@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 import { AuthService } from '../../manager-features/authentication/services/auth.service';
 
@@ -10,6 +10,13 @@ import { AuthService } from '../../manager-features/authentication/services/auth
   styleUrls: ['./manager-layout.scss'],
 })
 export class ManagerLayout {
+  openMenu = signal<'catalog' | 'sales' | 'customers' | null>(null);
   constructor(readonly authService: AuthService) {}
+
+  toggleMenu(menu: 'catalog' | 'sales' | 'customers'): void {
+    this.openMenu.update(current => current === menu ? null : menu);
+  }
+
+  closeMenu(): void { this.openMenu.set(null); }
 
 }

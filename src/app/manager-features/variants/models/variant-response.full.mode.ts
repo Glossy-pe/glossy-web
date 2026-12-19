@@ -4,9 +4,12 @@ export interface VariantResponseFull {
   toneCode: string;
   cost: number;
   price: number;
+  regularPrice?: number;
+  discountPercent?: number;
   stock: number;
   position: number;
   active: boolean;
+  deleted?: boolean;
   productId: number;
   images: VariantImageResponse[];
 }

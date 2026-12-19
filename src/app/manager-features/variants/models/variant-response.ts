@@ -4,8 +4,12 @@ export interface VariantResponse {
   toneCode: string;
   cost: number;
   price: number;
+  discountPercent?: number;
+  discountStartAt?: string | null;
+  discountEndAt?: string | null;
   stock: number;
   position: number | null;
   active: boolean;
+  deleted?: boolean;
   productId: number;
 }

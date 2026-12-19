@@ -13,11 +13,12 @@ import { OrderItemService } from '../../../order-items/services/order-item.servi
 import { VariantResponseFull } from '../../../variants/models/variant-response.full.mode';
 import { ProductResponseFull } from '../../../products/models/product-response-full.model';
 import { OrderPaymentProofs } from '../../../payments/components/order-payment-proofs/order-payment-proofs';
+import { OrderHistory } from '../order-history/order-history';
 
 
 @Component({
   selector: 'app-order-detail',
-  imports: [CommonModule, ReactiveFormsModule, OrderItemList, OrderMainDetail, OrderPaymentProofs],
+  imports: [CommonModule, ReactiveFormsModule, OrderItemList, OrderMainDetail, OrderPaymentProofs, OrderHistory],
   templateUrl: './order-detail.html',
   styleUrl: './order-detail.scss',
 })

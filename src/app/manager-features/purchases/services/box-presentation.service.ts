@@ -17,8 +17,8 @@ export class BoxPresentationService {
     return this.http.get<BoxPresentationResponse>(`${this.api}/box-presentations`, { params: { productId } });
   }
 
-  savePresentation(productId: number, totalUnits: number, boxMode: 'MIXED_TONES' | 'SINGLE_TONE'): Observable<BoxPresentationResponse> {
-    return this.http.put<BoxPresentationResponse>(`${this.api}/box-presentations/${productId}`, { totalUnits, boxMode });
+  savePresentation(productId: number, totalUnits: number, boxMode: 'MIXED_TONES' | 'SINGLE_TONE', costPerBox?: number): Observable<BoxPresentationResponse> {
+    return this.http.put<BoxPresentationResponse>(`${this.api}/box-presentations/${productId}`, { totalUnits, boxMode, costPerBox });
   }
 
   // Plantillas de venta

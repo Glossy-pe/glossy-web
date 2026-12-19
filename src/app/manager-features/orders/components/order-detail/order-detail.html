@@ -14,5 +14,7 @@
       [currentCustomerName]="o.customerName"
       [isQuoted]="o.orderStatus?.reservesStock === false"
       (changed)="reloadOrder()" />
+
+    <app-order-history [orderId]="o.id" />
   </div>
 }

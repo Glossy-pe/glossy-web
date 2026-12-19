@@ -11,6 +11,7 @@ export interface GuestProfile {
   phone: string;
   dni: string;
   address: string;
+  avatarUrl?: string;
 }
 
 interface GuestSession extends GuestProfile {
@@ -56,7 +57,7 @@ export class GuestAuthService {
     });
   }
 
-  updateLocalProfile(profile: GuestProfile): void {
+  updateLocalProfile(profile: Partial<GuestProfile>): void {
     const session = this.currentUser();
     if (!session) return;
     const updated = { ...session, ...profile };

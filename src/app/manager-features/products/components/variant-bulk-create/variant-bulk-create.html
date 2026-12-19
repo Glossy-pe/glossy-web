@@ -10,7 +10,7 @@
     @if (error()) { <p class="rounded-md bg-red-50 px-2 py-1 text-xs text-red-600">{{ error() }}</p> }
     @if (ok()) { <p class="rounded-md bg-emerald-50 px-2 py-1 text-xs text-emerald-700">{{ ok() }}</p> }
 
-    <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
       <label class="text-xs text-gray-500">Cantidad
         <input type="number" min="1" max="100" [ngModel]="count()" (ngModelChange)="count.set($event)"
           class="mt-0.5 h-9 w-full rounded-lg border border-gray-200 px-2 text-sm" />
@@ -23,10 +23,6 @@
         <input type="number" min="0" step="0.01" [ngModel]="price()" (ngModelChange)="price.set($event)"
           class="mt-0.5 h-9 w-full rounded-lg border border-gray-200 px-2 text-sm" />
       </label>
-      <label class="text-xs text-gray-500">Saldo inicial (por tono)
-        <input type="number" min="0" [ngModel]="stock()" (ngModelChange)="stock.set($event)"
-          class="mt-0.5 h-9 w-full rounded-lg border border-gray-200 px-2 text-sm" />
-      </label>
       <label class="text-xs text-gray-500">Color base
         <input type="color" [ngModel]="toneCode()" (ngModelChange)="toneCode.set($event)"
           class="mt-0.5 h-9 w-full rounded-lg border border-gray-200 p-1" />
@@ -34,11 +30,10 @@
     </div>
 
     <p class="text-xs text-gray-400">
-      Se crearán {{ count() ?? 0 }} variantes (#1, #2…, continuando desde la última posición existente),
-      con posición igual a su número.
+      Se crearán {{ count() ?? 0 }} variantes (#1, #2…, continuando desde la última posición existente) con stock inicial 0.
     </p>
     <p class="text-xs text-gray-400">
-      Si aún no tienes unidades disponibles, deja el saldo inicial en 0. Para registrar cajas con fecha y composición, configura la presentación del BOX y usa “Registrar BOX”.
+      Luego podrás ingresar el stock desde la opción “Añadir stock” (box completo o parcial/unidades).
     </p>
 
     <button type="button" [disabled]="!canSubmit()" (click)="submit()"

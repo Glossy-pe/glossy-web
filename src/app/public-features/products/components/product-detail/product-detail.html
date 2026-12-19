@@ -112,9 +112,14 @@
           </h1>
 
           <div class="mb-5 flex items-center gap-3">
-            <p class="text-2xl font-black text-[#FF8DA1] md:text-3xl">
-  {{ selectedVariant()?.price != null ? 'S/ ' + selectedVariant()!.price.toFixed(2) : 'S/ ---' }}
-</p>
+            <div class="flex flex-wrap items-baseline gap-2">
+              @if ((selectedVariant()?.discountPercent ?? 0) > 0) {
+                <span class="text-sm font-semibold text-gray-400 line-through">S/ {{ selectedVariant()?.regularPrice | number:'1.2-2' }}</span>
+              }
+              <p class="text-2xl font-black text-[#FF8DA1] md:text-3xl" [class.text-rose-600]="(selectedVariant()?.discountPercent ?? 0) > 0">
+                {{ selectedVariant()?.price != null ? 'S/ ' + selectedVariant()!.price.toFixed(2) : 'S/ ---' }}
+              </p>
+            </div>
             <div class="h-0.5 w-8 bg-[#A7E9FF] md:h-1 md:w-12"></div>
           </div>
 
@@ -270,6 +275,7 @@
           </section>
         </div>
       </div>
+      <app-product-reviews [productId]="p.id" />
       <app-product-recommendations [product]="p" />
     </div>
   }

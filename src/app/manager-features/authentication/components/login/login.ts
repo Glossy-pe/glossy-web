@@ -1,6 +1,6 @@
 import { AfterViewInit, Component, ElementRef, ViewChild, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../../../environments/environment';
@@ -23,7 +23,8 @@ export class Login implements AfterViewInit {
 
   constructor(
     private http: HttpClient,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute,
   ) {}
 
   ngAfterViewInit(): void {
@@ -34,6 +35,7 @@ export class Login implements AfterViewInit {
       googleApi.initialize({
         client_id: environment.googleClientId,
         callback: (response: { credential: string }) => this.loginWithGoogle(response.credential),
+        auto_select: true,
       });
       googleApi.renderButton(this.googleButton.nativeElement, {
         theme: 'outline',
@@ -42,6 +44,8 @@ export class Login implements AfterViewInit {
         text: 'signin_with',
         shape: 'rectangular',
       });
+      // Google can silently restore the last account when its browser session is still active.
+      googleApi.prompt();
     };
 
     if ((window as any).google?.accounts?.id) {
@@ -81,7 +85,7 @@ export class Login implements AfterViewInit {
         localStorage.setItem('user', JSON.stringify(response));
         
         // Redirigir a home
-        this.router.navigate(['/manager/products']);
+        this.navigateAfterLogin();
       },  
       error: (error) => {
         // Error de autenticación
@@ -100,13 +104,22 @@ export class Login implements AfterViewInit {
     this.http.post(`${environment.apiOAuth2Server}/api/auth/google`, { credential }).subscribe({
       next: response => {
         localStorage.setItem('user', JSON.stringify(response));
-        this.router.navigate(['/manager/products']);
+        this.navigateAfterLogin();
       },
       error: err => {
         this.isLoading.set(false);
         this.showErrorMessage(err.error?.message || 'No se pudo iniciar sesión con Google.');
       },
     });
+  }
+
+  private navigateAfterLogin(): void {
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    if (returnUrl?.startsWith('/') && !returnUrl.startsWith('//')) {
+      void this.router.navigateByUrl(returnUrl);
+      return;
+    }
+    void this.router.navigate(['/manager/products']);
   }
 
   private showErrorMessage(message: string) {

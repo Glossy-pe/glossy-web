@@ -14,6 +14,7 @@ import { VariantRequest } from '../../models/variant.request';
 })
 export class VariantList implements OnInit {
   @Input({ required: true }) productId!: number;
+  @Input() showCreateAction = true;
 
   variants = signal<VariantResponse[]>([]);
   isLoading = signal(false);

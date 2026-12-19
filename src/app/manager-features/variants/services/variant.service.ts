@@ -7,6 +7,25 @@ import { VariantRequest } from '../models/variant.request';
 import { VariantQueryProjection } from '../models/variant-query-projection.model';
 import { VariantStockHistory } from '../models/variant-stock-history.model';
 
+export interface VariantStockRemovalRequest {
+  variantId: number;
+  quantity: number;
+  reason: 'LOST' | 'DAMAGED' | 'OTHER';
+  notes?: string;
+}
+
+export interface VariantStockFoundRequest {
+  variantId: number;
+  quantity: number;
+  notes?: string;
+}
+
+export interface VariantDiscountRequest {
+  discountPercent: number;
+  discountStartAt?: string | null;
+  discountEndAt?: string | null;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -28,11 +47,31 @@ export class VariantService {
   }
 
   getByProductId(id: number): Observable<VariantResponse[]> {
-    return this.http.get<VariantResponse[]>(`${environment.apiUrl}/api/admin/products/${id}/variants`);
+    return this.http.get<VariantResponse[]>(`${environment.apiUrl}/api/manager/products/${id}/variants`);
   }
 
   getStockHistory(productId: number): Observable<VariantStockHistory> {
     return this.http.get<VariantStockHistory>(`${this.baseUrl}/stock-history/${productId}`);
+  }
+
+  removeStockUnits(productId: number, request: VariantStockRemovalRequest): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/stock-history/${productId}/remove`, request);
+  }
+
+  restoreFoundStockUnits(productId: number, request: VariantStockFoundRequest): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/stock-history/${productId}/found`, request);
+  }
+
+  deleteStockBatch(productId: number, batchId: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/stock-history/${productId}/batches/${batchId}`);
+  }
+
+  deleteStockUnit(productId: number, unitId: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/stock-history/${productId}/units/${unitId}`);
+  }
+
+  saveDiscount(variantId: number, request: VariantDiscountRequest): Observable<VariantResponse> {
+    return this.http.put<VariantResponse>(`${this.baseUrl}/${variantId}/discount`, request);
   }
 
   create(request: VariantRequest): Observable<VariantResponse> {

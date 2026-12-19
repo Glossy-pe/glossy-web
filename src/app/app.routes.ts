@@ -100,6 +100,10 @@ export const routes: Routes = [
         loadComponent: () => import('./manager-features/brands/components/brand-detail/brand-detail').then(m => m.BrandDetail)
       },
       {
+        path: 'reviews',
+        loadComponent: () => import('./manager-features/reviews/components/review-moderation/review-moderation').then(m => m.ReviewModerationComponent)
+      },
+      {
         path: 'profile',
         loadComponent: () => import('./manager-features/authentication/components/profile/profile').then(m => m.Profile)
       }
