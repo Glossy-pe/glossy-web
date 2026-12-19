@@ -295,7 +295,7 @@ private syncUrlAndLoad(): void {
     expiresAt.setDate(expiresAt.getDate() + 30);
 
     const quotedStatus = this.statuses().find(
-      s => s.reservesStock === false || s.code === 'QUOTED'
+      s => s.reservesStock === false || s.code === 'QUOTE'
     );
     const orderStatusId = asQuote && quotedStatus ? quotedStatus.id : 1;
 

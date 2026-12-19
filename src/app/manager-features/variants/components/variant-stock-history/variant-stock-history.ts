@@ -334,8 +334,8 @@ export class VariantStockHistoryComponent {
       });
   }
 
-  hasLinkedOrders(history: VariantStockHistory): boolean {
-    return history.batches.some(batch => batch.units.some(unit => unit.state === 'ORDER'));
+  hasAnyBatches(history: VariantStockHistory): boolean {
+    return history.batches.length > 0;
   }
 
   linkOrders(): void {
@@ -347,17 +347,17 @@ export class VariantStockHistoryComponent {
       .subscribe({
         next: res => {
           this.notice.set(res.unitsCount > 0
-            ? `Se vincularon ${res.unitsCount} unidad(es) de órdenes${res.batchesCount > 0 ? ` (${res.batchesCount} box parcial adicional)` : ''}. Stock actualizado sin alterar órdenes.`
-            : 'Todas las órdenes activas de este producto ya están vinculadas.');
+            ? `Se armaron ${res.batchesCount} box(es) con ${res.unitsCount} unidad(es) (órdenes primero, luego stock disponible).`
+            : 'No hay órdenes activas ni stock disponible para vincular.');
           this.load(productId);
         },
-        error: err => this.notice.set(err?.error?.message ?? 'No se pudieron vincular las órdenes.'),
+        error: err => this.notice.set(err?.error?.message ?? 'No se pudieron vincular las órdenes y el stock.'),
       });
   }
 
   unlinkOrders(): void {
     const productId = this.productId();
-    if (!confirm('¿Desvincular las órdenes del historial de boxes de este producto? No se modificará ninguna orden ni el stock real; luego podrás volver a vincularlas.')) return;
+    if (!confirm('¿Desvincular todo el historial de boxes de este producto? No se modificará ninguna orden ni el stock real; luego podrás presionar "Vincular órdenes y stock" para armarlos desde cero.')) return;
     this.syncingOrders.set(true);
     this.notice.set('');
     this.variantService.unlinkOrdersFromBoxes(productId)
@@ -365,10 +365,10 @@ export class VariantStockHistoryComponent {
       .subscribe({
         next: res => {
           this.selectedUnitId.set(null);
-          this.notice.set(`Se desvincularon ${res.unitsCount} unidad(es) del historial (órdenes y stock intactos).`);
+          this.notice.set(`Se desvincularon ${res.batchesCount} box(es) (${res.unitsCount} unidades). Órdenes y stock real intactos.`);
           this.load(productId);
         },
-        error: err => this.notice.set(err?.error?.message ?? 'No se pudieron desvincular las órdenes.'),
+        error: err => this.notice.set(err?.error?.message ?? 'No se pudo desvincular el historial.'),
       });
   }
 
