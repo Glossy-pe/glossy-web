@@ -68,7 +68,7 @@
 
     <p class="mb-3 text-xs text-gray-500">
       @if (partialTarget() === 'EXISTING') {
-        Las unidades se completarán automáticamente en espacios libres de boxes existentes (si sobran, se creará un nuevo box parcial).
+        Completa automáticamente los espacios vacíos (punteados) de boxes incompletos sin superar el máximo por tono; si no hay espacio libre, crea un nuevo box parcial.
       } @else if (presentation()!.boxMode === 'MIXED_TONES') {
         Indica unidades por tono. Máximo {{ presentation()!.unitsPerVariant }} de cada uno para este nuevo box parcial.
       } @else {
