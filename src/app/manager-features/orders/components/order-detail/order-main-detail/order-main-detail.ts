@@ -59,15 +59,15 @@ export class OrderMainDetail {
   );
 
   isQuoted = computed(() =>
-    this.currentStatus()?.reservesStock === false || this.currentStatus()?.code === 'QUOTED'
+    this.currentStatus()?.reservesStock === false || this.currentStatus()?.code === 'QUOTE'
   );
 
   quotedStatus = computed(() =>
-    this.statuses().find(s => s.reservesStock === false || s.code === 'QUOTED') ?? null
+    this.statuses().find(s => s.reservesStock === false || s.code === 'QUOTE') ?? null
   );
 
   activeStatuses = computed(() =>
-    this.statuses().filter(s => s.reservesStock !== false && s.code !== 'QUOTED')
+    this.statuses().filter(s => s.reservesStock !== false && s.code !== 'QUOTE')
   );
 
   orderUrl = computed(() =>
