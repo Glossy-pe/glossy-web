@@ -57,12 +57,14 @@
           <span class="flex items-center gap-2 text-xs font-normal text-gray-500">Box completo o parcial <i aria-hidden="true">⌄</i></span>
         </summary>
         <div class="border-t border-gray-100 p-3 sm:p-4">
-          <app-product-stock-entry [productId]="p.id" (saved)="onStockEntrySaved()" />
+          @for (k of [stockEntryKey()]; track k) {
+            <app-product-stock-entry [productId]="p.id" (saved)="onStockEntrySaved()" />
+          }
         </div>
       </details>
 
       @for (k of [stockHistoryKey()]; track k) {
-        <app-variant-stock-history [productId]="p.id" />
+        <app-variant-stock-history [productId]="p.id" (boxConfigSaved)="onBoxConfigSaved()" />
       }
 
       <details class="rounded-xl border border-gray-200 bg-white shadow-sm">

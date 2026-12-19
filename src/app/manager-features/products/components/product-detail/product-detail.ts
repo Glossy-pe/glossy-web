@@ -28,6 +28,7 @@ export class ProductDetail implements OnInit {
   product = signal<ProductResponse | null>(null);
   variantsKey = signal(0);
   stockHistoryKey = signal(0);
+  stockEntryKey = signal(0);
   activeVariantCount = signal<number | null>(null);
   variantLoadError = signal(false);
 
@@ -69,6 +70,10 @@ export class ProductDetail implements OnInit {
   onStockEntrySaved(): void {
     this.variantsKey.update(v => v + 1);
     this.stockHistoryKey.update(v => v + 1);
+  }
+
+  onBoxConfigSaved(): void {
+    this.stockEntryKey.update(v => v + 1);
   }
 
   loadProduct(): void {

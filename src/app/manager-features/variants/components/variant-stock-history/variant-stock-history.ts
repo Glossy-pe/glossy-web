@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, input, signal } from '@angular/core';
+import { Component, computed, effect, input, output, signal } from '@angular/core';
 import { finalize } from 'rxjs/operators';
 import { VariantService } from '../../services/variant.service';
 import { VariantStockHistory, VariantStockHistoryBatch, VariantStockHistoryUnit } from '../../models/variant-stock-history.model';
@@ -12,6 +12,7 @@ import { BoxPresentationService } from '../../../purchases/services/box-presenta
 })
 export class VariantStockHistoryComponent {
   productId = input.required<number>();
+  boxConfigSaved = output<void>();
   history = signal<VariantStockHistory | null>(null);
   loading = signal(false);
   error = signal('');
@@ -197,6 +198,7 @@ export class VariantStockHistoryComponent {
         next: () => {
           this.initialSetupNotice.set('Capacidad y costo guardados. El costo por unidad se calcula desde el costo del box.');
           this.load(this.productId());
+          this.boxConfigSaved.emit();
         },
         error: err => this.initialSetupNotice.set(err?.error?.message ?? 'No se pudo guardar la capacidad inicial.'),
       });
