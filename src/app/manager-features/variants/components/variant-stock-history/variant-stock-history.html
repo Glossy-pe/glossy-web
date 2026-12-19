@@ -186,8 +186,8 @@
       } @else {
         <div class="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
           @for (batch of visibleBatches(data); track batch.id) {
-            <article class="min-w-[85vw] snap-start overflow-hidden rounded-lg border border-gray-200 transition-all sm:min-w-0"
-              [style.flex]="isCompactBatch(batch, data) ? '0 1 12rem' : '1 1 18rem'"
+            <article class="max-w-full min-w-[85vw] snap-start overflow-hidden rounded-lg border border-gray-200 transition-all sm:min-w-0"
+              [style.flex]="'0 1 auto'"
               [class.opacity-70]="available(batch) === 0"
               [class.border-indigo-300]="isPrimaryBatch(batch, data)"
               [class.ring-1]="isPrimaryBatch(batch, data)"
