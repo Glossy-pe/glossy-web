@@ -70,6 +70,14 @@ export class VariantService {
     return this.http.delete<void>(`${this.baseUrl}/stock-history/${productId}/units/${unitId}`);
   }
 
+  linkOrdersToBoxes(productId: number): Observable<{ unitsCount: number; batchesCount: number }> {
+    return this.http.post<{ unitsCount: number; batchesCount: number }>(`${this.baseUrl}/stock-history/${productId}/link-orders`, {});
+  }
+
+  unlinkOrdersFromBoxes(productId: number): Observable<{ unitsCount: number; batchesCount: number }> {
+    return this.http.post<{ unitsCount: number; batchesCount: number }>(`${this.baseUrl}/stock-history/${productId}/unlink-orders`, {});
+  }
+
   saveDiscount(variantId: number, request: VariantDiscountRequest): Observable<VariantResponse> {
     return this.http.put<VariantResponse>(`${this.baseUrl}/${variantId}/discount`, request);
   }

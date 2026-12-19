@@ -29,6 +29,7 @@ export class VariantStockHistoryComponent {
   foundQuantity = signal(1);
   savingFound = signal(false);
   deletingId = signal<string | null>(null);
+  syncingOrders = signal(false);
   showInitialSetup = signal(false);
   initialBoxUnits = signal<number | null>(null);
   initialBoxCost = signal<number | null>(null);
@@ -328,6 +329,44 @@ export class VariantStockHistoryComponent {
           this.load(this.productId());
         },
         error: err => this.notice.set(err?.error?.message ?? 'No se pudo eliminar la unidad.'),
+      });
+  }
+
+  hasLinkedOrders(history: VariantStockHistory): boolean {
+    return history.batches.some(batch => batch.units.some(unit => unit.state === 'ORDER'));
+  }
+
+  linkOrders(): void {
+    const productId = this.productId();
+    this.syncingOrders.set(true);
+    this.notice.set('');
+    this.variantService.linkOrdersToBoxes(productId)
+      .pipe(finalize(() => this.syncingOrders.set(false)))
+      .subscribe({
+        next: res => {
+          this.notice.set(res.unitsCount > 0
+            ? `Se vincularon ${res.unitsCount} unidad(es) de órdenes${res.batchesCount > 0 ? ` (${res.batchesCount} box parcial adicional)` : ''}. Stock actualizado sin alterar órdenes.`
+            : 'Todas las órdenes activas de este producto ya están vinculadas.');
+          this.load(productId);
+        },
+        error: err => this.notice.set(err?.error?.message ?? 'No se pudieron vincular las órdenes.'),
+      });
+  }
+
+  unlinkOrders(): void {
+    const productId = this.productId();
+    if (!confirm('¿Desvincular las órdenes del historial de boxes de este producto? No se modificará ninguna orden ni el stock real; luego podrás volver a vincularlas.')) return;
+    this.syncingOrders.set(true);
+    this.notice.set('');
+    this.variantService.unlinkOrdersFromBoxes(productId)
+      .pipe(finalize(() => this.syncingOrders.set(false)))
+      .subscribe({
+        next: res => {
+          this.selectedUnitId.set(null);
+          this.notice.set(`Se desvincularon ${res.unitsCount} unidad(es) del historial (órdenes y stock intactos).`);
+          this.load(productId);
+        },
+        error: err => this.notice.set(err?.error?.message ?? 'No se pudieron desvincular las órdenes.'),
       });
   }
 
