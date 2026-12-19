@@ -184,19 +184,39 @@ export class VariantStockHistoryComponent {
       });
   }
 
+  openBoxRedefine(history: VariantStockHistory): void {
+    this.initialBoxUnits.set(history.boxUnits);
+    this.initialBoxCost.set(history.costPerBox);
+    this.initialBoxMode.set(history.boxMode ?? 'MIXED_TONES');
+    this.initialSetupNotice.set('');
+    this.showInitialSetup.set(true);
+  }
+
+  cancelBoxRedefine(): void {
+    this.showInitialSetup.set(false);
+    this.initialSetupNotice.set('');
+  }
+
   saveInitialBoxSetup(history: VariantStockHistory): void {
     const units = this.initialBoxUnits();
     const cost = this.initialBoxCost();
     const configuredTones = history.variants.filter(variant => !variant.deleted).length;
     if (!units || units < 1 || cost == null || cost < 0 || configuredTones < 1
         || (this.initialBoxMode() === 'MIXED_TONES' && units % configuredTones !== 0)) return;
+    const isRedefining = history.boxConfigurationStored && history.batches.length > 0;
+    if (isRedefining && !confirm('Al volver a definir las unidades y el precio del box, se desvinculará todo el historial de boxes de este producto (sin alterar órdenes ni stock real). ¿Continuar?')) {
+      return;
+    }
     this.savingInitialSetup.set(true);
     this.initialSetupNotice.set('');
-    this.boxPresentationService.savePresentation(this.productId(), units, this.initialBoxMode(), cost)
+    this.boxPresentationService.savePresentation(this.productId(), units, this.initialBoxMode(), cost, isRedefining)
       .pipe(finalize(() => this.savingInitialSetup.set(false)))
       .subscribe({
         next: () => {
-          this.initialSetupNotice.set('Capacidad y costo guardados. El costo por unidad se calcula desde el costo del box.');
+          this.showInitialSetup.set(false);
+          this.notice.set(isRedefining
+            ? 'Box y precio actualizados; historial desvinculado. Presiona "Vincular órdenes y stock" para armarlo.'
+            : 'Capacidad y costo guardados. El costo por unidad se calcula desde el costo del box.');
           this.load(this.productId());
           this.boxConfigSaved.emit();
         },
