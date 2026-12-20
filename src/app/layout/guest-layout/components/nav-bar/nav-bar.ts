@@ -30,7 +30,7 @@ export class NavBar {
   private readonly viewConfig = inject(PRODUCT_VIEW_CONFIG);
   readonly cartCount = computed(() => this.cart.forAudience(this.viewConfig.audience)
     .reduce((sum, line) => sum + line.quantity, 0));
-  readonly cartLink = [this.viewConfig.basePath, 'cart'];
+  readonly cartLink = ['/carrito'];
 
   readonly flakes: Flake[] = Array.from({ length: 22 }, (_, i) => ({
     x: (i * 37 + 11) % 100,

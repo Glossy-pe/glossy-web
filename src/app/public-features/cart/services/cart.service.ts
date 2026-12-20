@@ -1,5 +1,5 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { ProductResponseFull } from '../../products/models/product-response-full.model';
+import { ProductResponseFull, SaleTemplate } from '../../products/models/product-response-full.model';
 import { VariantResponseFull } from '../../variants/models/variant-response.full.mode';
 import { Audience } from '../../products/config/product-view.config';
 import { productSlug } from '../../../../shared/utils/slug';
@@ -58,6 +58,61 @@ export class CartService {
     return true;
   }
 
+  addTemplate(product: ProductResponseFull, template: SaleTemplate, audience: Audience): number {
+    const variants = product.variants ?? [];
+    if (!template.items?.length) return 0;
+
+    // Verifica que todos los tonos de la plantilla tengan stock suficiente
+    const resolved = template.items.map(item => ({
+      item,
+      variant: variants.find(v => v.id === item.variantId),
+    }));
+    if (resolved.some(r => !r.variant || r.variant.stock < r.item.quantity)) {
+      return 0;
+    }
+
+    const productImage = product.images?.find(image => image.mainImage) ?? product.images?.[0];
+    let nextLines = [...this.lines()];
+    let addedUnits = 0;
+
+    for (const { item, variant } of resolved) {
+      if (!variant) continue;
+      const key = `${audience}:tpl:${template.id}:${variant.id}`;
+      const existing = nextLines.find(l => l.key === key);
+      const nextQuantity = Math.min(variant.stock, (existing?.quantity ?? 0) + item.quantity);
+      const delta = nextQuantity - (existing?.quantity ?? 0);
+      if (delta <= 0) continue;
+
+      const variantImage = variant.images?.find(image => image.mainImage) ?? variant.images?.[0];
+      const line: CartLine = {
+        key,
+        productId: product.id,
+        productName: product.name,
+        productSlug: productSlug(product),
+        variantId: variant.id,
+        toneName: variant.toneName,
+        price: template.unitPrice,
+        regularPrice: variant.regularPrice ?? variant.price,
+        saleTemplateId: template.id,
+        templateName: template.name,
+        quantity: nextQuantity,
+        stock: variant.stock,
+        imageUrl: variantImage?.url ?? productImage?.url ?? null,
+        audience,
+      };
+
+      nextLines = existing
+        ? nextLines.map(l => (l.key === key ? line : l))
+        : [...nextLines, line];
+      addedUnits += delta;
+    }
+
+    if (addedUnits > 0) {
+      this.setLines(nextLines);
+    }
+    return addedUnits;
+  }
+
   forAudience(audience: Audience): CartLine[] {
     return this.lines().filter(line => line.audience === audience);
   }
@@ -80,7 +135,7 @@ export class CartService {
           ...line,
           stock: safeStock,
           quantity: safeStock > 0 ? Math.min(line.quantity, safeStock) : line.quantity,
-          ...(price == null ? {} : { price }),
+          ...(price == null || line.saleTemplateId ? {} : { price }),
         }
       : line));
   }

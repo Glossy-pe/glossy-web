@@ -35,6 +35,7 @@ export class ProductList implements OnInit, OnDestroy {
   categoryId       = signal<number | null>(null);
   sort             = signal('newest');
   missingBoxConfig = signal(false);
+  templateFilter   = signal<'' | 'with' | 'without'>('');
   categories       = signal<CategoryResponse[]>([]);
 
   pageNumbers = computed<(number | 'ellipsis')[]>(() => {
@@ -90,6 +91,7 @@ export class ProductList implements OnInit, OnDestroy {
           q.length >= 2 ? q : undefined,
           this.sort() || undefined,
           this.missingBoxConfig() || undefined,
+          this.templateFilter() || undefined,
         ).pipe(
           map(res => ({ res, ok: true, scrollTop: !!scrollTop })),
           catchError(() => of({ res: null as PageResponse<ProductSummary> | null, ok: false, scrollTop: false })),
@@ -151,6 +153,11 @@ export class ProductList implements OnInit, OnDestroy {
 
   toggleMissingBoxConfig(): void {
     this.missingBoxConfig.update((v) => !v);
+    this.request$.next({ page: 1 });
+  }
+
+  toggleTemplateFilter(mode: 'with' | 'without'): void {
+    this.templateFilter.update((current) => (current === mode ? '' : mode));
     this.request$.next({ page: 1 });
   }
 

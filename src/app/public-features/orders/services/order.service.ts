@@ -29,7 +29,9 @@ export class OrderService {
     return this.http.get<OrderResponseFull>(`${this.baseUrl}/by-token/${token}`);
   }
 
-  createQuoteOrder(items: { productVariantId: number; quantity: number }[]): Observable<GuestQuoteOrderResponse> {
+  createQuoteOrder(
+    items: { productVariantId: number; quantity: number; saleTemplateId?: number | null }[]
+  ): Observable<GuestQuoteOrderResponse> {
     return this.http.post<GuestQuoteOrderResponse>(`${this.baseUrl}/quote`, { items });
   }
 }
