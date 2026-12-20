@@ -7,5 +7,4 @@ Disallow: /guest/register
 Disallow: /guest/profile
 Disallow: /guest/cart
 
-Sitemap: https://glossy-backend-server.mimarca.pe/api/guest/sitemap.xml
 Sitemap: https://glossy.mimarca.pe/sitemap.xml
