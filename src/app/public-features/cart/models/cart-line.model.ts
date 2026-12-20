@@ -8,6 +8,9 @@ export interface CartLine {
   variantId: number;
   toneName: string;
   price: number;
+  regularPrice?: number | null;
+  saleTemplateId?: number | null;
+  templateName?: string | null;
   quantity: number;
   stock: number;
   imageUrl: string | null;

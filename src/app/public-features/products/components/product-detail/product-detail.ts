@@ -4,7 +4,7 @@ import { CurrencyPipe, Location } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, EMPTY, catchError, combineLatest, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs';
 import { ProductService } from '../../services/product.service';
-import { ProductResponseFull } from '../../models/product-response-full.model';
+import { ProductResponseFull, SaleTemplate } from '../../models/product-response-full.model';
 import { VariantResponseFull } from '../../../variants/models/variant-response.full.mode';
 import { CfImagePipe } from '../../../../../shared/pipes/cf-image.pipe';
 import { IMAGE_SIZES } from '../../../../../shared/utils/image-url';
@@ -154,9 +154,15 @@ selectVariant(variant: VariantResponseFull): void {
   availableCount = computed(() => this.sortedVariants().filter(v => v.stock > 0).length);
   allSoldOut = computed(() => this.sortedVariants().length > 0 && this.availableCount() === 0);
 
-  saleTemplates = computed(() =>
-  [...(this.product()?.saleTemplates ?? [])].sort((a, b) => a.totalUnits - b.totalUnits)
-);
+  saleTemplates = computed(() => {
+    const variants = this.product()?.variants ?? [];
+    return [...(this.product()?.saleTemplates ?? [])]
+      .filter(t => (t.items?.length ?? 0) > 0 && t.items.every(i => {
+        const v = variants.find(item => item.id === i.variantId);
+        return !!v && v.stock >= i.quantity;
+      }))
+      .sort((a, b) => a.totalUnits - b.totalUnits);
+  });
 
   isSoldOut(variant: VariantResponseFull): boolean {
     return variant.stock <= 0;
@@ -311,14 +317,29 @@ prevImage(): void {
     const variant = this.selectedVariant();
     if (!product || !variant || !this.canAddToCart()) return;
     const added = this.cartService.add(product, variant, this.quantity(), this.config.audience);
-    this.cartToastMessage.set(added ? 'Producto agregado al carrito' : 'No hay más stock disponible');
+    this.showCartFeedback(added ? 'Producto agregado al carrito' : 'No hay más stock disponible');
+    this.quantity.set(1);
+  }
+
+  addTemplateToCart(template: SaleTemplate): void {
+    const product = this.product();
+    if (!product) return;
+    const units = this.cartService.addTemplate(product, template, this.config.audience);
+    this.showCartFeedback(
+      units > 0
+        ? `Promo «${template.name}» agregada (${units} u. con descuento)`
+        : 'Stock insuficiente para agregar esta promo',
+    );
+  }
+
+  private showCartFeedback(message: string): void {
+    this.cartToastMessage.set(message);
     this.showToast.set(true);
     if (this.toastTimeout) clearTimeout(this.toastTimeout);
     this.toastTimeout = setTimeout(() => {
       this.showToast.set(false);
       this.toastTimeout = null;
-    }, 2500);
-    this.quantity.set(1);
+    }, 2800);
   }
 
   dismissToast(): void {
@@ -337,7 +358,7 @@ prevImage(): void {
 private ensureCanonicalUrl(p: ProductResponseFull): void {
   const canonical = productSlug(p);
   if (this.route.snapshot.paramMap.get('id') === canonical) return;
-  this.router.navigate([this.config.basePath, 'products', canonical], {
+  this.router.navigate([this.config.productBasePath, canonical], {
     queryParamsHandling: 'preserve',
     replaceUrl: true,
   });

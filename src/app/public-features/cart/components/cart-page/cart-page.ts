@@ -101,6 +101,7 @@ export class CartPage implements OnInit {
     const payload = readyLines.map(line => ({
       productVariantId: line.variantId,
       quantity: line.quantity,
+      saleTemplateId: line.saleTemplateId ?? null,
     }));
 
     this.orderService
@@ -109,7 +110,7 @@ export class CartPage implements OnInit {
       .subscribe({
         next: (res) => {
           const origin = typeof window !== 'undefined' ? window.location.origin : '';
-          const publicOrderUrl = `${origin}/orders/${res.publicToken}`;
+          const publicOrderUrl = `${origin}/pedido/${res.publicToken}`;
           const message = [
             '¡Hola! Quisiera hacer un pedido 😊',
             `Código de cotización: ${res.orderCode}`,

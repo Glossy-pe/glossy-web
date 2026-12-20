@@ -1,13 +1,12 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './manager-features/authentication/guards/auth.guard';
 import { customerGuard } from './public-features/account/guards/customer.guard';
-import { PRODUCT_VIEW_CONFIG, WHOLESALE_VIEW } from './public-features/products/config/product-view.config';
 
 export const routes: Routes = [
-  // Rutas admin con layout y guard
+  // Rutas manager con layout y guard
   {
     path: 'manager',
-    canActivate: [authGuard],          // ← descomenta cuando lo implementes
+    canActivate: [authGuard],
     loadComponent: () => import('./layout/manager-layout/manager-layout').then(m => m.ManagerLayout),
     children: [
       { path: '', redirectTo: 'products', pathMatch: 'full' },
@@ -16,7 +15,7 @@ export const routes: Routes = [
         loadComponent: () => import('./manager-features/products/components/product-list/product-list').then(m => m.ProductList)
       },
       {
-        path: 'products/create',          // usa solo ProductDetail para crear un producto
+        path: 'products/create',
         loadComponent: () => import('./manager-features/products/components/product-detail/product-detail').then(m => m.ProductDetail)
       },
       {
@@ -44,7 +43,7 @@ export const routes: Routes = [
         loadComponent: () => import('./manager-features/orders/components/order-list/order-list').then(m => m.OrderList)
       },
       {
-        path: 'orders/create',          // estático antes que :id
+        path: 'orders/create',
         loadComponent: () => import('./manager-features/orders/components/order-form/order-form').then(m => m.OrderForm)
       },
       {
@@ -56,11 +55,11 @@ export const routes: Routes = [
         loadComponent: () => import('./manager-features/orders/components/order-form/order-form').then(m => m.OrderForm)
       },
       {
-        path: 'orders/:id/order-items',          // estático antes que :id
+        path: 'orders/:id/order-items',
         loadComponent: () => import('./manager-features/order-items/components/order-item-list/order-item-list').then(m => m.OrderItemList)
       },
       {
-        path: 'order-calendar',          // estático antes que :id
+        path: 'order-calendar',
         loadComponent: () => import('./manager-features/orders/components/order-calendar/order-calendar').then(m => m.OrderCalendar)
       },
       {
@@ -72,11 +71,11 @@ export const routes: Routes = [
         loadComponent: () => import('./manager-features/purchases/components/purchase-unit-form/purchase-unit-form').then(m => m.PurchaseUnitForm)
       },
       {
-        path: 'kits',          // estático antes que :id
+        path: 'kits',
         loadComponent: () => import('./manager-features/kits/components/kit-list/kit-list').then(m => m.KitList)
       },
       {
-        path: 'kits/:id',          // estático antes que :id
+        path: 'kits/:id',
         loadComponent: () => import('./manager-features/kits/components/kit-detail/kit-detail').then(m => m.KitDetail)
       },
       {
@@ -107,56 +106,106 @@ export const routes: Routes = [
         path: 'profile',
         loadComponent: () => import('./manager-features/authentication/components/profile/profile').then(m => m.Profile)
       }
-
     ]
   },
 
-  // Ruta login fuera del layout admin
   {
     path: 'manager/login',
     loadComponent: () => import('./manager-features/authentication/components/login/login').then(m => m.Login)
   },
 
+  // Tienda pública (URLs limpias de ecommerce)
   {
-    path: 'guest',
-    loadComponent: () => import('./layout/guest-layout/guest-layout')
-      .then(m => m.GuestLayout),   // ← no NavBar
+    path: '',
+    loadComponent: () => import('./layout/guest-layout/guest-layout').then(m => m.GuestLayout),
     children: [
-      { path: 'login', data: { mode: 'login' }, loadComponent: () => import('./public-features/account/components/guest-auth/guest-auth').then(m => m.GuestAuth) },
-      { path: 'register', data: { mode: 'register' }, loadComponent: () => import('./public-features/account/components/guest-auth/guest-auth').then(m => m.GuestAuth) },
-      { path: 'profile', canActivate: [customerGuard], loadComponent: () => import('./public-features/account/components/guest-profile/guest-profile').then(m => m.GuestProfilePage) },
+      { path: '', redirectTo: 'tienda', pathMatch: 'full' },
       {
-        path: 'cart',
-        loadComponent: () => import('./public-features/cart/components/cart-page/cart-page').then(m => m.CartPage),
-      },
-      {
-        path: 'products',
+        path: 'tienda',
         loadComponent: () => import('./public-features/products/components/product-list/product-list').then(m => m.ProductList),
       },
       {
-        path: 'products/:id',
+        path: 'producto/:id',
         loadComponent: () => import('./public-features/products/components/product-detail/product-detail').then(m => m.ProductDetail),
       },
-      { path: 'adviento/:code', loadComponent: () => import('./public-features/campaigns/components/advent-calendar/advent-calendar').then(m => m.AdventCalendar) },
-    ]
+      {
+        path: 'carrito',
+        loadComponent: () => import('./public-features/cart/components/cart-page/cart-page').then(m => m.CartPage),
+      },
+      {
+        path: 'ingresar',
+        data: { mode: 'login' },
+        loadComponent: () => import('./public-features/account/components/guest-auth/guest-auth').then(m => m.GuestAuth),
+      },
+      {
+        path: 'registro',
+        data: { mode: 'register' },
+        loadComponent: () => import('./public-features/account/components/guest-auth/guest-auth').then(m => m.GuestAuth),
+      },
+      {
+        path: 'cuenta',
+        canActivate: [customerGuard],
+        loadComponent: () => import('./public-features/account/components/guest-profile/guest-profile').then(m => m.GuestProfilePage),
+      },
+      {
+        path: 'adviento/:code',
+        loadComponent: () => import('./public-features/campaigns/components/advent-calendar/advent-calendar').then(m => m.AdventCalendar),
+      },
+      {
+        path: 'terminos',
+        data: { page: 'terminos' },
+        loadComponent: () => import('./public-features/legal/components/legal-page/legal-page').then(m => m.LegalPage),
+      },
+      {
+        path: 'privacidad',
+        data: { page: 'privacidad' },
+        loadComponent: () => import('./public-features/legal/components/legal-page/legal-page').then(m => m.LegalPage),
+      },
+      {
+        path: 'cookies',
+        data: { page: 'cookies' },
+        loadComponent: () => import('./public-features/legal/components/legal-page/legal-page').then(m => m.LegalPage),
+      },
+      {
+        path: 'devoluciones',
+        data: { page: 'devoluciones' },
+        loadComponent: () => import('./public-features/legal/components/legal-page/legal-page').then(m => m.LegalPage),
+      },
+      {
+        path: 'contacto',
+        data: { page: 'contacto' },
+        loadComponent: () => import('./public-features/legal/components/legal-page/legal-page').then(m => m.LegalPage),
+      },
+    ],
   },
 
-{
-  path: 'wholesaler',
-  loadComponent: () => import('./layout/guest-layout/guest-layout').then(m => m.GuestLayout),
-  providers: [{ provide: PRODUCT_VIEW_CONFIG, useValue: WHOLESALE_VIEW }],
-  children: [
-    { path: 'cart', loadComponent: () => import('./public-features/cart/components/cart-page/cart-page').then(m => m.CartPage) },
-    { path: 'products', loadComponent: () => import('./public-features/products/components/product-list/product-list').then(m => m.ProductList) },
-    { path: 'products/:id', loadComponent: () => import('./public-features/products/components/product-detail/product-detail').then(m => m.ProductDetail) },
-  ]
-},
-
+  // Rutas públicas directas (nuevas + compatibilidad con enlaces antiguos)
+  {
+    path: 'pedido/:token',
+    loadComponent: () => import('./public-features/orders/components/order-detail/order-detail').then(m => m.OrderDetail),
+  },
   {
     path: 'orders/:token',
-    loadComponent: () => import('./public-features/orders/components/order-detail/order-detail').then(m => m.OrderDetail)
+    loadComponent: () => import('./public-features/orders/components/order-detail/order-detail').then(m => m.OrderDetail),
   },
-  { path: 'tracking-agencies', loadComponent: () => import('./public-features/tracking/components/agencies-map/agencies-map').then(m => m.AgenciesMap) },
-  { path: 'makeup-test', loadComponent: () => import('./public-features/products/components/product-makeup-test/components/lipstick-try-on.component/lipstick-try-on.component').then(m => m.LipstickTryOnComponent) },
-  { path: '**', redirectTo: 'guest/products' }
+  {
+    path: 'agencias',
+    loadComponent: () => import('./public-features/tracking/components/agencies-map/agencies-map').then(m => m.AgenciesMap),
+  },
+  {
+    path: 'tracking-agencies',
+    redirectTo: 'agencias',
+    pathMatch: 'full',
+  },
+
+  // Redirecciones de compatibilidad para enlaces anteriores (/guest/*)
+  { path: 'guest/products', redirectTo: 'tienda', pathMatch: 'full' },
+  { path: 'guest/products/:id', redirectTo: 'producto/:id', pathMatch: 'full' },
+  { path: 'guest/cart', redirectTo: 'carrito', pathMatch: 'full' },
+  { path: 'guest/login', redirectTo: 'ingresar', pathMatch: 'full' },
+  { path: 'guest/register', redirectTo: 'registro', pathMatch: 'full' },
+  { path: 'guest/profile', redirectTo: 'cuenta', pathMatch: 'full' },
+  { path: 'guest/adviento/:code', redirectTo: 'adviento/:code', pathMatch: 'full' },
+
+  { path: '**', redirectTo: 'tienda' },
 ];

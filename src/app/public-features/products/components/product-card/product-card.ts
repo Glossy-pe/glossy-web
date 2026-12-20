@@ -35,7 +35,7 @@ export class ProductCard {
   }
 
   slug = computed(() => productSlug(this.product()));
-  link = computed(() => [this.config.basePath, 'products', this.slug()]);
+  link = computed(() => [this.config.productBasePath, this.slug()]);
 
   /** Galería única de imágenes propias del producto (sin videos ni imágenes de variantes). */
   galleryUrls = computed<string[]>(() => {

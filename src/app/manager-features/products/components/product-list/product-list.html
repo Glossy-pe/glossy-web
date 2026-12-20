@@ -71,6 +71,22 @@
         {{ missingBoxConfig() ? '✓ Sin box configurado' : 'Sin box configurado' }}
       </button>
 
+      <button (click)="toggleTemplateFilter('with')"
+        class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition sm:px-4"
+        [class]="templateFilter() === 'with'
+          ? 'border-indigo-600 bg-indigo-600 text-white'
+          : 'border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100'">
+        {{ templateFilter() === 'with' ? '✓ Con plantilla' : 'Con plantilla' }}
+      </button>
+
+      <button (click)="toggleTemplateFilter('without')"
+        class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition sm:px-4"
+        [class]="templateFilter() === 'without'
+          ? 'border-gray-800 bg-gray-800 text-white'
+          : 'border-gray-200 bg-gray-100 text-gray-700 hover:bg-gray-200'">
+        {{ templateFilter() === 'without' ? '✓ Sin plantilla' : 'Sin plantilla' }}
+      </button>
+
       <span class="mx-0.5 hidden h-4 w-px bg-gray-200 sm:inline-block" aria-hidden="true"></span>
 
       <button (click)="selectCategory(null)"

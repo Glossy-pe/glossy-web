@@ -46,7 +46,7 @@
       <span class="text-4xl" aria-hidden="true">🛍️</span>
       <h2 class="mt-4 text-sm font-black uppercase tracking-widest text-gray-700">Tu carrito está vacío</h2>
       <p class="mt-2 text-xs text-gray-400">Elige un producto y un tono para agregarlo aquí.</p>
-      <a [routerLink]="[config.basePath, 'products']"
+      <a [routerLink]="[config.basePath]"
         class="mt-5 bg-[#FF8DA1] px-5 py-3 text-[10px] font-black uppercase tracking-widest text-white transition hover:bg-gray-800">
         Ver productos
       </a>
@@ -66,10 +66,20 @@
             </div>
 
             <div class="min-w-0">
-              <a [routerLink]="[config.basePath, 'products', line.productSlug]"
+              <a [routerLink]="[config.productBasePath, line.productSlug]"
                 class="block truncate text-sm font-black uppercase text-gray-800 hover:text-[#FF8DA1]">{{ line.productName }}</a>
               <p class="mt-1 text-xs text-gray-500">Tono: {{ line.toneName }}</p>
-              <p class="mt-1 text-sm font-black text-[#FF8DA1]">S/ {{ line.price | number:'1.2-2' }}</p>
+              @if (line.templateName) {
+                <span class="mt-1 inline-block bg-[#E5F9FF] px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#49B6D6]">
+                  Promo · {{ line.templateName }}
+                </span>
+              }
+              <div class="mt-1 flex items-baseline gap-2">
+                <p class="text-sm font-black text-[#FF8DA1]">S/ {{ line.price | number:'1.2-2' }}</p>
+                @if (line.regularPrice && line.regularPrice > line.price) {
+                  <span class="text-xs text-gray-400 line-through">S/ {{ line.regularPrice | number:'1.2-2' }}</span>
+                }
+              </div>
               @if (line.stock === 0) {
                 <span class="mt-2 inline-block bg-red-100 px-2 py-1 text-[9px] font-black uppercase tracking-wider text-red-700">Agotado</span>
               } @else if (line.quantity > line.stock) {
@@ -122,7 +132,7 @@
           {{ creatingQuote() ? 'Generando pedido…' : 'Ir a pagar' }}
         </button>
 
-        <a [routerLink]="[config.basePath, 'products']"
+        <a [routerLink]="[config.basePath]"
           class="mt-2.5 block border-2 border-[#FFDDE4] px-4 py-2.5 text-center text-[10px] font-black uppercase tracking-widest text-gray-600 transition hover:border-[#FF8DA1] hover:text-[#FF8DA1]">
           Seguir comprando
         </a>
