@@ -16,8 +16,8 @@
     <div class="nav-content">
 <div class="flex items-center gap-3">
   <a routerLink="/guest/products" class="logo" aria-label="Glossy">
-    <img src="https://res.cloudinary.com/dqyqtgkdk/image/upload/v1782394206/Gemini-Generated-Image-a8qjlfa8qjlfa8qj_zfhhsx.png" alt="Glossy logo"
-         width="auto" height="32" class="h-8 w-auto object-contain" />
+    <img [src]="'https://res.cloudinary.com/dqyqtgkdk/image/upload/v1782394206/Gemini-Generated-Image-a8qjlfa8qjlfa8qj_zfhhsx.png' | cfImage:160" alt="Glossy logo"
+         height="32" decoding="async" class="h-8 w-auto object-contain" />
     <span class="spark s1"></span>
     <span class="spark s2"></span>
     <span class="spark s3"></span>
@@ -30,7 +30,7 @@
           <a routerLink="/guest/profile" aria-label="Mi cuenta"
             class="flex h-9 items-center gap-2 border border-[#FFDDE4] bg-white px-3 text-sm text-gray-700 shadow-sm transition hover:border-[#FF8DA1] hover:text-[#FF8DA1]">
             @if (guestAuth.currentUser()?.avatarUrl; as avatar) {
-              <img [src]="avatar" alt="Avatar" class="h-6 w-6 rounded-full object-cover" />
+              <img [src]="avatar | cfImage:64" alt="Avatar" loading="lazy" decoding="async" class="h-6 w-6 rounded-full object-cover" />
             } @else {
               <span aria-hidden="true">👤</span>
             }

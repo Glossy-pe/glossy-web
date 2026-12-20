@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 import { finalize } from 'rxjs/operators';
 import { VariantService } from '../../services/variant.service';
 import { VariantStockHistory, VariantStockHistoryBatch, VariantStockHistoryUnit } from '../../models/variant-stock-history.model';
@@ -9,6 +9,7 @@ import { BoxPresentationService } from '../../../purchases/services/box-presenta
   selector: 'app-variant-stock-history',
   imports: [CommonModule],
   templateUrl: './variant-stock-history.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VariantStockHistoryComponent {
   productId = input.required<number>();

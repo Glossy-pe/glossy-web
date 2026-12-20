@@ -1,4 +1,4 @@
-import { Component, Input, signal, computed, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -17,9 +17,11 @@ import { ProductFacetService } from '../../../../public-features/products/servic
   imports: [CommonModule, ReactiveFormsModule, RouterLink],
   templateUrl: './product-main-detail.html',
   styleUrl: './product-main-detail.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductMainDetail implements OnInit {
   @Input({ required: true }) productId!: number;
+  @Input() initialProduct?: ProductResponse;
 
   product = signal<ProductResponse | null>(null);
   categories = signal<CategoryResponse[]>([]);   // 👈
@@ -53,8 +55,12 @@ export class ProductMainDetail implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.loadProduct();
-    this.loadCategories();   // 👈
+    if (this.initialProduct) {
+      this.product.set(this.initialProduct);
+    } else {
+      this.loadProduct();
+    }
+    this.loadCategories();
     this.loadBrands();
     this.loadFacets();
   }

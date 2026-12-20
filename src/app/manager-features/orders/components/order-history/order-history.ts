@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, effect, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, input, signal } from '@angular/core';
 import { finalize } from 'rxjs';
 import { OrderHistoryEvent } from '../../models/order-history-event.model';
 import { OrderService } from '../../services/order.service';
@@ -8,6 +8,7 @@ import { OrderService } from '../../services/order.service';
   selector: 'app-order-history',
   imports: [CommonModule],
   templateUrl: './order-history.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrderHistory {
   orderId = input.required<number>();

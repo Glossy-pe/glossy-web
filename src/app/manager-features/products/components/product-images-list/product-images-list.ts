@@ -1,14 +1,16 @@
-import { Component, computed, ElementRef, HostListener, Input, OnInit, signal, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, HostListener, Input, OnInit, signal, ViewChild } from '@angular/core';
 import { ProductImageResponse } from '../../models/product-image-response.model';
 import { ProductImageService } from '../../services/product-image.service';
 import { environment } from '../../../../../environments/environment.prod';
+import { CfImagePipe } from '../../../../../shared/pipes/cf-image.pipe';
 import { forkJoin } from 'rxjs';
 
 @Component({
   selector: 'app-product-images-list',
-  imports: [],
+  imports: [CfImagePipe],
   templateUrl: './product-images-list.html',
   styleUrl: './product-images-list.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductImagesList implements OnInit {
 

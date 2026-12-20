@@ -1,35 +1,54 @@
-import { Component, ElementRef, inject, Input, OnInit, signal, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  Input,
+  OnInit,
+  signal,
+  ViewChild,
+} from '@angular/core';
+import { DatePipe, DecimalPipe, NgClass } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { debounceTime, distinctUntilChanged, finalize } from 'rxjs/operators';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, debounceTime, distinctUntilChanged, finalize, map, switchMap } from 'rxjs/operators';
+import { of, Subject } from 'rxjs';
 import { OrderService } from '../../services/order.service';
 import { PageResponse } from '../../../../../shared/models/page-response.model';
 import { OrderStatusResponse } from '../../models/order-status-response.model';
-import { OrderResponseFull } from '../../models/order-response-full.model';
-import { Subject } from 'rxjs';
+import { OrderSummary } from '../../models/order-summary.model';
 import { ShippingExportService } from '../../../../public-features/tracking/services/shipping-export.service';
 import { ShippingIssue, SkippedOrder } from '../../../../../shared/utils/shipping-excel.util';
 import { CustomerAutocomplete } from '../../../customers/components/customer-autocomplete/customer-autocomplete';
 import { CustomerResponse } from '../../../customers/models/customer.model';
+
+interface OrderSummaryView extends OrderSummary {
+  daysElapsed: number;
+}
+
 @Component({
   selector: 'app-order-list',
-  imports: [CommonModule, RouterLink, CustomerAutocomplete],
+  imports: [DatePipe, DecimalPipe, NgClass, RouterLink, CustomerAutocomplete],
   templateUrl: './order-list.html',
   styleUrl: './order-list.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrderList implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly shippingExport = inject(ShippingExportService);
 
   exportSkipped = signal<SkippedOrder[]>([]);
   private searchSubject = new Subject<string>();
+  private loadRequest$ = new Subject<void>();
   @ViewChild('statusSelect') statusSelect!: ElementRef<HTMLSelectElement>;
 
-  private shippingExport = inject(ShippingExportService); // o en el constructor
-isExporting = signal(false);
-exportIssues = signal<ShippingIssue[]>([]);
-exportError = signal('');
+  isExporting = signal(false);
+  exportIssues = signal<ShippingIssue[]>([]);
+  exportError = signal('');
 
   search = signal('');
-  page = signal<PageResponse<OrderResponseFull> | null>(null);
+  page = signal<PageResponse<OrderSummaryView> | null>(null);
   isLoading = signal(false);
   hasError = signal(false);
   isCreating = signal(false);
@@ -49,7 +68,6 @@ exportError = signal('');
 
   @Input() variantId: number | undefined;
 
-  // 👈 evita que la primera carga (leída de la URL) dispare otra navegación innecesaria
   private isRestoringFromUrl = false;
 
   constructor(
@@ -61,15 +79,58 @@ exportError = signal('');
   ngOnInit(): void {
     this.loadStatuses();
 
+    this.loadRequest$
+      .pipe(
+        switchMap(() => {
+          this.isLoading.set(true);
+          this.hasError.set(false);
+          return this.orderService
+            .getSummaries(
+              this.currentPage(),
+              this.pageSize,
+              this.search(),
+              this.variantId,
+              this.selectedStatusId(),
+              this.isPaid(),
+              this.isPacked()
+            )
+            .pipe(
+              map((p) => ({
+                ok: true as const,
+                page: {
+                  ...p,
+                  content: p.content.map((order) => ({
+                    ...order,
+                    daysElapsed: this.computeDaysElapsed(order.createdAt),
+                  })),
+                } as PageResponse<OrderSummaryView>,
+              })),
+              catchError((err) => {
+                console.error(err);
+                return of({ ok: false as const, page: null });
+              }),
+              finalize(() => this.isLoading.set(false))
+            );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(({ ok, page }) => {
+        if (ok && page) {
+          this.page.set(page);
+        } else {
+          this.hasError.set(true);
+        }
+      });
+
     this.searchSubject
-      .pipe(debounceTime(400), distinctUntilChanged())
-      .subscribe(value => {
+      .pipe(debounceTime(350), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
         this.search.set(value);
         this.currentPage.set(0);
         this.syncUrlAndLoad();
       });
 
-    this.restoreFromUrl();   // 👈 lee el estado inicial desde la URL
+    this.restoreFromUrl();
     this.loadOrders();
   }
 
@@ -86,28 +147,30 @@ exportError = signal('');
     this.exportPendingShipping();
   }
 
-async exportPendingShipping(): Promise<void> {
-  const status = this.statuses().find(s => s.code?.toUpperCase() === 'PENDIENTE_ENVIO');
-  if (!status) { this.exportError.set('No se encontró el estado PENDIENTE_ENVIO.'); return; }
+  async exportPendingShipping(): Promise<void> {
+    const status = this.statuses().find((s) => s.code?.toUpperCase() === 'PENDIENTE_ENVIO');
+    if (!status) {
+      this.exportError.set('No se encontró el estado PENDIENTE_ENVIO.');
+      return;
+    }
 
-  this.isExporting.set(true);
-  this.exportError.set('');
-  this.exportIssues.set([]);
-  this.exportSkipped.set([]);
-  try {
-    const res = await this.shippingExport.exportByStatus(status.id);
-    if (res.count === 0) this.exportError.set('No hay órdenes SHALOM completas en PENDIENTE_ENVIO.');
-    this.exportIssues.set(res.issues);
-    this.exportSkipped.set(res.skipped);
-  } catch (e) {
-    console.error(e);
-    this.exportError.set('No se pudo generar el Excel.');
-  } finally {
-    this.isExporting.set(false);
+    this.isExporting.set(true);
+    this.exportError.set('');
+    this.exportIssues.set([]);
+    this.exportSkipped.set([]);
+    try {
+      const res = await this.shippingExport.exportByStatus(status.id);
+      if (res.count === 0) this.exportError.set('No hay órdenes SHALOM completas en PENDIENTE_ENVIO.');
+      this.exportIssues.set(res.issues);
+      this.exportSkipped.set(res.skipped);
+    } catch (e) {
+      console.error(e);
+      this.exportError.set('No se pudo generar el Excel.');
+    } finally {
+      this.isExporting.set(false);
+    }
   }
-}
 
-  // 👈 Lee query params y setea signals sin volver a navegar
   private restoreFromUrl(): void {
     this.isRestoringFromUrl = true;
     const qp = this.route.snapshot.queryParamMap;
@@ -130,32 +193,32 @@ async exportPendingShipping(): Promise<void> {
     return undefined;
   }
 
-  // 👈 Centraliza: actualiza la URL (sin recargar la página) y luego pide los datos
-private syncUrlAndLoad(): void {
-  if (this.isRestoringFromUrl) return;
+  private syncUrlAndLoad(): void {
+    if (this.isRestoringFromUrl) return;
 
-  const queryParams: Record<string, string | number | boolean | null> = {
-    page: this.currentPage() || null,
-    search: this.search() || null,
-    statusId: this.selectedStatusId() ?? null,
-    isPaid: this.isPaid() ?? null,
-    isPacked: this.isPacked() ?? null,
-  };
+    const queryParams: Record<string, string | number | boolean | null> = {
+      page: this.currentPage() || null,
+      search: this.search() || null,
+      statusId: this.selectedStatusId() ?? null,
+      isPaid: this.isPaid() ?? null,
+      isPacked: this.isPacked() ?? null,
+    };
 
-  this.router.navigate([], {
-    relativeTo: this.route,
-    queryParams,
-    queryParamsHandling: '',
-    replaceUrl: true,
-  });
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams,
+      queryParamsHandling: '',
+      replaceUrl: true,
+    });
 
-  this.loadOrders();
-}
+    this.loadOrders();
+  }
 
   loadStatuses(): void {
-    this.orderService.getStatuses().subscribe(res => {
-      this.statuses.set(res);
-    });
+    this.orderService
+      .getStatuses()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((res) => this.statuses.set(res));
   }
 
   onStatusChange(value: string): void {
@@ -165,41 +228,16 @@ private syncUrlAndLoad(): void {
   }
 
   toggleFilter(filter: 'isPaid' | 'isPacked'): void {
-    const map = {
-      isPaid: this.isPaid,
-      isPacked: this.isPacked,
-    };
+    const sig = filter === 'isPaid' ? this.isPaid : this.isPacked;
+    const next = sig() === false ? undefined : false;
 
-    const signal = map[filter];
-    const next = signal() === false ? undefined : false;
-
-    signal.set(next);
+    sig.set(next);
     this.currentPage.set(0);
     this.syncUrlAndLoad();
   }
 
   loadOrders(): void {
-    this.isLoading.set(true);
-    this.hasError.set(false);
-
-    this.orderService
-      .getAll(
-        this.currentPage(),
-        this.pageSize,
-        this.search(),
-        this.variantId,
-        this.selectedStatusId(),
-        this.isPaid(),
-        this.isPacked()
-      )
-      .pipe(finalize(() => this.isLoading.set(false)))
-      .subscribe({
-        next: (p) => this.page.set(p),
-        error: (err) => {
-          console.error(err);
-          this.hasError.set(true);
-        },
-      });
+    this.loadRequest$.next();
   }
 
   createDefault(): void {
@@ -236,16 +274,18 @@ private syncUrlAndLoad(): void {
 
   prevPage(): void {
     if (this.currentPage() > 0) {
-      this.currentPage.update(p => p - 1);
+      this.currentPage.update((p) => p - 1);
       this.syncUrlAndLoad();
+      if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
 
   nextPage(): void {
     const p = this.page();
     if (p && !p.last) {
-      this.currentPage.update(p => p + 1);
+      this.currentPage.update((pg) => pg + 1);
       this.syncUrlAndLoad();
+      if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
 
@@ -295,7 +335,7 @@ private syncUrlAndLoad(): void {
     expiresAt.setDate(expiresAt.getDate() + 30);
 
     const quotedStatus = this.statuses().find(
-      s => s.reservesStock === false || s.code === 'QUOTE'
+      (s) => s.reservesStock === false || s.code === 'QUOTE'
     );
     const orderStatusId = asQuote && quotedStatus ? quotedStatus.id : 1;
 
@@ -323,31 +363,13 @@ private syncUrlAndLoad(): void {
       });
   }
 
-  getTotalQuantity(order: OrderResponseFull): number {
-    return order.items.reduce((sum, i) => sum + (i.quantity ?? 0), 0);
-  }
-
-  getPackedQuantity(order: OrderResponseFull): number {
-    return order.items
-      .filter(i => i.isPacked === true)
-      .reduce((sum, i) => sum + (i.quantity ?? 0), 0);
-  }
-  
-  getPaidAmount(order: OrderResponseFull): number {
-    return order.items.reduce((sum, i) => sum + (i.amountPaid ?? 0), 0);
-  }
-
-  
-getDaysElapsed(order: OrderResponseFull): number {
-    if (!order.createdAt) return 0;
-    const created = new Date(order.createdAt);
+  private computeDaysElapsed(createdAt: string | null | undefined): number {
+    if (!createdAt) return 0;
+    const created = new Date(createdAt);
     const now = new Date();
-    // normalizamos a medianoche para que cuente "días calendario"
-    // y no se vea afectado por la hora exacta de creación
     const createdMidnight = new Date(created.getFullYear(), created.getMonth(), created.getDate());
     const nowMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const diffMs = nowMidnight.getTime() - createdMidnight.getTime();
     return Math.max(0, Math.round(diffMs / (1000 * 60 * 60 * 24)));
   }
-  
 }

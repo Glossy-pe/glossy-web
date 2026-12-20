@@ -1,5 +1,5 @@
-import { Component, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../manager-features/authentication/services/auth.service';
 
 @Component({
@@ -8,15 +8,18 @@ import { AuthService } from '../../manager-features/authentication/services/auth
   imports: [RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './manager-layout.html',
   styleUrls: ['./manager-layout.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ManagerLayout {
-  openMenu = signal<'catalog' | 'sales' | 'customers' | null>(null);
+  sidebarOpen = signal(false);
+
   constructor(readonly authService: AuthService) {}
 
-  toggleMenu(menu: 'catalog' | 'sales' | 'customers'): void {
-    this.openMenu.update(current => current === menu ? null : menu);
+  toggleSidebar(): void {
+    this.sidebarOpen.update((open) => !open);
   }
 
-  closeMenu(): void { this.openMenu.set(null); }
-
+  closeSidebar(): void {
+    this.sidebarOpen.set(false);
+  }
 }

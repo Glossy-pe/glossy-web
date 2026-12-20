@@ -11,28 +11,15 @@
   </button>
 
   @if (product(); as p) {
-  <!-- Encabezado del producto -->
-  <!-- <div class="mb-6 flex flex-wrap items-center gap-3">
-      <h1 class="text-2xl font-bold text-gray-900">{{ p.name }}</h1>
-      <span class="rounded-md border px-2 py-0.5 text-[11px] font-medium"
-        [class]="p.active
-          ? 'bg-green-50 text-green-700 border-green-200'
-          : 'bg-gray-100 text-gray-600 border-gray-200'">
-        {{ p.active ? 'Activo' : 'Inactivo' }}
-      </span>
-      <span class="font-mono text-xs text-gray-400">ID #{{ p.id }}</span>
-    </div> -->
-
-  <!-- Imágenes + datos principales: van juntos porque se consultan juntos -->
+  <!-- Imágenes + datos principales -->
   <div class="grid grid-cols-1 gap-6 lg:grid-cols-5 lg:items-start">
     <div class="lg:col-span-3">
-      <app-product-main-detail [productId]="p.id" />
+      <app-product-main-detail [productId]="p.id" [initialProduct]="p" />
     </div>
 
     <div class="lg:col-span-2">
       <app-product-images-list [productId]="p.id" />
     </div>
-
   </div>
 
   <!-- Variantes -->
@@ -48,55 +35,67 @@
       <app-initial-product-setup [productId]="p.id" (completed)="onInitialSetupCompleted($event)" />
     } @else {
       @for (k of [variantsKey()]; track k) {
-        <app-variant-list [productId]="p.id" [showCreateAction]="false" />
+        <app-variant-list [productId]="p.id" [initialVariants]="variants()" [showCreateAction]="false" />
       }
 
-      <details class="rounded-xl border border-gray-200 bg-white shadow-sm">
+      <details class="rounded-xl border border-gray-200 bg-white shadow-sm"
+        (toggle)="stockEntryOpen.set($any($event.target).open)">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-gray-800">
           <span>Añadir stock</span>
           <span class="flex items-center gap-2 text-xs font-normal text-gray-500">Box completo o parcial <i aria-hidden="true">⌄</i></span>
         </summary>
-        <div class="border-t border-gray-100 p-3 sm:p-4">
-          @for (k of [stockEntryKey()]; track k) {
-            <app-product-stock-entry [productId]="p.id" (saved)="onStockEntrySaved()" />
-          }
-        </div>
+        @if (stockEntryOpen()) {
+          <div class="border-t border-gray-100 p-3 sm:p-4">
+            @for (k of [stockEntryKey()]; track k) {
+              <app-product-stock-entry [productId]="p.id" (saved)="onStockEntrySaved()" />
+            }
+          </div>
+        }
       </details>
 
       @for (k of [stockHistoryKey()]; track k) {
         <app-variant-stock-history [productId]="p.id" (boxConfigSaved)="onBoxConfigSaved()" />
       }
 
-      <details class="rounded-xl border border-gray-200 bg-white shadow-sm">
+      <details class="rounded-xl border border-gray-200 bg-white shadow-sm"
+        (toggle)="templatesOpen.set($any($event.target).open)">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-gray-800">
           <span>Plantillas de venta</span>
           <span class="text-xs font-normal text-gray-500">Fila de tonos, packs y precios especiales <i aria-hidden="true">⌄</i></span>
         </summary>
-        <div class="border-t border-gray-100 p-3 sm:p-4">
-          <app-box-presentation-section [productId]="p.id" />
-        </div>
+        @if (templatesOpen()) {
+          <div class="border-t border-gray-100 p-3 sm:p-4">
+            <app-box-presentation-section [productId]="p.id" />
+          </div>
+        }
       </details>
 
-      <details class="rounded-xl border border-gray-200 bg-white shadow-sm">
+      <details class="rounded-xl border border-gray-200 bg-white shadow-sm"
+        (toggle)="discountsOpen.set($any($event.target).open)">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-gray-800">
           <span>Gestión de descuentos</span>
           <span class="text-xs font-normal text-gray-500">Promociones por variante <i aria-hidden="true">⌄</i></span>
         </summary>
-        <div class="border-t border-gray-100 p-3 sm:p-4">
-          <app-product-discounts [productId]="p.id" />
-        </div>
+        @if (discountsOpen()) {
+          <div class="border-t border-gray-100 p-3 sm:p-4">
+            <app-product-discounts [productId]="p.id" />
+          </div>
+        }
       </details>
     }
   </div>
 
-  <details class="mt-6 rounded-xl border border-gray-200 bg-white shadow-sm">
+  <details class="mt-6 rounded-xl border border-gray-200 bg-white shadow-sm"
+    (toggle)="ordersOpen.set($any($event.target).open)">
     <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-gray-800">
       <span>Quién se lo llevó</span>
       <span class="flex items-center gap-2 text-xs font-normal text-gray-500">Ver órdenes relacionadas <i aria-hidden="true">⌄</i></span>
     </summary>
-    <div class="border-t border-gray-100 p-3 sm:p-4">
-      <app-product-orders [productId]="p.id" />
-    </div>
+    @if (ordersOpen()) {
+      <div class="border-t border-gray-100 p-3 sm:p-4">
+        <app-product-orders [productId]="p.id" />
+      </div>
+    }
   </details>
 
   } @else {

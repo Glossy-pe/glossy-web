@@ -69,7 +69,7 @@ export class ProductList implements OnInit {
   draftMinPrice = signal<string>('');
   draftMaxPrice = signal<string>('');
   minRating = signal<number | null>(null);
-  sort = signal('newest');
+  sort = signal('recommended');
   categories = signal<CategoryResponse[]>([]);
   brands = signal<BrandFilterOption[]>([]);
   priceBounds = signal<{ min: number | null; max: number | null }>({ min: null, max: null });
@@ -191,8 +191,8 @@ export class ProductList implements OnInit {
 
         const routeSort = qp.get('sort');
         this.sort.set(this.config.showSort
-          ? (routeSort === 'relevance' ? '' : routeSort ?? 'newest')
-          : 'newest');
+          ? (routeSort === 'relevance' ? 'recommended' : routeSort ?? 'recommended')
+          : 'recommended');
         const page = Number(qp.get('page') ?? 1);
         this.currentPage.set(Number.isInteger(page) && page > 0 ? page : 1);
         this.request$.next({ reset: true });
@@ -216,7 +216,7 @@ export class ProductList implements OnInit {
     this.sort.set(v);
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { sort: v || 'relevance', page: null },
+      queryParams: { sort: v === 'recommended' ? null : v, page: null },
       queryParamsHandling: 'merge',
     });
   }

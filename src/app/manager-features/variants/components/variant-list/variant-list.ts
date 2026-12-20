@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, signal, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
@@ -11,9 +11,11 @@ import { VariantRequest } from '../../models/variant.request';
   imports: [CommonModule, RouterLink],
   templateUrl: './variant-list.html',
   styleUrl: './variant-list.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VariantList implements OnInit {
   @Input({ required: true }) productId!: number;
+  @Input() initialVariants?: VariantResponse[] | null;
   @Input() showCreateAction = true;
 
   variants = signal<VariantResponse[]>([]);
@@ -37,7 +39,11 @@ export class VariantList implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.loadVariants();
+    if (this.initialVariants != null) {
+      this.variants.set(this.initialVariants);
+    } else {
+      this.loadVariants();
+    }
   }
 
   sortedVariants = computed(() =>

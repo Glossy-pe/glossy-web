@@ -32,11 +32,9 @@ import { OrderResponse } from '../../../orders/models/order-response.model';
 import { ManagerOrderItemResponseStructured } from '../../models/order-item-response-structured.model';
 import { OrderItemRequest } from '../../models/order-item-request.model';
 import { ProductService } from '../../../products/services/product.service';
-import { ProductResponseFull } from '../../../products/models/product-response-full.model';
+import { ProductPickerItem, ProductPickerVariant } from '../../../products/models/product-picker.model';
 import { BrandService } from '../../../brands/services/brand.service';
 import { BrandResponse } from '../../../brands/models/brand.model';
-import { VariantResponseFull } from '../../../variants/models/variant-response.full.mode';
-import { VariantResponse } from '../../../variants/models/variant-response';
 import { OrderItemKitPicker, PickedKitItem } from '../../../kits/components/order-item-kit-picker/order-item-kit-picker';
 import { CfImagePipe } from '../../../../../shared/pipes/cf-image.pipe';
 import { IMAGE_SIZES } from '../../../../../shared/utils/image-url';
@@ -89,9 +87,11 @@ private readonly boxService = inject(BoxPresentationService);
 readonly templates = signal<SaleTemplateResponse[]>([]);
 readonly loadingTemplates = signal(false);
   readonly failedImages = signal<ReadonlySet<string>>(new Set());
-  readonly variantsByProductId = signal<Record<number, VariantResponse[]>>({});
+  readonly variantsByProductId = signal<Record<number, ProductPickerVariant[]>>({});
   readonly loadingVariantProductIds = signal<ReadonlySet<number>>(new Set());
-  private readonly variantRequestVersions = new Map<number, number>();
+  private readonly templatesCache = new Map<number, SaleTemplateResponse[]>();
+  private brandsLoaded = false;
+  private variantBatchVersion = 0;
 
   /** Deuda pendiente de los items activos. */
   readonly pendingDebt = computed(() =>
@@ -208,9 +208,9 @@ readonly loadingTemplates = signal(false);
   readonly query = signal('');
   readonly brands = signal<BrandResponse[]>([]);
   readonly selectedBrandId = signal<number | undefined>(undefined);
-  readonly results = signal<ProductResponseFull[]>([]);
-  readonly selectedProduct = signal<ProductResponseFull | null>(null);
-  readonly selectedVariant = signal<VariantResponseFull | null>(null);
+  readonly results = signal<ProductPickerItem[]>([]);
+  readonly selectedProduct = signal<ProductPickerItem | null>(null);
+  readonly selectedVariant = signal<ProductPickerVariant | null>(null);
   readonly isSearching = signal(false);
   readonly searchError = signal(false);
 
@@ -221,11 +221,6 @@ readonly loadingTemplates = signal(false);
   );
 
   constructor() {
-    this.brandService
-      .getAll()
-      .pipe(catchError(() => of([] as BrandResponse[])), takeUntilDestroyed())
-      .subscribe((b) => this.brands.set(b));
-
     toObservable(
       computed(() => ({
         open: this.editMode(),
@@ -239,19 +234,15 @@ readonly loadingTemplates = signal(false);
           (a, b) => a.open === b.open && a.q === b.q && a.brandId === b.brandId,
         ),
         switchMap(({ open, q, brandId }) => {
-          if (!open) return of<ProductResponseFull[]>([]);
+          if (!open) return of<ProductPickerItem[]>([]);
 
           this.isSearching.set(true);
           this.searchError.set(false);
 
-          const call$ = q
-            ? this.productService.search(q, undefined, undefined, brandId)
-            : this.productService.getRecentOrdered(8, brandId);
-
-          return call$.pipe(
+          return this.productService.searchForPicker(q || undefined, brandId, q ? 20 : 8).pipe(
             catchError(() => {
               this.searchError.set(true);
-              return of<ProductResponseFull[]>([]);
+              return of<ProductPickerItem[]>([]);
             }),
             finalize(() => this.isSearching.set(false)),
           );
@@ -278,7 +269,9 @@ readonly loadingTemplates = signal(false);
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['orderItems']) {
       this.syncItems();
-      this.loadVariantsForItems();
+      if (this.editMode()) {
+        this.loadVariantsForItems();
+      }
     }
   }
 
@@ -368,6 +361,17 @@ readonly loadingTemplates = signal(false);
   startEditMode(): void {
     this.cancelMoveMode();
     this.editMode.set(true);
+    this.ensureBrandsLoaded();
+    this.loadVariantsForItems();
+  }
+
+  private ensureBrandsLoaded(): void {
+    if (this.brandsLoaded) return;
+    this.brandsLoaded = true;
+    this.brandService
+      .getAll()
+      .pipe(catchError(() => of([] as BrandResponse[])), takeUntilDestroyed(this.destroyRef))
+      .subscribe((b) => this.brands.set(b));
   }
 
   // ── Mover items a otra orden ─────────────────────────────────────
@@ -499,7 +503,7 @@ readonly loadingTemplates = signal(false);
     );
   }
 
-  variantsForItem(item: EditableManagerOrderItem): VariantResponse[] {
+  variantsForItem(item: EditableManagerOrderItem): ProductPickerVariant[] {
     const variants = item.productId ? this.variantsByProductId()[item.productId] ?? [] : [];
     return variants.filter(variant => variant.active || variant.id === item.productVariantId);
   }
@@ -524,36 +528,53 @@ readonly loadingTemplates = signal(false);
 
   private loadVariantsForItems(forceRefresh = false): void {
     const productIds = [...new Set(this.items().map(item => item.productId).filter((id): id is number => !!id))];
-    for (const productId of productIds) {
-      if (!forceRefresh && (this.variantsByProductId()[productId] || this.loadingVariantProductIds().has(productId))) continue;
-      if (forceRefresh) {
+    if (productIds.length === 0) return;
+
+    const currentMap = this.variantsByProductId();
+    const loadingSet = this.loadingVariantProductIds();
+    const targetIds = forceRefresh
+      ? productIds
+      : productIds.filter(id => !currentMap[id] && !loadingSet.has(id));
+
+    if (targetIds.length === 0) return;
+
+    if (forceRefresh) {
+      this.variantsByProductId.update(current => {
+        const next = { ...current };
+        for (const id of targetIds) delete next[id];
+        return next;
+      });
+    }
+
+    const version = ++this.variantBatchVersion;
+    this.loadingVariantProductIds.update(current => {
+      const next = new Set(current);
+      for (const id of targetIds) next.add(id);
+      return next;
+    });
+
+    this.productService.getVariantsBatch(targetIds)
+      .pipe(
+        catchError(() => of({} as Record<number, ProductPickerVariant[]>)),
+        finalize(() => {
+          this.loadingVariantProductIds.update(current => {
+            const next = new Set(current);
+            for (const id of targetIds) next.delete(id);
+            return next;
+          });
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(grouped => {
+        if (this.variantBatchVersion !== version) return;
         this.variantsByProductId.update(current => {
           const next = { ...current };
-          delete next[productId];
+          for (const id of targetIds) {
+            next[id] = grouped[id] ?? [];
+          }
           return next;
         });
-      }
-      const version = (this.variantRequestVersions.get(productId) ?? 0) + 1;
-      this.variantRequestVersions.set(productId, version);
-      this.loadingVariantProductIds.update(current => new Set(current).add(productId));
-      this.productService.getVariants(productId)
-        .pipe(
-          catchError(() => of([] as VariantResponse[])),
-          finalize(() => {
-            if (this.variantRequestVersions.get(productId) !== version) return;
-            this.loadingVariantProductIds.update(current => {
-              const next = new Set(current);
-              next.delete(productId);
-              return next;
-            });
-          }),
-          takeUntilDestroyed(this.destroyRef),
-        )
-        .subscribe(variants => {
-          if (this.variantRequestVersions.get(productId) !== version) return;
-          this.variantsByProductId.update(current => ({ ...current, [productId]: variants }));
-        });
-    }
+      });
   }
 
   onFieldChange(item: EditableManagerOrderItem): void {
@@ -687,7 +708,7 @@ readonly loadingTemplates = signal(false);
     this.templates.set([]);
   }
 
-  matchingVariants(product: ProductResponseFull): VariantResponseFull[] {
+  matchingVariants(product: ProductPickerItem): ProductPickerVariant[] {
     const q = this.query().trim().toLowerCase();
     if (!q) return [];
     return (product.variants ?? []).filter((v) =>
@@ -695,13 +716,13 @@ readonly loadingTemplates = signal(false);
     );
   }
 
-  isVariantMatchingQuery(variant: VariantResponseFull): boolean {
+  isVariantMatchingQuery(variant: ProductPickerVariant): boolean {
     const q = this.query().trim().toLowerCase();
     if (!q) return false;
     return (variant.toneName ?? '').toLowerCase().includes(q);
   }
 
-  quickAddVariant(product: ProductResponseFull, variant: VariantResponseFull, event: Event): void {
+  quickAddVariant(product: ProductPickerItem, variant: ProductPickerVariant, event: Event): void {
     event.stopPropagation();
     if (!this.isQuoted && variant.stock === 0) return;
     this.selectedProduct.set(product);
@@ -709,7 +730,7 @@ readonly loadingTemplates = signal(false);
     this.addItem();
   }
 
-selectProduct(product: ProductResponseFull): void {
+selectProduct(product: ProductPickerItem): void {
   const closing = this.selectedProduct()?.id === product.id;
   this.selectedProduct.set(closing ? null : product);
   this.selectedVariant.set(null);
@@ -718,19 +739,27 @@ selectProduct(product: ProductResponseFull): void {
 }
 
 private loadTemplates(productId: number): void {
+  const cached = this.templatesCache.get(productId);
+  if (cached) {
+    this.templates.set(cached);
+    this.loadingTemplates.set(false);
+    return;
+  }
+
   this.loadingTemplates.set(true);
   this.boxService.getTemplates(productId).pipe(
     catchError(() => of([] as SaleTemplateResponse[])),
     finalize(() => this.loadingTemplates.set(false)),
   ).subscribe(list => {
-    // Ignora la respuesta si el usuario ya abrió otro producto
+    const active = list.filter(t => t.active);
+    this.templatesCache.set(productId, active);
     if (this.selectedProduct()?.id === productId) {
-      this.templates.set(list.filter(t => t.active));
+      this.templates.set(active);
     }
   });
 }
 
-  selectVariant(variant: VariantResponseFull): void {
+  selectVariant(variant: ProductPickerVariant): void {
     this.selectedVariant.update((current) => (current?.id === variant.id ? null : variant));
   }
 
@@ -752,7 +781,7 @@ private loadTemplates(productId: number): void {
       isPacked: false,
       productName: product?.name ?? null,
       toneName: variant.toneName ?? null,
-      image: product?.images?.[0]?.url ?? null,
+      image: product?.mainImageUrl ?? null,
     } as unknown as ManagerOrderItemResponseStructured;
 
     this.items.update((list) => [...list, { ...this.toEditable(draft), isNew: true }]);
@@ -813,7 +842,7 @@ addTemplate(t: SaleTemplateResponse): void {
         isPacked: false,
         productName: product.name,
         toneName: i.toneName,
-        image: product.images?.[0]?.url ?? null,
+        image: product.mainImageUrl ?? null,
       } as unknown as ManagerOrderItemResponseStructured;
       return { ...this.toEditable(draft), isNew: true };
     }));
@@ -867,8 +896,8 @@ addTemplate(t: SaleTemplateResponse): void {
       .subscribe({
         next: (freshItems) => {
           this.items.set(freshItems.map((i) => this.toEditable(i)));
+          this.variantsByProductId.set({});
           this.exitEditMode();
-          this.loadVariantsForItems(true);
           this.changed.emit();
         },
         error: (err) => {

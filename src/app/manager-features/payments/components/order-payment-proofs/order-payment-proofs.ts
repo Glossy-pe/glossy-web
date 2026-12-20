@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, HostListener, Input, OnInit, inject
 import { DatePipe } from '@angular/common';
 import { finalize } from 'rxjs/operators';
 import { PaymentProof, PaymentProofService } from '../../services/payment-proof.service';
+import { CfImagePipe } from '../../../../../shared/pipes/cf-image.pipe';
 
 const MAX_WIDTH = 600;
 const QUALITY = 0.6;
 
 @Component({
   selector: 'app-order-payment-proofs',
-  imports: [DatePipe],
+  imports: [DatePipe, CfImagePipe],
   templateUrl: './order-payment-proofs.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

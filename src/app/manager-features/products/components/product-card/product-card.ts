@@ -1,20 +1,20 @@
-import { Component, Input, Output, EventEmitter, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, signal } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
+import { Router } from '@angular/router';
 import { ProductService } from '../../services/product.service';
-import { Router, RouterLink } from '@angular/router';
-import { ProductResponseFull } from '../../models/product-response-full.model';
+import { ProductSummary } from '../../models/product-summary.model';
+import { CfImagePipe } from '../../../../../shared/pipes/cf-image.pipe';
 
 @Component({
   selector: 'app-product-card',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CurrencyPipe, CfImagePipe],
   templateUrl: './product-card.html',
   styleUrl: './product-card.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductCard {
-
-  @Input({ required: true }) product!: ProductResponseFull;
+  @Input({ required: true }) product!: ProductSummary;
   @Output() deleted = new EventEmitter<number>();
 
   confirmingDelete = signal(false);
@@ -28,17 +28,6 @@ export class ProductCard {
 
   goToDetail(id: number): void {
     this.router.navigate(['/manager/products', id]);
-  }
-
-  get mainImageUrl(): string | null {
-    const images = this.product?.images ?? [];
-    if (images.length === 0) return null;
-
-    return images.find(img => img.mainImage)?.url ?? images[0].url;
-  }
-
-  getTotalStock(product: ProductResponseFull): number {
-    return (product.variants ?? []).reduce((sum, v) => sum + (v.stock ?? 0), 0);
   }
 
   requestDelete(): void {
@@ -66,5 +55,4 @@ export class ProductCard {
       },
     });
   }
-  
 }
