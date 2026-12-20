@@ -1,6 +1,6 @@
 import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, catchError, of, switchMap, tap } from 'rxjs';
 import { FullCalendarComponent, FullCalendarModule } from '@fullcalendar/angular';
 import {
@@ -10,7 +10,7 @@ import esLocale from '@fullcalendar/core/locales/es';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import listPlugin from '@fullcalendar/list';
-import interactionPlugin from '@fullcalendar/interaction';
+import interactionPlugin, { DateClickArg } from '@fullcalendar/interaction';
 import { Location } from '@angular/common';
 import { OrderService } from '../../services/order.service';
 import { OrderCalendarService } from '../../services/order-calendar.service';
@@ -30,6 +30,27 @@ function toLocal(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00`;
 }
+
+function toDateParam(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+const VIEW_TO_PARAM: Record<string, string> = {
+  dayGridMonth: 'month',
+  timeGridWeek: 'week',
+  timeGridDay: 'day',
+  listWeek: 'list',
+  listDay: 'listDay',
+};
+
+const PARAM_TO_VIEW: Record<string, string> = {
+  month: 'dayGridMonth',
+  week: 'timeGridWeek',
+  day: 'timeGridDay',
+  list: 'listWeek',
+  listDay: 'listDay',
+};
 
 /** Opciones que cambian según el tamaño de pantalla */
 function responsiveOptions(mobile: boolean): CalendarOptions {
@@ -69,10 +90,14 @@ export class OrderCalendar {
   private api = inject(OrderCalendarService);
   private orderService = inject(OrderService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
   private location = inject(Location);
   private calendar = viewChild(FullCalendarComponent);
   private mq = window.matchMedia(MOBILE_QUERY);
+
+  private readonly initialViewParam = this.resolveInitialView();
+  private readonly initialDateParam = this.resolveInitialDate();
 
   private range$ = new Subject<{ from: string; to: string }>();
 
@@ -94,13 +119,16 @@ export class OrderCalendar {
   calendarOptions = signal<CalendarOptions>({
     plugins: [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin],
     locale: esLocale,
-    initialView: this.mq.matches ? 'listWeek' : 'dayGridMonth',
+    initialView: this.initialViewParam,
+    initialDate: this.initialDateParam,
     firstDay: 1,
-    buttonText: { today: 'Hoy', month: 'Mes', week: 'Semana', day: 'Día', list: 'Lista' },
+    buttonText: { today: 'Hoy', month: 'Mes', week: 'Semana', day: 'Día', list: 'Lista', listDay: 'Lista día' },
     allDaySlot: false,
     nowIndicator: true,
     scrollTime: '08:00:00',
-    navLinks: true, // tocar el número de un día abre la vista Día
+    navLinks: true,
+    navLinkDayClick: (date: Date) => this.openDayList(date),
+    dateClick: (info: DateClickArg) => this.openDayList(info.date),
     moreLinkText: (n) => `+${n} más`,
     eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
     editable: true,
@@ -109,11 +137,14 @@ export class OrderCalendar {
       listWeek: {
         eventContent: (arg: EventContentArg) => this.renderListEvent(arg),
       },
+      listDay: {
+        eventContent: (arg: EventContentArg) => this.renderListEvent(arg),
+      },
     },
     datesSet: (arg) => this.onDatesSet(arg),
     eventClick: (info) => {
-    info.jsEvent.preventDefault();
-    this.openOrderInNewTab(info.event.id);
+      info.jsEvent.preventDefault();
+      this.openOrderInNewTab(info.event.id);
     },
     eventDrop: (info) => this.onEventDrop(info.event, info.revert),
     ...responsiveOptions(this.mq.matches),
@@ -276,9 +307,41 @@ export class OrderCalendar {
     }
   }
 
+  private resolveInitialView(): string {
+    const viewParam = this.route.snapshot.queryParamMap.get('view');
+    if (viewParam && PARAM_TO_VIEW[viewParam]) {
+      return PARAM_TO_VIEW[viewParam];
+    }
+    return this.mq.matches ? 'listWeek' : 'dayGridMonth';
+  }
+
+  private resolveInitialDate(): string | undefined {
+    const dateParam = this.route.snapshot.queryParamMap.get('date');
+    return dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : undefined;
+  }
+
+  private openDayList(date: Date): void {
+    const api = this.calendar()?.getApi();
+    if (!api) return;
+    api.changeView('listDay', date);
+  }
+
   private onDatesSet(arg: DatesSetArg): void {
     // En vista mes, start/end incluye los días de relleno del mes anterior/siguiente
     this.range$.next({ from: toLocal(arg.start), to: toLocal(arg.end) });
+
+    const viewParam = VIEW_TO_PARAM[arg.view.type] ?? arg.view.type;
+    const dateParam = toDateParam(arg.view.currentStart);
+    const currentView = this.route.snapshot.queryParamMap.get('view');
+    const currentDate = this.route.snapshot.queryParamMap.get('date');
+    if (currentView !== viewParam || currentDate !== dateParam) {
+      this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { view: viewParam, date: dateParam },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
   }
 
   private onEventDrop(event: EventApi, revert: () => void): void {

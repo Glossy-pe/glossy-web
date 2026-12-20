@@ -35,6 +35,7 @@ export class VariantStockHistoryComponent {
   showInitialSetup = signal(false);
   initialBoxUnits = signal<number | null>(null);
   initialBoxCost = signal<number | null>(null);
+  boxCostManuallyEdited = signal(false);
   initialBoxMode = signal<'MIXED_TONES' | 'SINGLE_TONE'>('MIXED_TONES');
   savingInitialSetup = signal(false);
   initialSetupNotice = signal('');
@@ -60,7 +61,11 @@ export class VariantStockHistoryComponent {
           if (firstLostVariant) this.foundVariantId.set(firstLostVariant.id);
           else if (this.foundVariantId() === null && result.variants.length) this.foundVariantId.set(result.variants[0].id);
           this.initialBoxUnits.set(result.boxUnits);
-          this.initialBoxCost.set(result.costPerBox);
+          this.boxCostManuallyEdited.set(result.costPerBox != null);
+          const suggestedCost = result.costPerBox == null
+            ? this.suggestedBoxCost(result.boxUnits, result)
+            : result.costPerBox;
+          this.initialBoxCost.set(suggestedCost);
           this.initialBoxMode.set(result.boxMode ?? 'MIXED_TONES');
           this.showInitialSetup.set(!result.boxConfigurationStored || !result.boxUnits || result.costPerBox == null);
           this.currentPage.update(page => Math.min(page, this.pageCount() - 1));
@@ -73,6 +78,34 @@ export class VariantStockHistoryComponent {
           this.error.set(err?.error?.message ?? 'No se pudo cargar el historial del stock.');
         },
       });
+  }
+
+  firstNonZeroVariantCost(history: VariantStockHistory): number | null {
+    const active = history.variants.find(v => !v.deleted && v.cost != null && v.cost > 0);
+    if (active?.cost != null) return active.cost;
+    const any = history.variants.find(v => v.cost != null && v.cost > 0);
+    return any?.cost ?? null;
+  }
+
+  suggestedBoxCost(units: number | null, history: VariantStockHistory): number | null {
+    if (!units || units <= 0) return null;
+    const unitCost = this.firstNonZeroVariantCost(history);
+    if (unitCost == null) return null;
+    return Math.round(units * unitCost * 100) / 100;
+  }
+
+  onInitialBoxUnitsInput(raw: string, history: VariantStockHistory): void {
+    const units = raw === '' ? null : +raw;
+    this.initialBoxUnits.set(units);
+    if (history.costPerBox == null && !this.boxCostManuallyEdited()) {
+      this.initialBoxCost.set(this.suggestedBoxCost(units, history));
+    }
+  }
+
+  onInitialBoxCostInput(raw: string): void {
+    const value = raw === '' ? null : +raw;
+    this.initialBoxCost.set(value);
+    this.boxCostManuallyEdited.set(value != null);
   }
 
   available(batch: VariantStockHistoryBatch): number {

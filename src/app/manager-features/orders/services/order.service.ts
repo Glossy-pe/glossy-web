@@ -85,13 +85,25 @@ export class OrderService {
     );
   }
 
-  search(q?: string, excludeOrderId?: number, limit = 15): Observable<OrderResponse[]> {
+  search(
+    q?: string,
+    excludeOrderId?: number,
+    limit = 15,
+    customerId?: number | null,
+    customerName?: string | null
+  ): Observable<OrderResponse[]> {
     let params = new HttpParams().set('limit', limit);
     if (q?.trim()) {
       params = params.set('q', q.trim());
     }
     if (excludeOrderId != null) {
       params = params.set('excludeOrderId', excludeOrderId);
+    }
+    if (customerId != null) {
+      params = params.set('customerId', customerId);
+    }
+    if (customerName?.trim()) {
+      params = params.set('customerName', customerName.trim());
     }
     return this.http.get<OrderResponse[]>(`${this.baseUrl}/search`, { params });
   }

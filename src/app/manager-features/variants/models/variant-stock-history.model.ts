@@ -13,6 +13,7 @@ export interface VariantStockHistoryVariant {
   id: number;
   toneName: string;
   toneCode: string;
+  cost?: number | null;
   stock: number;
   active?: boolean;
   deleted?: boolean;

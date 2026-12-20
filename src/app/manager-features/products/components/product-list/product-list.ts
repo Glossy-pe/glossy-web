@@ -31,10 +31,11 @@ export class ProductList implements OnInit, OnDestroy {
   pageSize      = signal(12);
 
   // Filtros
-  query      = signal('');
-  categoryId = signal<number | null>(null);
-  sort       = signal('newest');
-  categories = signal<CategoryResponse[]>([]);
+  query            = signal('');
+  categoryId       = signal<number | null>(null);
+  sort             = signal('newest');
+  missingBoxConfig = signal(false);
+  categories       = signal<CategoryResponse[]>([]);
 
   pageNumbers = computed<(number | 'ellipsis')[]>(() => {
     const total = this.totalPages();
@@ -88,6 +89,7 @@ export class ProductList implements OnInit, OnDestroy {
           this.categoryId() ?? undefined,
           q.length >= 2 ? q : undefined,
           this.sort() || undefined,
+          this.missingBoxConfig() || undefined,
         ).pipe(
           map(res => ({ res, ok: true, scrollTop: !!scrollTop })),
           catchError(() => of({ res: null as PageResponse<ProductSummary> | null, ok: false, scrollTop: false })),
@@ -144,6 +146,11 @@ export class ProductList implements OnInit, OnDestroy {
   selectCategory(id: number | null): void {
     if (this.categoryId() === id) return;
     this.categoryId.set(id);
+    this.request$.next({ page: 1 });
+  }
+
+  toggleMissingBoxConfig(): void {
+    this.missingBoxConfig.update((v) => !v);
     this.request$.next({ page: 1 });
   }
 

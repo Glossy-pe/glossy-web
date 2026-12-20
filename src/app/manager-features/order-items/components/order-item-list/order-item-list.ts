@@ -256,10 +256,12 @@ readonly loadingTemplates = signal(false);
         debounceTime(200),
         tap(() => this.searchingOrders.set(true)),
         switchMap((q) =>
-          this.orderService.search(q, this.orderId, 15).pipe(
-            catchError(() => of([] as OrderResponse[])),
-            finalize(() => this.searchingOrders.set(false)),
-          ),
+          this.orderService
+            .search(q, this.orderId, 15, this.currentCustomerId, this.currentCustomerName)
+            .pipe(
+              catchError(() => of([] as OrderResponse[])),
+              finalize(() => this.searchingOrders.set(false)),
+            ),
         ),
         takeUntilDestroyed(),
       )
@@ -448,6 +450,15 @@ readonly loadingTemplates = signal(false);
     }
     if (!this.currentCustomerName?.trim() || !order.customerName?.trim()) return false;
     return this.currentCustomerName.trim().toLowerCase() === order.customerName.trim().toLowerCase();
+  }
+
+  isNameMatch(order: OrderResponse): boolean {
+    if (this.isSameCustomer(order)) return false;
+    const current = this.currentCustomerName?.trim().toLowerCase().replace(/\s+/g, '');
+    if (!current || current.length < 3) return false;
+    const otherName = (order.customerName ?? '').toLowerCase().replace(/\s+/g, '');
+    const otherAlias = (order.customerAlias ?? '').toLowerCase().replace(/\s+/g, '');
+    return otherName.includes(current) || otherAlias.includes(current);
   }
 
   confirmMoveItems(): void {
