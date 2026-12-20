@@ -1,30 +1,60 @@
-<section class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-  <div class="mb-3 flex items-center justify-between gap-3">
+<details class="mt-4 rounded-xl border border-gray-200 bg-white shadow-sm"
+  (toggle)="onToggle($any($event.target).open)">
+  <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
     <div>
       <h2 class="text-sm font-bold text-gray-900">Historial de la orden</h2>
-      <p class="mt-0.5 text-xs text-gray-500">Cambios registrados desde que se habilitó este historial.</p>
+      <p class="mt-0.5 text-xs text-gray-500">Haz clic para consultar los cambios registrados.</p>
     </div>
-    <button type="button" (click)="load(orderId())" [disabled]="loading()" class="shrink-0 rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-50 disabled:opacity-50">
-      {{ loading() ? 'Cargando…' : 'Actualizar' }}
-    </button>
-  </div>
-  @if (error()) {
-    <p role="alert" class="rounded-lg bg-red-50 p-3 text-xs text-red-700">{{ error() }}</p>
-  } @else if (loading() && !events().length) {
-    <p class="text-xs text-gray-500">Cargando historial…</p>
-  } @else if (!events().length) {
-    <p class="rounded-lg border border-dashed border-gray-200 p-4 text-center text-xs text-gray-500">Aún no se han registrado cambios.</p>
-  } @else {
-    <ol class="relative ml-1 space-y-0 border-l border-gray-200">
-      @for (event of events(); track event.id) {
-        <li class="relative pb-4 pl-5 last:pb-0">
-          <span class="absolute -left-[5px] top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-indigo-500 ring-1 ring-indigo-200"></span>
-          <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-            <p class="text-xs font-semibold text-gray-800">{{ title(event.eventType) }}@if (event.orderItemId) { <span class="font-normal text-gray-500"> · producto #{{ event.orderItemId }}</span> }</p>
-            <time class="shrink-0 text-[10px] text-gray-400">{{ event.occurredAt | date:'dd/MM/yyyy HH:mm' }}</time>
-          </div>
-        </li>
+    <span class="shrink-0 text-xs font-medium text-gray-400">{{ isOpen() ? 'Ocultar ▴' : 'Ver historial ▾' }}</span>
+  </summary>
+
+  @if (isOpen()) {
+    <div class="border-t border-gray-100 p-4 sm:p-5">
+      <div class="mb-3 flex justify-end">
+        <button type="button" (click)="load(orderId())" [disabled]="loading()"
+          class="shrink-0 rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-50 disabled:opacity-50">
+          {{ loading() ? 'Cargando…' : 'Actualizar' }}
+        </button>
+      </div>
+
+      @if (error()) {
+        <p role="alert" class="rounded-lg bg-red-50 p-3 text-xs text-red-700">{{ error() }}</p>
+      } @else if (loading() && !events().length) {
+        <p class="text-xs text-gray-500">Cargando historial…</p>
+      } @else if (!events().length) {
+        <p class="rounded-lg border border-dashed border-gray-200 p-4 text-center text-xs text-gray-500">
+          Aún no se han registrado cambios.
+        </p>
+      } @else {
+        <ol class="relative ml-1 space-y-0 border-l border-gray-200">
+          @for (event of events(); track event.id) {
+            <li class="relative pb-4 pl-5 last:pb-0">
+              <span class="absolute -left-[5px] top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-indigo-500 ring-1 ring-indigo-200"></span>
+              <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+                <p class="text-xs font-semibold text-gray-800">
+                  {{ title(event.eventType) }}
+                  @if (event.productId && event.productName) {
+                    <span class="font-normal text-gray-400"> · </span>
+                    <a [routerLink]="['/manager/products', event.productId]"
+                      [title]="event.productName"
+                      class="font-medium text-indigo-600 hover:underline">
+                      {{ shortProductName(event.productName) }}
+                    </a>
+                    @if (event.toneName) {
+                      <span class="font-normal text-gray-500"> ({{ event.toneName }})</span>
+                    }
+                  } @else if (event.productName) {
+                    <span class="font-normal text-gray-500" [title]="event.productName">
+                      · {{ shortProductName(event.productName) }}
+                    </span>
+                  }
+                </p>
+                <time class="shrink-0 text-[10px] text-gray-400">{{ event.occurredAt | date:'dd/MM/yyyy HH:mm' }}</time>
+              </div>
+            </li>
+          }
+        </ol>
       }
-    </ol>
+    </div>
   }
-</section>
+</details>

@@ -42,12 +42,14 @@ export class ProductService {
     size: number = 12,
     categoryId?: number,
     q?: string,
-    sort?: string
+    sort?: string,
+    missingBoxConfig?: boolean
   ): Observable<PageResponse<ProductSummary>> {
-    const params: Record<string, string | number> = { page, size };
+    const params: Record<string, string | number | boolean> = { page, size };
     if (categoryId != null) params['categoryId'] = categoryId;
     if (q?.trim()) params['q'] = q.trim();
     if (sort) params['sort'] = sort;
+    if (missingBoxConfig) params['missingBoxConfig'] = true;
     return this.http.get<PageResponse<ProductSummary>>(`${this.baseUrl}/summary`, { params });
   }
 

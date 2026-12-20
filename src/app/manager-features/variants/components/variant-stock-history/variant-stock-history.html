@@ -49,13 +49,18 @@
           <div class="mt-3 grid gap-3 sm:grid-cols-3">
             <label class="text-xs font-medium text-gray-700">Unidades por box
               <input type="number" min="1" [value]="initialBoxUnits() ?? ''"
-                (input)="initialBoxUnits.set($any($event.target).value === '' ? null : +$any($event.target).value)"
+                (input)="onInitialBoxUnitsInput($any($event.target).value, data)"
                 class="mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm" />
             </label>
             <label class="text-xs font-medium text-gray-700">Costo por box completo (S/)
               <input type="number" min="0" step="0.01" [value]="initialBoxCost() ?? ''"
-                (input)="initialBoxCost.set($any($event.target).value === '' ? null : +$any($event.target).value)"
+                (input)="onInitialBoxCostInput($any($event.target).value)"
                 class="mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm" />
+              @if (data.costPerBox == null && !boxCostManuallyEdited() && suggestedBoxCost(initialBoxUnits(), data) != null) {
+                <span class="mt-1 block text-[11px] font-normal text-indigo-700">
+                  Sugerido: {{ initialBoxUnits() }} × S/ {{ firstNonZeroVariantCost(data) | number:'1.2-2' }}
+                </span>
+              }
             </label>
             <label class="text-xs font-medium text-gray-700">Distribución del box
               <select [value]="initialBoxMode()" (change)="initialBoxMode.set($any($event.target).value)"

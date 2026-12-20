@@ -1,3 +1,5 @@
+import { OrderStatusResponse } from './order-status-response.model';
+
 export interface OrderResponse {
   id: number;
   customerId: number | null;
@@ -10,6 +12,7 @@ export interface OrderResponse {
   description: string;
   orderCode: string;
   orderStatusId: number;
+  orderStatus?: OrderStatusResponse | null;
   costTotal: number;
   total: number;
   publicToken: string;
