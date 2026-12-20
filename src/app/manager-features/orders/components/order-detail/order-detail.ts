@@ -1,4 +1,4 @@
-import { Component, OnInit, signal, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -21,6 +21,7 @@ import { OrderHistory } from '../order-history/order-history';
   imports: [CommonModule, ReactiveFormsModule, OrderItemList, OrderMainDetail, OrderPaymentProofs, OrderHistory],
   templateUrl: './order-detail.html',
   styleUrl: './order-detail.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrderDetail implements OnInit {
   order    = signal<OrderResponseFull | null>(null);
@@ -105,7 +106,6 @@ loadOrder(): void {
     .pipe(finalize(() => this.isLoading.set(false)))
     .subscribe({
       next: o => {
-        console.log('Respuesta de getFullById:', o);
         this.order.set(o);
       },
       error: err => {

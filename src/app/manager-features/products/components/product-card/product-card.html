@@ -1,22 +1,28 @@
 <div
-  class="group relative flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-md"
+  class="group relative flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-shadow duration-200 hover:border-gray-300 hover:shadow-md"
   [class.opacity-60]="!product.active">
 
-  @let stock = getTotalStock(product);
-  @let variantCount = product.variants?.length ?? 0;
+  @let stock = product.totalStock;
+  @let variantCount = product.variantCount;
 
   <!-- Cabecera: Imagen -->
-  <div class="relative aspect-[16/10] w-full overflow-hidden bg-gray-50 border-b border-gray-100">
-    @if (mainImageUrl; as url) {
-    <img [src]="url" [alt]="product.name"
-      class="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.04]" />
+  <div class="relative aspect-[16/10] w-full overflow-hidden border-b border-gray-100 bg-gray-50">
+    @if (product.mainImageUrl; as url) {
+      <img
+        [src]="url | cfImage:400"
+        [alt]="product.name"
+        loading="lazy"
+        decoding="async"
+        width="400"
+        height="250"
+        class="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.04]" />
     } @else {
-    <div class="flex h-full w-full items-center justify-center">
-      <svg class="h-9 w-9 text-gray-300" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round"
-          d="M20.25 7.5l-8.25-4.5L3.75 7.5m16.5 0l-8.25 4.5m8.25-4.5v9l-8.25 4.5m0-9L3.75 7.5m8.25 4.5v9m-8.25-13.5v9l8.25 4.5" />
-      </svg>
-    </div>
+      <div class="flex h-full w-full items-center justify-center">
+        <svg class="h-9 w-9 text-gray-300" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M20.25 7.5l-8.25-4.5L3.75 7.5m16.5 0l-8.25 4.5m8.25-4.5v9l-8.25 4.5m0-9L3.75 7.5m8.25 4.5v9m-8.25-13.5v9l8.25 4.5" />
+        </svg>
+      </div>
     }
 
     <!-- Activo / Inactivo -->
@@ -27,22 +33,22 @@
       {{ product.active ? 'Activo' : 'Inactivo' }}
     </span>
 
-    <!-- Alerta de stock, solo cuando hay algo que avisar -->
+    <!-- Alerta de stock -->
     @if (stock <= 0) {
-    <span class="absolute left-2 top-2 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700">
-      Agotado
-    </span>
+      <span class="absolute left-2 top-2 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700">
+        Agotado
+      </span>
     } @else if (stock < 5) {
-    <span class="absolute left-2 top-2 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
-      Stock bajo
-    </span>
+      <span class="absolute left-2 top-2 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
+        Stock bajo
+      </span>
     }
 
-    <!-- SKU / categoría -->
+    <!-- SKU / etiqueta -->
     @if (product.label) {
-    <span class="absolute left-2 bottom-2 rounded bg-gray-900/80 px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider text-white backdrop-blur-sm">
-      {{ product.label }}
-    </span>
+      <span class="absolute bottom-2 left-2 rounded bg-gray-900/85 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-white">
+        {{ product.label }}
+      </span>
     }
   </div>
 
@@ -52,31 +58,30 @@
       <div class="mb-0.5 flex items-center justify-between gap-1">
         <span class="font-mono text-[10px] text-gray-400">#{{ product.id }}</span>
         @if (variantCount > 1) {
-        <span class="truncate text-[10px] text-gray-400">{{ variantCount }} var.</span>
+          <span class="truncate text-[10px] text-gray-400">{{ variantCount }} var.</span>
         }
       </div>
       <h3 class="mb-1 line-clamp-2 text-xs font-bold leading-snug text-gray-900 sm:line-clamp-1 sm:text-sm">
-  <a
-    [href]="'/manager/products/' + product.id"
-    target="_blank"
-    rel="noopener noreferrer"
-    class="block hover:underline"
-    [title]="product.name">
-    {{ product.name }}
-  </a>
-
-</h3>
+        <a
+          [href]="'/manager/products/' + product.id"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="block hover:underline"
+          [title]="product.name">
+          {{ product.name }}
+        </a>
+      </h3>
       <p class="hidden line-clamp-2 text-xs leading-normal text-gray-500 sm:block">
         {{ product.description }}
       </p>
     </div>
 
-    <!-- Lo que importa para administrar: precio y stock -->
+    <!-- Precio y stock -->
     <div class="mb-2.5 grid grid-cols-2 gap-1.5 border-t border-gray-100 pt-2 text-center sm:mb-4 sm:gap-2 sm:pt-3">
       <div class="rounded bg-gray-50 p-1 sm:p-1.5">
         <span class="block text-[9px] font-medium uppercase tracking-wider text-gray-400 sm:text-[10px]">Precio</span>
         <span class="text-[11px] font-bold text-gray-800 sm:text-xs">
-          {{ product.variants?.[0]?.price != null ? (product.variants[0].price | currency:'PEN':'symbol-narrow') : 'N/D' }}
+          {{ product.minPrice != null ? (product.minPrice | currency:'PEN':'symbol-narrow') : 'N/D' }}
         </span>
       </div>
       <div class="rounded p-1 sm:p-1.5"
@@ -93,7 +98,6 @@
       </div>
     </div>
 
-    <!-- Acciones -->
     <!-- Acciones -->
     @if (!confirmingDelete()) {
       <div class="flex gap-1.5 sm:gap-2">

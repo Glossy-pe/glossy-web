@@ -1,13 +1,15 @@
-import { Component, computed, ElementRef, HostListener, Input, signal, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, HostListener, Input, signal, ViewChild } from '@angular/core';
 import { VariantImageResponse } from '../../models/variant-image-response.model';
 import { VariantImageService } from '../../services/variant-image.service';
+import { CfImagePipe } from '../../../../../shared/pipes/cf-image.pipe';
 import { forkJoin } from 'rxjs';
 
 @Component({
   selector: 'app-variant-images-list',
-  imports: [],
+  imports: [CfImagePipe],
   templateUrl: './variant-images-list.html',
   styleUrl: './variant-images-list.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VariantImagesList {
   @Input({ required: true }) variantId!: number;

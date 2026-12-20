@@ -1,9 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { GuestAuthService } from '../../../account/services/guest-auth.service';
+import { CfImagePipe } from '../../../../../shared/pipes/cf-image.pipe';
 import {
   ProductReviewService,
   ProductReviewSummary,
@@ -13,8 +14,9 @@ import {
 @Component({
   selector: 'app-product-reviews',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, CfImagePipe],
   templateUrl: './product-reviews.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductReviewsComponent {
   productId = input.required<number>();

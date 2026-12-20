@@ -224,8 +224,8 @@
         <button type="button" class="flex w-full items-center gap-2 p-1.5 text-left" [attr.aria-expanded]="isOpen"
           (click)="selectProduct(product)">
           <div class="h-10 w-10 flex-shrink-0 overflow-hidden rounded-md bg-gray-100">
-            @if (product.images?.[0]?.url; as imageUrl) {
-            <img [src]="imageUrl | cfImage:miniWidth" [alt]="product.name" loading="lazy"
+            @if (product.mainImageUrl; as imageUrl) {
+            <img [src]="imageUrl | cfImage:miniWidth" [alt]="product.name" loading="lazy" decoding="async"
   class="h-full w-full object-cover" />
             } @else {
             <span class="flex h-full w-full items-center justify-center text-lg text-gray-300"
@@ -239,7 +239,7 @@
               <span class="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-600">
                 {{ product.brandName || 'Genérica' }}
               </span>
-              <span>{{ product.variants?.length ?? 0 }} variante(s)</span>
+              <span>{{ product.variants.length }} variante(s)</span>
             </div>
             @let matches = matchingVariants(product);
             @if (matches.length > 0 && !isOpen) {
@@ -361,7 +361,7 @@
         }
         @let img = imageOf(item);
         @if (img && !failedImages().has(img)) {
-        <img [src]="img | cfImage:thumbWidth" [alt]="item.productName" loading="lazy"
+        <img [src]="img | cfImage:thumbWidth" [alt]="item.productName" loading="lazy" decoding="async"
   class="h-28 w-full object-cover"
   [class.grayscale]="item.pendingDelete" (error)="onImageError(img)" />
         } @else {

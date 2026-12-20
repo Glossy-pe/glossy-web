@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { PRODUCT_VIEW_CONFIG } from '../../../../public-features/products/config/product-view.config';
 import { CartService } from '../../../../public-features/cart/services/cart.service';
 import { GuestAuthService } from '../../../../public-features/account/services/guest-auth.service';
+import { CfImagePipe } from '../../../../../shared/pipes/cf-image.pipe';
 
 interface Flake {
   x: number;
@@ -17,7 +18,7 @@ const SNOW_KEY = 'glossy-snow';
 
 @Component({
   selector: 'app-nav-bar',
-  imports: [RouterLink],
+  imports: [RouterLink, CfImagePipe],
   templateUrl: './nav-bar.html',
   styleUrl: './nav-bar.scss',
 })

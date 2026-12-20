@@ -2,16 +2,32 @@
 
   <!-- Header -->
   <div class="mb-4 flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-3.5 sm:mb-6 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-    <h1 class="text-xl font-bold text-gray-900 sm:text-2xl">Productos</h1>
+    <div class="flex items-baseline gap-2.5">
+      <h1 class="text-xl font-bold text-gray-900 sm:text-2xl">Productos</h1>
+      @if (!loading() || totalElements() > 0) {
+        <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">
+          {{ totalElements() }}
+        </span>
+      }
+    </div>
 
-    <div class="flex items-center gap-2 sm:gap-3">
-      <select [ngModel]="sort()" (ngModelChange)="onSortChange($event)"
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+      <select [ngModel]="sort()" (ngModelChange)="onSortChange($event)" aria-label="Ordenar productos"
         class="flex-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 outline-none focus:border-black cursor-pointer sm:flex-none">
         <option value="">Relevancia</option>
         <option value="newest">Más nuevos</option>
         <option value="oldest">Más antiguos</option>
         <option value="price_asc">Menor precio</option>
         <option value="price_desc">Mayor precio</option>
+        <option value="stock_asc">Menor stock</option>
+        <option value="stock_desc">Mayor stock</option>
+      </select>
+
+      <select [ngModel]="pageSize()" (ngModelChange)="onPageSizeChange($event)" aria-label="Productos por página"
+        class="rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-xs font-medium text-gray-600 outline-none focus:border-black cursor-pointer">
+        <option [ngValue]="12">12 / pág.</option>
+        <option [ngValue]="24">24 / pág.</option>
+        <option [ngValue]="36">36 / pág.</option>
       </select>
 
       <button (click)="openModal()"
@@ -32,9 +48,9 @@
         <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
       </svg>
       <input type="text" [ngModel]="query()" (ngModelChange)="onQueryChange($event)"
-        placeholder="Buscar productos..."
+        placeholder="Buscar por nombre, tono, etiqueta o #ID..."
         class="w-full rounded-xl border border-gray-200 bg-white py-3 pl-10 pr-10 text-sm shadow-sm
-               outline-none focus:border-black focus:ring-1 focus:ring-black"/>
+               outline-none focus:border-black focus:ring-1 focus:ring-black" />
       @if (query()) {
         <button type="button" (click)="onQueryChange('')" aria-label="Limpiar búsqueda"
           class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 transition hover:text-gray-600">
@@ -62,14 +78,10 @@
     </div>
 
     <!-- Grid: 2 columnas en móvil -->
-    <div class="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-      @for (product of products(); track product.id) {
-        <app-product-card [product]="product" (deleted)="onProductDeleted($event)" />
-      }
-
-      <!-- Skeletons iniciales -->
+    <div class="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4"
+      [class.opacity-60]="loading() && products().length > 0">
       @if (loading() && products().length === 0) {
-        @for (i of [1,2,3,4,5,6,7,8]; track i) {
+        @for (i of skeletonItems; track i) {
           <div class="animate-pulse overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
             <div class="aspect-[16/10] w-full bg-gray-200"></div>
             <div class="p-4">
@@ -78,6 +90,10 @@
               <div class="h-3 w-full rounded bg-gray-200"></div>
             </div>
           </div>
+        }
+      } @else {
+        @for (product of products(); track product.id) {
+          <app-product-card [product]="product" (deleted)="onProductDeleted($event)" />
         }
       }
     </div>
@@ -94,17 +110,6 @@
       </div>
     }
 
-    <!-- Sentinel scroll infinito -->
-    @if (!loading() && hasMore()) {
-      <div #sentinel class="h-1"></div>
-    }
-
-    @if (loading() && products().length > 0) {
-      <div class="flex justify-center py-8">
-        <div class="h-6 w-6 animate-spin rounded-full border-2 border-black border-t-transparent"></div>
-      </div>
-    }
-
     @if (error()) {
       <div role="alert" class="flex flex-col items-center gap-3 py-10 text-center">
         <p class="text-sm font-medium text-gray-700">Ocurrió un error al cargar los productos</p>
@@ -115,8 +120,44 @@
       </div>
     }
 
-    @if (!hasMore() && !loading() && products().length > 0) {
-      <p class="py-8 text-center text-xs text-gray-400">— No hay más productos —</p>
+    <!-- Paginación -->
+    @if (totalPages() > 1 && !error()) {
+      <nav class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3"
+        aria-label="Paginación de productos">
+        <span class="text-xs text-gray-500">
+          Página <strong class="text-gray-800">{{ currentPage() }}</strong> de <strong class="text-gray-800">{{ totalPages() }}</strong>
+          · {{ totalElements() }} productos
+        </span>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" (click)="goToPage(currentPage() - 1)"
+            [disabled]="currentPage() <= 1 || loading()"
+            class="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">
+            Anterior
+          </button>
+
+          @for (item of pageNumbers(); track $index) {
+            @if (item === 'ellipsis') {
+              <span class="px-1.5 text-xs text-gray-400">…</span>
+            } @else {
+              <button type="button" (click)="goToPage(item)"
+                [disabled]="loading()"
+                [attr.aria-current]="item === currentPage() ? 'page' : null"
+                [class]="item === currentPage()
+                  ? 'h-8 min-w-8 rounded-lg bg-black px-2 text-xs font-semibold text-white'
+                  : 'h-8 min-w-8 rounded-lg border border-gray-200 bg-white px-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-40'">
+                {{ item }}
+              </button>
+            }
+          }
+
+          <button type="button" (click)="goToPage(currentPage() + 1)"
+            [disabled]="currentPage() >= totalPages() || loading()"
+            class="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">
+            Siguiente
+          </button>
+        </div>
+      </nav>
     }
   </div>
 

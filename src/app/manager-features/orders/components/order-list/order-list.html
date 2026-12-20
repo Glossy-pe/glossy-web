@@ -42,7 +42,7 @@
   }
 
   <div class="mb-4">
-    <input #searchInput type="text" placeholder="Buscar por cliente, DNI, alias, dirección o descripción..." (input)="onSearch(searchInput.value)" class="w-full rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm
+    <input #searchInput type="text" [value]="search()" placeholder="Buscar por cliente, #ID, DNI, alias, dirección o descripción..." (input)="onSearch(searchInput.value)" class="w-full rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm
             outline-none focus:border-gray-400">
   </div>
 
@@ -187,35 +187,34 @@
 
   <!-- Empacado -->
   <span class="rounded-full px-2 py-0.5 text-xs font-medium"
-    [class]="getTotalQuantity(order) > 0 && getPackedQuantity(order) === getTotalQuantity(order)
+    [class]="order.totalQuantity > 0 && order.packedQuantity === order.totalQuantity
       ? 'bg-green-100 text-green-700'
-      : getPackedQuantity(order) > 0
+      : order.packedQuantity > 0
         ? 'bg-yellow-100 text-yellow-700'
         : 'bg-red-100 text-red-600'">
-    Empacado {{ getPackedQuantity(order) }}/{{ getTotalQuantity(order) }}
+    Empacado {{ order.packedQuantity }}/{{ order.totalQuantity }}
   </span>
 
   <!-- Pagado -->
   <span class="rounded-full px-2 py-0.5 text-xs font-medium"
-    [class]="getPaidAmount(order) >= order.total
+    [class]="order.paidAmount >= order.total
       ? 'bg-green-100 text-green-700'
-      : getPaidAmount(order) > 0
+      : order.paidAmount > 0
         ? 'bg-yellow-100 text-yellow-700'
         : 'bg-red-100 text-red-600'">
-    Pagado S/ {{ getPaidAmount(order) | number:'1.2-2' }} / {{ order.total | number:'1.2-2' }}
+    Pagado S/ {{ order.paidAmount | number:'1.2-2' }} / {{ order.total | number:'1.2-2' }}
   </span>
 
 </div>
 
       <!-- Footer -->
-<!-- Footer -->
       <div class="flex items-center justify-between border-t border-gray-100 pt-3">
         <div class="flex items-center gap-1.5">
           <span class="text-xs text-gray-400">
             {{ order.createdAt | date:'dd/MM/yy HH:mm' }}
           </span>
           <span class="rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500">
-            {{ getDaysElapsed(order) === 0 ? 'Hoy' : getDaysElapsed(order) === 1 ? '1 día' : getDaysElapsed(order) + ' días' }}
+            {{ order.daysElapsed === 0 ? 'Hoy' : order.daysElapsed === 1 ? '1 día' : order.daysElapsed + ' días' }}
           </span>
         </div>
         <button (click)="goToDetail(order.id); $event.stopPropagation()"

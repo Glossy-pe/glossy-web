@@ -49,10 +49,10 @@
         @if (config.showSort) {
           <select [ngModel]="sort()" (ngModelChange)="onSortChange($event)" aria-label="Ordenar productos"
             class="shrink-0 cursor-pointer rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 outline-none focus:border-[#FF8DA1]">
-            <option value="newest">Ordenar: Más nuevos</option>
+            <option value="recommended">Ordenar: Recomendados</option>
+            <option value="newest">Más nuevos</option>
             <option value="price_asc">Precio: menor a mayor</option>
             <option value="price_desc">Precio: mayor a menor</option>
-            <option value="">Relevancia</option>
           </select>
         }
       </div>

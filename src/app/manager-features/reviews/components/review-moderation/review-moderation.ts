@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import { CfImagePipe } from '../../../../../shared/pipes/cf-image.pipe';
 import {
   ProductReviewItem,
   ProductReviewService,
@@ -13,8 +14,9 @@ type ReviewTab = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ALL';
 @Component({
   selector: 'app-review-moderation',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, CfImagePipe],
   templateUrl: './review-moderation.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReviewModerationComponent implements OnInit {
   private readonly reviewService = inject(ProductReviewService);

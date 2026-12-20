@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, shareReplay, tap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { CatalogFiltersResponse, ProductFacetGroup } from '../models/product-facet.model';
 
@@ -8,6 +8,8 @@ import { CatalogFiltersResponse, ProductFacetGroup } from '../models/product-fac
 export class ProductFacetService {
   private readonly guestUrl = `${environment.apiUrl}/api/guest/facets`;
   private readonly managerUrl = `${environment.apiUrl}/api/manager`;
+  private managerGroups$?: Observable<ProductFacetGroup[]>;
+
   constructor(private http: HttpClient) {}
 
   getGuestGroups(categoryId?: number): Observable<ProductFacetGroup[]> {
@@ -23,15 +25,28 @@ export class ProductFacetService {
   }
 
   getManagerGroups(): Observable<ProductFacetGroup[]> {
-    return this.http.get<ProductFacetGroup[]>(`${this.managerUrl}/facets`);
+    if (!this.managerGroups$) {
+      this.managerGroups$ = this.http
+        .get<ProductFacetGroup[]>(`${this.managerUrl}/facets`)
+        .pipe(shareReplay(1));
+    }
+    return this.managerGroups$;
+  }
+
+  invalidateManagerGroupsCache(): void {
+    this.managerGroups$ = undefined;
   }
 
   createGroup(name: string): Observable<ProductFacetGroup> {
-    return this.http.post<ProductFacetGroup>(`${this.managerUrl}/facets/groups`, { name });
+    return this.http
+      .post<ProductFacetGroup>(`${this.managerUrl}/facets/groups`, { name })
+      .pipe(tap(() => this.invalidateManagerGroupsCache()));
   }
 
   deleteGroup(groupId: number): Observable<void> {
-    return this.http.delete<void>(`${this.managerUrl}/facets/groups/${groupId}`);
+    return this.http
+      .delete<void>(`${this.managerUrl}/facets/groups/${groupId}`)
+      .pipe(tap(() => this.invalidateManagerGroupsCache()));
   }
 
   getProductFacetIds(productId: number): Observable<number[]> {
@@ -43,10 +58,14 @@ export class ProductFacetService {
   }
 
   addValue(group: string, name: string): Observable<number> {
-    return this.http.post<number>(`${this.managerUrl}/facets/${encodeURIComponent(group)}/values`, { name });
+    return this.http
+      .post<number>(`${this.managerUrl}/facets/${encodeURIComponent(group)}/values`, { name })
+      .pipe(tap(() => this.invalidateManagerGroupsCache()));
   }
 
   deleteValue(valueId: number): Observable<void> {
-    return this.http.delete<void>(`${this.managerUrl}/facets/values/${valueId}`);
+    return this.http
+      .delete<void>(`${this.managerUrl}/facets/values/${valueId}`)
+      .pipe(tap(() => this.invalidateManagerGroupsCache()));
   }
 }

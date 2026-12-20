@@ -86,7 +86,8 @@
               <span class="text-[8px] text-gray-400 font-bold uppercase tracking-wider mt-0.5">Video</span>
             </div>
           } @else {
-            <img [src]="img.url" [alt]="'Imagen ' + img.position"
+            <img [src]="img.url | cfImage:200" [alt]="'Imagen ' + img.position"
+              loading="lazy" decoding="async" width="200" height="200"
               class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               (error)="$any($event.target).style.display='none'" />
           }

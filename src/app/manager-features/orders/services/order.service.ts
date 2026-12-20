@@ -7,6 +7,7 @@ import { OrderResponse } from '../models/order-response.model';
 import { OrderRequest } from '../models/order-request.model';
 import { OrderStatusResponse, OrderStockCheckResponse } from '../models/order-status-response.model';
 import { OrderResponseFull } from '../models/order-response-full.model';
+import { OrderSummary } from '../models/order-summary.model';
 import { OrderHistoryEvent } from '../models/order-history-event.model';
 
 @Injectable({
@@ -55,6 +56,31 @@ export class OrderService {
 
     return this.http.get<PageResponse<OrderResponseFull>>(
       `${this.baseUrl}/full`,
+      { params }
+    );
+  }
+
+  getSummaries(
+    page = 0,
+    size = 10,
+    name?: string,
+    variantId?: number,
+    orderStatusId?: number,
+    isPaid?: boolean,
+    isPacked?: boolean
+  ): Observable<PageResponse<OrderSummary>> {
+    let params = new HttpParams()
+      .set('page', page)
+      .set('size', size);
+
+    if (name?.trim()) params = params.set('name', name.trim());
+    if (variantId) params = params.set('variantId', variantId);
+    if (orderStatusId) params = params.set('orderStatusId', orderStatusId);
+    if (isPaid != null) params = params.set('isPaid', isPaid);
+    if (isPacked != null) params = params.set('isPacked', isPacked);
+
+    return this.http.get<PageResponse<OrderSummary>>(
+      `${this.baseUrl}/summary`,
       { params }
     );
   }

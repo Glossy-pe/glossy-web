@@ -177,7 +177,8 @@
             <article class="rounded-2xl border border-[#FFE5EC] bg-white p-5">
               <div class="flex items-center gap-3">
                 @if (review.authorAvatarUrl) {
-                  <img [src]="review.authorAvatarUrl" [alt]="review.authorName"
+                  <img [src]="review.authorAvatarUrl | cfImage:120" [alt]="review.authorName"
+                    loading="lazy" decoding="async" width="40" height="40"
                     class="h-10 w-10 shrink-0 rounded-full border border-[#FFDDE4] object-cover" />
                 } @else {
                   <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FFE8EE] text-xs font-black text-[#C94B67]">
@@ -207,7 +208,8 @@
                         <video [src]="media.url" class="h-full w-full object-cover" muted></video>
                         <span class="absolute inset-0 flex items-center justify-center bg-black/30 text-lg text-white">▶</span>
                       } @else {
-                        <img [src]="media.url" alt="Foto de reseña" class="h-full w-full object-cover transition group-hover:scale-105" />
+                        <img [src]="media.url | cfImage:200" alt="Foto de reseña" loading="lazy" decoding="async"
+                          class="h-full w-full object-cover transition group-hover:scale-105" />
                       }
                     </button>
                   }
@@ -231,7 +233,7 @@
         @if (media.mediaType === 'VIDEO') {
           <video [src]="media.url" controls autoplay class="max-h-[85vh] max-w-full"></video>
         } @else {
-          <img [src]="media.url" alt="Foto ampliada" class="max-h-[85vh] max-w-full object-contain" />
+          <img [src]="media.url | cfImage:1200" alt="Foto ampliada" decoding="async" class="max-h-[85vh] max-w-full object-contain" />
         }
       </div>
     </div>
