@@ -37,7 +37,7 @@ export class ProductCard {
   slug = computed(() => productSlug(this.product()));
   link = computed(() => [this.config.basePath, 'products', this.slug()]);
 
-  /** Galería única de imágenes del producto + sus variantes (sin videos). */
+  /** Galería única de imágenes propias del producto (sin videos ni imágenes de variantes). */
   galleryUrls = computed<string[]>(() => {
     const p = this.product();
     const seen = new Set<string>();
@@ -50,7 +50,6 @@ export class ProductCard {
 
     const productImages = [...(p.images ?? [])].sort((a, b) => Number(b.mainImage) - Number(a.mainImage));
     productImages.forEach(img => push(img.url));
-    (p.variants ?? []).forEach(v => (v.images ?? []).forEach(img => push(img.url)));
     return urls;
   });
 
