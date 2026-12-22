@@ -14,6 +14,7 @@ import { BoxPresentationService } from '../../../purchases/services/box-presenta
 export class VariantStockHistoryComponent {
   productId = input.required<number>();
   boxConfigSaved = output<void>();
+  stockChanged = output<void>();
   history = signal<VariantStockHistory | null>(null);
   loading = signal(false);
   error = signal('');
@@ -32,6 +33,11 @@ export class VariantStockHistoryComponent {
   savingFound = signal(false);
   deletingId = signal<string | null>(null);
   syncingOrders = signal(false);
+  showBulkDelete = signal(false);
+  bulkDeleteTab = signal<'boxes' | 'units'>('boxes');
+  selectedBatchIds = signal<number[]>([]);
+  bulkDeleteQuantities = signal<Record<number, number>>({});
+  bulkDeleting = signal(false);
   showInitialSetup = signal(false);
   initialBoxUnits = signal<number | null>(null);
   initialBoxCost = signal<number | null>(null);
@@ -164,6 +170,7 @@ export class VariantStockHistoryComponent {
         this.removalQuantity.set(1);
         this.removalNotes.set('');
         this.load(productId);
+        this.stockChanged.emit();
       },
       error: error => this.notice.set(error?.error?.message ?? 'No se pudo registrar el retiro.'),
     });
@@ -365,6 +372,7 @@ export class VariantStockHistoryComponent {
         next: () => {
           this.notice.set('Box eliminado y stock actualizado.');
           this.load(this.productId());
+          this.stockChanged.emit();
         },
         error: err => this.notice.set(err?.error?.message ?? 'No se pudo eliminar el box.'),
       });
@@ -383,8 +391,112 @@ export class VariantStockHistoryComponent {
           this.selectedUnitId.set(null);
           this.notice.set('Unidad eliminada y stock actualizado.');
           this.load(this.productId());
+          this.stockChanged.emit();
         },
         error: err => this.notice.set(err?.error?.message ?? 'No se pudo eliminar la unidad.'),
+      });
+  }
+
+  // ── Eliminación en masa (boxes y unidades) ───────────────────────
+  toggleBulkDelete(): void {
+    const next = !this.showBulkDelete();
+    this.showBulkDelete.set(next);
+    if (!next) {
+      this.selectedBatchIds.set([]);
+      this.bulkDeleteQuantities.set({});
+    }
+  }
+
+  deletableBatches(history: VariantStockHistory): VariantStockHistoryBatch[] {
+    return history.batches.filter(batch => this.canDeleteBatch(batch));
+  }
+
+  isBatchSelected(batchId: number): boolean {
+    return this.selectedBatchIds().includes(batchId);
+  }
+
+  toggleBatchSelection(batchId: number): void {
+    this.selectedBatchIds.update(ids =>
+      ids.includes(batchId) ? ids.filter(id => id !== batchId) : [...ids, batchId]
+    );
+  }
+
+  selectAllDeletableBatches(history: VariantStockHistory): void {
+    const allIds = this.deletableBatches(history).map(b => b.id);
+    this.selectedBatchIds.set(allIds);
+  }
+
+  clearBatchSelection(): void {
+    this.selectedBatchIds.set([]);
+  }
+
+  deleteSelectedBatches(): void {
+    const ids = this.selectedBatchIds();
+    if (!ids.length || this.bulkDeleting()) return;
+    if (!confirm(`¿Eliminar ${ids.length} box(es) seleccionado(s)? Se descontará su stock disponible.`)) return;
+    this.bulkDeleting.set(true);
+    this.notice.set('');
+    this.variantService.bulkDeleteStockBatches(this.productId(), ids)
+      .pipe(finalize(() => this.bulkDeleting.set(false)))
+      .subscribe({
+        next: res => {
+          this.selectedBatchIds.set([]);
+          this.selectedUnitId.set(null);
+          const skippedMsg = res.skippedBatches > 0 ? ` (${res.skippedBatches} omitido(s) por tener órdenes)` : '';
+          this.notice.set(`Se eliminaron ${res.deletedBatches} box(es) y el stock fue actualizado${skippedMsg}.`);
+          this.load(this.productId());
+          this.stockChanged.emit();
+        },
+        error: err => this.notice.set(err?.error?.message ?? 'No se pudieron eliminar los boxes seleccionados.'),
+      });
+  }
+
+  availableUnitsForVariant(variantId: number, history: VariantStockHistory): number {
+    return history.batches.reduce(
+      (sum, b) => sum + b.units.filter(u => u.variantId === variantId && u.state === 'AVAILABLE').length,
+      0
+    );
+  }
+
+  setBulkDeleteQuantity(variantId: number, raw: string, max: number): void {
+    const parsed = Math.max(0, Math.min(max, Math.floor(Number(raw) || 0)));
+    this.bulkDeleteQuantities.update(map => ({ ...map, [variantId]: parsed }));
+  }
+
+  setBulkDeleteAllForVariant(variantId: number, max: number): void {
+    this.bulkDeleteQuantities.update(map => ({ ...map, [variantId]: max }));
+  }
+
+  clearBulkUnits(): void {
+    this.bulkDeleteQuantities.set({});
+  }
+
+  totalBulkUnitsToDelete(): number {
+    return Object.values(this.bulkDeleteQuantities()).reduce((sum, q) => sum + (q > 0 ? q : 0), 0);
+  }
+
+  deleteBulkUnits(): void {
+    const total = this.totalBulkUnitsToDelete();
+    if (total <= 0 || this.bulkDeleting()) return;
+    const quantitiesByVariant: Record<number, number> = {};
+    for (const [k, v] of Object.entries(this.bulkDeleteQuantities())) {
+      if (v > 0) quantitiesByVariant[Number(k)] = v;
+    }
+    if (!confirm(`¿Eliminar ${total} unidad(es) disponible(s) del stock e historial? Se eliminarán las más recientes y los boxes que queden vacíos.`)) return;
+    this.bulkDeleting.set(true);
+    this.notice.set('');
+    this.variantService.bulkDeleteStockUnits(this.productId(), { quantitiesByVariant })
+      .pipe(finalize(() => this.bulkDeleting.set(false)))
+      .subscribe({
+        next: res => {
+          this.bulkDeleteQuantities.set({});
+          this.selectedUnitId.set(null);
+          const skippedMsg = res.skippedUnits > 0 ? ` (${res.skippedUnits} no disponible(s))` : '';
+          this.notice.set(`Se eliminaron ${res.deletedUnits} unidad(es) y el stock fue actualizado${skippedMsg}.`);
+          this.load(this.productId());
+          this.stockChanged.emit();
+        },
+        error: err => this.notice.set(err?.error?.message ?? 'No se pudieron eliminar las unidades.'),
       });
   }
 

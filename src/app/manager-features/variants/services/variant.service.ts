@@ -66,8 +66,28 @@ export class VariantService {
     return this.http.delete<void>(`${this.baseUrl}/stock-history/${productId}/batches/${batchId}`);
   }
 
+  bulkDeleteStockBatches(
+    productId: number,
+    batchIds: number[]
+  ): Observable<{ deletedBatches: number; skippedBatches: number }> {
+    return this.http.post<{ deletedBatches: number; skippedBatches: number }>(
+      `${this.baseUrl}/stock-history/${productId}/batches/bulk-delete`,
+      { batchIds }
+    );
+  }
+
   deleteStockUnit(productId: number, unitId: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/stock-history/${productId}/units/${unitId}`);
+  }
+
+  bulkDeleteStockUnits(
+    productId: number,
+    payload: { unitIds?: number[]; quantitiesByVariant?: Record<number, number> }
+  ): Observable<{ deletedUnits: number; skippedUnits: number }> {
+    return this.http.post<{ deletedUnits: number; skippedUnits: number }>(
+      `${this.baseUrl}/stock-history/${productId}/units/bulk-delete`,
+      payload
+    );
   }
 
   linkOrdersToBoxes(productId: number): Observable<{ unitsCount: number; batchesCount: number }> {
