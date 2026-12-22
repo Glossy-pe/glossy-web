@@ -94,6 +94,17 @@ export class ProductDetail implements OnInit {
     this.stockEntryKey.update((v) => v + 1);
   }
 
+  onVariantsChanged(): void {
+    this.loadVariants();
+    this.stockEntryKey.update((v) => v + 1);
+    this.stockHistoryKey.update((v) => v + 1);
+  }
+
+  onStockHistoryChanged(): void {
+    this.loadVariants();
+    this.variantsKey.update((v) => v + 1);
+  }
+
   loadProduct(): void {
     this.productService.getById(this.productId).subscribe((res) => {
       this.product.set(res);

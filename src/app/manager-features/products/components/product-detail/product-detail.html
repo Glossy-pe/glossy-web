@@ -35,7 +35,7 @@
       <app-initial-product-setup [productId]="p.id" (completed)="onInitialSetupCompleted($event)" />
     } @else {
       @for (k of [variantsKey()]; track k) {
-        <app-variant-list [productId]="p.id" [initialVariants]="variants()" [showCreateAction]="false" />
+        <app-variant-list [productId]="p.id" [initialVariants]="variants()" [showCreateAction]="true" (variantsChanged)="onVariantsChanged()" />
       }
 
       <details class="rounded-xl border border-gray-200 bg-white shadow-sm"
@@ -62,7 +62,7 @@
         @if (stockHistoryOpen()) {
           <div class="border-t border-gray-100 p-3 sm:p-4">
             @for (k of [stockHistoryKey()]; track k) {
-              <app-variant-stock-history [productId]="p.id" (boxConfigSaved)="onBoxConfigSaved()" />
+              <app-variant-stock-history [productId]="p.id" (boxConfigSaved)="onBoxConfigSaved()" (stockChanged)="onStockHistoryChanged()" />
             }
           </div>
         }
