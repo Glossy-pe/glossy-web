@@ -67,12 +67,12 @@
     </div>
   }
 
-  <!-- Grid Contenedor (Imágenes más pequeñas + Tarjeta de agregar al final) -->
-  <div class="grid grid-cols-5 sm:grid-cols-6 md:grid-cols-8 gap-2">
+  <!-- Grid Contenedor (Imágenes amplias + Tarjeta de agregar al final) -->
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-3">
     
     <!-- Iteración de imágenes existentes -->
     @for (img of images(); track img.id; let first = $first; let last = $last) {
-      <div class="group relative flex flex-col rounded-xl overflow-hidden bg-white border transition-all"
+      <div class="group relative flex flex-col rounded-xl overflow-hidden bg-white border transition-all shadow-xs"
         [class.ring-2]="img.mainImage"
         [class.ring-blue-500]="img.mainImage"
         [class.border-transparent]="img.mainImage"
@@ -82,52 +82,53 @@
         <div class="relative cursor-pointer bg-gray-50 aspect-square overflow-hidden" (click)="openLightbox(img)">
           @if (img.resourceType === 'video') {
             <div class="w-full h-full bg-gray-900 flex flex-col items-center justify-center transition-transform group-hover:scale-105">
-              <i class="ti ti-player-play text-white text-xl drop-shadow" aria-hidden="true"></i>
-              <span class="text-[8px] text-gray-400 font-bold uppercase tracking-wider mt-0.5">Video</span>
+              <i class="ti ti-player-play text-white text-2xl drop-shadow" aria-hidden="true"></i>
+              <span class="text-[9px] text-gray-300 font-bold uppercase tracking-wider mt-1">Video</span>
             </div>
           } @else {
-            <img [src]="img.url | cfImage:200" [alt]="'Imagen ' + img.position"
-              loading="lazy" decoding="async" width="200" height="200"
+            <img [src]="img.url | cfImage:320" [alt]="'Imagen ' + img.position"
+              loading="lazy" decoding="async" width="320" height="320"
               class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               (error)="$any($event.target).style.display='none'" />
           }
 
           <!-- Badge flotante Principal -->
           @if (img.mainImage) {
-            <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 bg-blue-600 text-white text-[8px] font-bold uppercase tracking-wider rounded-sm shadow-sm">
+            <span class="absolute top-2 left-2 px-2 py-0.5 bg-blue-600 text-white text-[9px] font-bold uppercase tracking-wider rounded shadow-sm">
               Principal
             </span>
           }
+
+          <!-- Botón eliminar siempre visible en esquina superior derecha -->
+          <button
+            type="button"
+            (click)="askDelete(img); $event.stopPropagation()"
+            aria-label="Eliminar archivo"
+            title="Eliminar archivo"
+            class="absolute top-2 right-2 z-10 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white/90 text-red-600 shadow-sm ring-1 ring-red-100 backdrop-blur-xs transition hover:bg-red-600 hover:text-white">
+            <i class="ti ti-trash text-sm" aria-hidden="true"></i>
+          </button>
         </div>
 
         <!-- Barra de acciones inferior -->
-        <div class="flex gap-1 p-1.5 bg-white border-t border-gray-50 mt-auto">
+        <div class="flex flex-wrap items-center gap-1 p-2 bg-white border-t border-gray-100 mt-auto">
           <button type="button" (click)="moveImage(img, -1)" [disabled]="first || savingImageChanges()"
             aria-label="Mover imagen a la izquierda"
-            class="inline-flex items-center justify-center rounded-md border border-gray-100 p-1 text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-30">
+            title="Mover a la izquierda"
+            class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-30">
             <i class="ti ti-arrow-left text-xs" aria-hidden="true"></i>
           </button>
           <button type="button" (click)="moveImage(img, 1)" [disabled]="last || savingImageChanges()"
             aria-label="Mover imagen a la derecha"
-            class="inline-flex items-center justify-center rounded-md border border-gray-100 p-1 text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-30">
+            title="Mover a la derecha"
+            class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-30">
             <i class="ti ti-arrow-right text-xs" aria-hidden="true"></i>
           </button>
           <button type="button" (click)="setMain(img)" [disabled]="img.mainImage || savingImageChanges()"
             [title]="img.mainImage ? 'Imagen principal' : 'Marcar como principal'"
-            class="flex-1 inline-flex items-center justify-center gap-1 rounded-md border border-gray-100 p-1 text-[9px] font-medium text-gray-600 hover:bg-gray-50 disabled:cursor-default disabled:opacity-60">
-            <i class="ti ti-star text-xs" [class.text-blue-600]="img.mainImage" aria-hidden="true"></i>
-            Principal
-          </button>
-          <button
-            type="button"
-            class="inline-flex items-center justify-center p-1 text-[10px] font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-md transition-colors"
-            [class.flex-1]="img.mainImage"
-            (click)="askDelete(img)"
-            title="Eliminar archivo">
-            <i class="ti ti-trash text-xs" aria-hidden="true"></i>
-            @if (img.mainImage) {
-              <span class="ml-1 text-[9px] font-bold uppercase">Eliminar</span>
-            }
+            class="min-w-0 flex-1 inline-flex h-7 items-center justify-center gap-1 rounded-md border border-gray-200 px-1.5 text-[10px] font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-default disabled:opacity-60">
+            <i class="ti ti-star text-xs shrink-0" [class.text-blue-600]="img.mainImage" aria-hidden="true"></i>
+            <span class="truncate">{{ img.mainImage ? 'Principal' : 'Fijar' }}</span>
           </button>
         </div>
 

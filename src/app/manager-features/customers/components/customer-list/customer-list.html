@@ -23,7 +23,7 @@
     <input
       #searchInput
       type="text"
-      placeholder="Buscar por nombre, alias o DNI…"
+      placeholder="Buscar por nombre, alias, DNI o correo guest…"
       (input)="onSearch(searchInput.value)"
       class="w-full rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm outline-none focus:border-gray-400"
     />
@@ -98,6 +98,14 @@
                 <span class="text-[10px] font-medium uppercase tracking-wide text-gray-400">Dirección: </span>
                 <span class="text-gray-700">{{ customer.address || '—' }}</span>
               </div>
+              @if (customer.guestAccountEmail || customer.guestAccountUsername) {
+                <div class="truncate pt-0.5">
+                  <span class="inline-flex max-w-full items-center gap-1 rounded-full border border-pink-200 bg-pink-50 px-2 py-0.5 text-[10px] font-medium text-pink-700">
+                    <span aria-hidden="true">👤</span>
+                    <span class="truncate">{{ customer.guestAccountEmail || customer.guestAccountUsername }}</span>
+                  </span>
+                </div>
+              }
             </div>
 
             <div class="mt-4 flex items-center justify-between border-t border-gray-100 pt-3">
@@ -196,6 +204,22 @@
               formControlName="address"
               placeholder="Departamento / provincia / distrito o dirección…"
             />
+          </div>
+
+          <div>
+            <label class="mb-1 block text-xs font-medium text-gray-600">Cuenta Guest (opcional)</label>
+            <select
+              [value]="createForm.get('guestAccountUsername')?.value || ''"
+              (change)="onCreateGuestAccountChange($any($event.target).value)"
+              class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 outline-none focus:border-gray-400"
+            >
+              <option value="">Sin cuenta guest asociada</option>
+              @for (acc of guestAccounts(); track acc.username) {
+                <option [value]="acc.username">
+                  {{ acc.name || acc.username }} — {{ acc.email || acc.username }}
+                </option>
+              }
+            </select>
           </div>
 
           @if (createError()) {

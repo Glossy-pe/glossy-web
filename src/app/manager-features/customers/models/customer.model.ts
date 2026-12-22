@@ -5,6 +5,8 @@ export interface CustomerRequest {
   alias: string;
   address: string;
   dni: string;
+  guestAccountUsername?: string | null;
+  guestAccountEmail?: string | null;
 }
 
 export interface CustomerResponse {
@@ -13,6 +15,8 @@ export interface CustomerResponse {
   alias: string;
   address: string;
   dni: string;
+  guestAccountUsername?: string | null;
+  guestAccountEmail?: string | null;
   ordersCount?: number;
   createdAt: string | null;
   updatedAt: string | null;
@@ -24,6 +28,8 @@ export interface CustomerDetailResponse {
   alias: string;
   address: string;
   dni: string;
+  guestAccountUsername?: string | null;
+  guestAccountEmail?: string | null;
   createdAt: string | null;
   updatedAt: string | null;
   orders: OrderResponseFull[];

@@ -8,6 +8,7 @@ import { PageResponse } from '../../../../../shared/models/page-response.model';
 import { CustomerResponse } from '../../models/customer.model';
 import { CustomerService } from '../../services/customer.service';
 import { AddressAutocomplete } from '../../../orders/components/address-autocomplete/address-autocomplete';
+import { AuthService, RegisteredGuestCustomer } from '../../../authentication/services/auth.service';
 
 @Component({
   selector: 'app-customer-list',
@@ -29,9 +30,12 @@ export class CustomerList implements OnInit {
   isCreating = signal(false);
   createError = signal('');
   createForm!: FormGroup;
+  guestAccounts = signal<RegisteredGuestCustomer[]>([]);
+  guestAccountsLoaded = signal(false);
 
   constructor(
     private customerService: CustomerService,
+    private authService: AuthService,
     private fb: FormBuilder,
     private router: Router
   ) {}
@@ -42,6 +46,8 @@ export class CustomerList implements OnInit {
       alias: [''],
       dni: [''],
       address: [''],
+      guestAccountUsername: [''],
+      guestAccountEmail: [''],
     });
 
     this.searchSubject
@@ -76,9 +82,37 @@ export class CustomerList implements OnInit {
   }
 
   openCreateModal(): void {
-    this.createForm.reset({ name: '', alias: '', dni: '', address: '' });
+    this.createForm.reset({
+      name: '',
+      alias: '',
+      dni: '',
+      address: '',
+      guestAccountUsername: '',
+      guestAccountEmail: '',
+    });
     this.createError.set('');
     this.showCreateModal.set(true);
+    if (!this.guestAccountsLoaded()) {
+      this.authService.getRegisteredGuestCustomers().subscribe({
+        next: list => {
+          this.guestAccounts.set(list);
+          this.guestAccountsLoaded.set(true);
+        },
+        error: () => {},
+      });
+    }
+  }
+
+  onCreateGuestAccountChange(username: string): void {
+    if (!username) {
+      this.createForm.patchValue({ guestAccountUsername: '', guestAccountEmail: '' });
+      return;
+    }
+    const found = this.guestAccounts().find(a => a.username === username);
+    this.createForm.patchValue({
+      guestAccountUsername: username,
+      guestAccountEmail: found?.email || username,
+    });
   }
 
   closeCreateModal(): void {
@@ -104,7 +138,7 @@ export class CustomerList implements OnInit {
         },
         error: (err) => {
           console.error(err);
-          this.createError.set('No se pudo crear el cliente.');
+          this.createError.set(err?.error?.message || 'No se pudo crear el cliente.');
         },
       });
   }

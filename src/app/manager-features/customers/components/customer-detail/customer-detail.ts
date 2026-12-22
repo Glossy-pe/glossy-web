@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -9,6 +9,7 @@ import { OrderService } from '../../../orders/services/order.service';
 import { OrderResponseFull } from '../../../orders/models/order-response-full.model';
 import { AddressAutocomplete } from '../../../orders/components/address-autocomplete/address-autocomplete';
 import { OrderResponse } from '../../../orders/models/order-response.model';
+import { AuthService, RegisteredGuestCustomer } from '../../../authentication/services/auth.service';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
@@ -34,6 +35,24 @@ export class CustomerDetail implements OnInit {
   linkingOrderId = signal<number | null>(null);
   recommendationError = signal<string | null>(null);
   showDeleteConfirm = signal(false);
+  saveError = signal<string | null>(null);
+
+  guestAccounts = signal<RegisteredGuestCustomer[]>([]);
+  guestAccountsLoaded = signal(false);
+  isLoadingGuestAccounts = signal(false);
+  guestSearch = signal('');
+  filteredGuestAccounts = computed(() => {
+    const term = this.guestSearch().trim().toLowerCase();
+    const list = this.guestAccounts();
+    if (!term) return list.slice(0, 8);
+    return list
+      .filter(acc =>
+        [acc.name, acc.email, acc.username, acc.phone, acc.dni].some(v =>
+          v?.toLowerCase().includes(term)
+        )
+      )
+      .slice(0, 8);
+  });
 
   form!: FormGroup;
 
@@ -42,7 +61,8 @@ export class CustomerDetail implements OnInit {
     private router: Router,
     private fb: FormBuilder,
     private customerService: CustomerService,
-    private orderService: OrderService
+    private orderService: OrderService,
+    private authService: AuthService
   ) {}
 
   ngOnInit(): void {
@@ -51,6 +71,8 @@ export class CustomerDetail implements OnInit {
       alias: [''],
       dni: [''],
       address: [''],
+      guestAccountUsername: [''],
+      guestAccountEmail: [''],
     });
 
     this.customerId = Number(this.route.snapshot.paramMap.get('id'));
@@ -188,16 +210,52 @@ export class CustomerDetail implements OnInit {
   startEdit(): void {
     const c = this.customer();
     if (!c) return;
+    this.saveError.set(null);
+    this.guestSearch.set('');
     this.form.patchValue({
       name: c.name,
       alias: c.alias ?? '',
       dni: c.dni ?? '',
       address: c.address ?? '',
+      guestAccountUsername: c.guestAccountUsername ?? '',
+      guestAccountEmail: c.guestAccountEmail ?? '',
     });
     this.isEditing.set(true);
+    this.ensureGuestAccountsLoaded();
+  }
+
+  private ensureGuestAccountsLoaded(): void {
+    if (this.guestAccountsLoaded() || this.isLoadingGuestAccounts()) return;
+    this.isLoadingGuestAccounts.set(true);
+    this.authService
+      .getRegisteredGuestCustomers()
+      .pipe(finalize(() => this.isLoadingGuestAccounts.set(false)))
+      .subscribe({
+        next: list => {
+          this.guestAccounts.set(list);
+          this.guestAccountsLoaded.set(true);
+        },
+        error: err => console.error('No se pudieron cargar las cuentas guest:', err),
+      });
+  }
+
+  selectGuestAccount(acc: RegisteredGuestCustomer): void {
+    this.form.patchValue({
+      guestAccountUsername: acc.username,
+      guestAccountEmail: acc.email || acc.username,
+    });
+    this.guestSearch.set('');
+  }
+
+  clearGuestAccount(): void {
+    this.form.patchValue({
+      guestAccountUsername: '',
+      guestAccountEmail: '',
+    });
   }
 
   cancelEdit(): void {
+    this.saveError.set(null);
     this.isEditing.set(false);
   }
 
@@ -208,6 +266,7 @@ export class CustomerDetail implements OnInit {
     }
 
     this.isSaving.set(true);
+    this.saveError.set(null);
     this.customerService
       .update(this.customerId, this.form.value)
       .pipe(finalize(() => this.isSaving.set(false)))
@@ -221,12 +280,17 @@ export class CustomerDetail implements OnInit {
               alias: updated.alias,
               dni: updated.dni,
               address: updated.address,
+              guestAccountUsername: updated.guestAccountUsername ?? null,
+              guestAccountEmail: updated.guestAccountEmail ?? null,
               updatedAt: updated.updatedAt,
             });
           }
           this.isEditing.set(false);
         },
-        error: (err) => console.error(err),
+        error: (err) => {
+          console.error(err);
+          this.saveError.set(err?.error?.message || 'No se pudieron guardar los cambios del cliente.');
+        },
       });
   }
 
