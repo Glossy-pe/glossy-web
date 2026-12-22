@@ -149,6 +149,86 @@
             <span class="text-sm text-gray-800">{{ cust.address || '—' }}</span>
           }
         </div>
+
+        <!-- Cuenta Guest (opcional) -->
+        <div class="sm:col-span-2 lg:col-span-4 border-t border-gray-100 pt-4">
+          <span class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-400">
+            Cuenta Guest (opcional · permite ver historial de pedidos en la tienda)
+          </span>
+
+          @if (isEditing()) {
+            @if (form.get('guestAccountUsername')?.value) {
+              <div class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-pink-200 bg-pink-50/70 px-3 py-2">
+                <div class="min-w-0 text-xs">
+                  <span class="font-semibold text-pink-900">
+                    {{ form.get('guestAccountEmail')?.value || form.get('guestAccountUsername')?.value }}
+                  </span>
+                  @if (form.get('guestAccountEmail')?.value && form.get('guestAccountEmail')?.value !== form.get('guestAccountUsername')?.value) {
+                    <span class="ml-1.5 text-pink-600">({{ form.get('guestAccountUsername')?.value }})</span>
+                  }
+                </div>
+                <button
+                  type="button"
+                  (click)="clearGuestAccount()"
+                  class="rounded-md border border-pink-200 bg-white px-2.5 py-1 text-[11px] font-medium text-pink-700 transition hover:bg-pink-100"
+                >
+                  Desvincular
+                </button>
+              </div>
+            }
+
+            <div class="space-y-2">
+              <input
+                type="text"
+                [value]="guestSearch()"
+                (input)="guestSearch.set($any($event.target).value)"
+                placeholder="Buscar cuenta guest por nombre, correo, teléfono o DNI…"
+                class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-800 outline-none focus:border-gray-400"
+              />
+              @if (isLoadingGuestAccounts()) {
+                <p class="text-xs text-gray-400">Cargando cuentas registradas…</p>
+              } @else if (filteredGuestAccounts().length > 0) {
+                <div class="max-h-44 overflow-y-auto rounded-lg border border-gray-200 bg-white divide-y divide-gray-100">
+                  @for (acc of filteredGuestAccounts(); track acc.username) {
+                    <button
+                      type="button"
+                      (click)="selectGuestAccount(acc)"
+                      class="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition hover:bg-gray-50"
+                      [class.bg-pink-50]="form.get('guestAccountUsername')?.value === acc.username"
+                    >
+                      <div class="min-w-0">
+                        <p class="truncate font-semibold text-gray-800">{{ acc.name || acc.username }}</p>
+                        <p class="truncate text-[11px] text-gray-500">
+                          {{ acc.email || acc.username }}
+                          @if (acc.phone) { · {{ acc.phone }} }
+                          @if (acc.dni) { · DNI {{ acc.dni }} }
+                        </p>
+                      </div>
+                      <span class="shrink-0 rounded-md border border-gray-200 bg-white px-2 py-0.5 text-[11px] font-medium text-gray-700">
+                        {{ form.get('guestAccountUsername')?.value === acc.username ? 'Seleccionada' : 'Asociar' }}
+                      </span>
+                    </button>
+                  }
+                </div>
+              } @else if (guestAccountsLoaded()) {
+                <p class="text-xs text-gray-400">No se encontraron cuentas guest con ese filtro.</p>
+              }
+            </div>
+
+            @if (saveError()) {
+              <p role="alert" class="mt-2 text-xs font-medium text-red-600">{{ saveError() }}</p>
+            }
+          } @else {
+            @if (cust.guestAccountEmail || cust.guestAccountUsername) {
+              <div class="inline-flex items-center gap-2 rounded-full border border-pink-200 bg-pink-50 px-3 py-1 text-xs font-medium text-pink-800">
+                <span>👤</span>
+                <span>{{ cust.guestAccountEmail || cust.guestAccountUsername }}</span>
+              </div>
+            } @else {
+              <span class="text-sm text-gray-400">Sin cuenta guest asociada</span>
+            }
+          }
+        </div>
       </div>
 
       <div class="grid grid-cols-2 gap-4 border-t border-gray-100 bg-gray-50/50 px-5 py-3 sm:grid-cols-4">

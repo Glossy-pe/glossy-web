@@ -1,19 +1,39 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { GuestAuthService } from '../../services/guest-auth.service';
 import { ProductReviewService } from '../../../products/services/product-review.service';
+import { OrderService } from '../../../orders/services/order.service';
+import { OrderResponseFull } from '../../../orders/models/order-response-full.model';
+import { CfImagePipe } from '../../../../../shared/pipes/cf-image.pipe';
+import { IMAGE_SIZES } from '../../../../../shared/utils/image-url';
+
+export interface GroupedOrderItem {
+  key: string;
+  productName: string;
+  toneName: string;
+  imageUrl: string | null;
+  quantity: number;
+  unitPrice: number;
+  subtotal: number;
+}
 
 @Component({
   selector: 'app-guest-profile',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, DecimalPipe, CfImagePipe],
   templateUrl: './guest-profile.html',
 })
 export class GuestProfilePage implements OnInit {
   readonly auth = inject(GuestAuthService);
   private readonly fb = inject(FormBuilder);
   private readonly reviewService = inject(ProductReviewService);
+  private readonly orderService = inject(OrderService);
+
+  readonly activeTab = signal<'orders' | 'profile'>('orders');
+  readonly miniWidth = IMAGE_SIZES.mini;
 
   readonly isLoading = signal(true);
   readonly isSaving = signal(false);
@@ -24,6 +44,10 @@ export class GuestProfilePage implements OnInit {
   readonly error = signal('');
   readonly success = signal('');
   readonly passwordSuccess = signal('');
+
+  readonly orders = signal<OrderResponseFull[]>([]);
+  readonly isLoadingOrders = signal(false);
+  readonly ordersError = signal('');
 
   readonly profileForm = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
@@ -49,6 +73,7 @@ export class GuestProfilePage implements OnInit {
         },
         error: () => {},
       });
+      this.loadOrders(token);
     }
     this.auth.getProfile().pipe(finalize(() => this.isLoading.set(false))).subscribe({
       next: profile => {
@@ -57,6 +82,63 @@ export class GuestProfilePage implements OnInit {
       },
       error: () => this.error.set('No se pudo cargar tu perfil. Vuelve a iniciar sesión.'),
     });
+  }
+
+  loadOrders(token = this.auth.currentUser()?.accessToken): void {
+    if (!token) return;
+    this.isLoadingOrders.set(true);
+    this.ordersError.set('');
+    this.orderService
+      .getMyOrders(token)
+      .pipe(finalize(() => this.isLoadingOrders.set(false)))
+      .subscribe({
+        next: list => this.orders.set(list),
+        error: err =>
+          this.ordersError.set(
+            err?.status === 401
+              ? 'Tu sesión expiró. Cierra sesión y vuelve a ingresar.'
+              : 'No se pudo cargar tu historial de pedidos.'
+          ),
+      });
+  }
+
+  groupedItems(order: OrderResponseFull): GroupedOrderItem[] {
+    const map = new Map<string, GroupedOrderItem>();
+    for (const item of order.items ?? []) {
+      const unitPrice = Number(item.unitPrice ?? 0);
+      const qty = Number(item.quantity ?? 1);
+      const key = `${item.productVariantId}-${unitPrice}`;
+      const existing = map.get(key);
+      if (existing) {
+        existing.quantity += qty;
+        existing.subtotal += unitPrice * qty;
+      } else {
+        const variantImg = item.variant?.images?.find(i => i.url)?.url;
+        const productImg = item.product?.images?.find(i => i.mainImage && i.url)?.url
+          ?? item.product?.images?.find(i => i.url)?.url
+          ?? null;
+        map.set(key, {
+          key,
+          productName: item.product?.name ?? 'Producto',
+          toneName: item.variant?.toneName ?? 'Estándar',
+          imageUrl: variantImg ?? productImg,
+          quantity: qty,
+          unitPrice,
+          subtotal: unitPrice * qty,
+        });
+      }
+    }
+    return [...map.values()];
+  }
+
+  totalUnits(order: OrderResponseFull): number {
+    return (order.items ?? []).reduce((sum, item) => sum + Number(item.quantity ?? 0), 0);
+  }
+
+  isPublicLinkActive(order: OrderResponseFull): boolean {
+    if (!order.publicToken) return false;
+    if (!order.expiresAt) return false;
+    return new Date(order.expiresAt).getTime() > Date.now();
   }
 
   onAvatarSelected(event: Event): void {

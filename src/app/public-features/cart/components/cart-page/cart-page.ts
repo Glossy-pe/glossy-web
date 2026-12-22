@@ -8,6 +8,7 @@ import { PRODUCT_VIEW_CONFIG } from '../../../products/config/product-view.confi
 import { CartService } from '../../services/cart.service';
 import { CartLine } from '../../models/cart-line.model';
 import { OrderService } from '../../../orders/services/order.service';
+import { GuestAuthService } from '../../../account/services/guest-auth.service';
 import { CfImagePipe } from '../../../../../shared/pipes/cf-image.pipe';
 import { IMAGE_SIZES } from '../../../../../shared/utils/image-url';
 
@@ -30,6 +31,7 @@ export class CartPage implements OnInit {
   readonly cart = inject(CartService);
   private readonly productService = inject(ProductService);
   private readonly orderService = inject(OrderService);
+  private readonly guestAuth = inject(GuestAuthService);
 
   readonly imageWidth = IMAGE_SIZES.thumb;
   readonly lines = computed(() => this.cart.forAudience(this.config.audience));
@@ -105,7 +107,7 @@ export class CartPage implements OnInit {
     }));
 
     this.orderService
-      .createQuoteOrder(payload)
+      .createQuoteOrder(payload, this.guestAuth.currentUser()?.accessToken)
       .pipe(finalize(() => this.creatingQuote.set(false)))
       .subscribe({
         next: (res) => {

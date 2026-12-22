@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { environment } from '../../../../environments/environment';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { OrderResponseFull } from '../models/order-response-full.model';
 import { Observable } from 'rxjs';
 
@@ -21,6 +21,11 @@ export class OrderService {
 
   constructor(private http: HttpClient) {}
 
+  getMyOrders(accessToken: string): Observable<OrderResponseFull[]> {
+    const headers = new HttpHeaders({ Authorization: `Bearer ${accessToken}` });
+    return this.http.get<OrderResponseFull[]>(`${this.baseUrl}/my-orders`, { headers });
+  }
+
   getFullById(id: number): Observable<OrderResponseFull> {
     return this.http.get<OrderResponseFull>(`${this.baseUrl}/full/${id}`);
   }
@@ -30,8 +35,10 @@ export class OrderService {
   }
 
   createQuoteOrder(
-    items: { productVariantId: number; quantity: number; saleTemplateId?: number | null }[]
+    items: { productVariantId: number; quantity: number; saleTemplateId?: number | null }[],
+    accessToken?: string
   ): Observable<GuestQuoteOrderResponse> {
-    return this.http.post<GuestQuoteOrderResponse>(`${this.baseUrl}/quote`, { items });
+    const headers = accessToken ? new HttpHeaders({ Authorization: `Bearer ${accessToken}` }) : undefined;
+    return this.http.post<GuestQuoteOrderResponse>(`${this.baseUrl}/quote`, { items }, { headers });
   }
 }

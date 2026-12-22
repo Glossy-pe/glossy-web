@@ -41,6 +41,7 @@ export class ProductDetail implements OnInit {
 
   // Secciones colapsables: se montan bajo demanda al abrirlas
   stockEntryOpen = signal(false);
+  stockHistoryOpen = signal(false);
   templatesOpen = signal(false);
   discountsOpen = signal(false);
   ordersOpen = signal(false);
