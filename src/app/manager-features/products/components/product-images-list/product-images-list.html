@@ -1,9 +1,33 @@
-<div class="space-y-4 w-full">
+<details
+  class="w-full rounded-xl border border-gray-200 bg-white shadow-sm"
+  [open]="isOpen()"
+  (toggle)="isOpen.set($any($event.target).open)"
+>
+  <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-sm font-semibold text-gray-800">
+    <span class="flex flex-wrap items-center gap-2">
+      <span>Imágenes y videos</span>
+      @if (images().length === 0) {
+        <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-500">Sin archivos</span>
+      } @else {
+        @if (imageCount() > 0) {
+          <span class="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+            {{ imageCount() }} {{ imageCount() === 1 ? 'imagen' : 'imágenes' }}
+          </span>
+        }
+        @if (videoCount() > 0) {
+          <span class="rounded-full bg-purple-50 px-2 py-0.5 text-[11px] font-semibold text-purple-700">
+            {{ videoCount() }} {{ videoCount() === 1 ? 'video' : 'videos' }}
+          </span>
+        }
+      }
+    </span>
+    <span class="flex shrink-0 items-center gap-1.5 text-xs font-normal text-gray-500">
+      {{ isOpen() ? 'Ocultar' : 'Mostrar' }} <i aria-hidden="true">⌄</i>
+    </span>
+  </summary>
 
-  <!-- Header -->
-  <div class="flex items-center justify-between pb-2 border-b border-gray-100">
-    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider">Imágenes y videos</h3>
-  </div>
+  @if (isOpen() || previewUrl()) {
+  <div class="space-y-4 border-t border-gray-100 p-4 w-full">
 
   <!-- Toast éxito -->
   @if (successMessage()) {
@@ -159,7 +183,9 @@
 
   </div>
 
-</div>
+  </div>
+  }
+</details>
 
 <!-- ========================================================================= -->
 <!-- CAPAS GLOBALES / MODALES (Al final del archivo para mejor legibilidad) -->

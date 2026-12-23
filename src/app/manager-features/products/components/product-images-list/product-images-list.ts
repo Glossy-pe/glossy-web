@@ -26,6 +26,10 @@ export class ProductImagesList implements OnInit {
   isDragOver = signal(false);
   lightboxIndex = signal<number | null>(null);
   savingImageChanges = signal(false);
+  isOpen = signal(false);
+
+  imageCount = computed(() => this.images().filter(i => i.resourceType !== 'video').length);
+  videoCount = computed(() => this.images().filter(i => i.resourceType === 'video').length);
 
   isVideoFile = computed(() => this.previewFile()?.type.startsWith('video/') ?? false);
   lightboxCurrent = computed(() => {
@@ -48,7 +52,10 @@ export class ProductImagesList implements OnInit {
     for (const item of Array.from(items)) {
       if (item.type.startsWith('image/') || item.type.startsWith('video/')) {
         const file = item.getAsFile();
-        if (file) this.setPreview(file);
+        if (file) {
+          this.isOpen.set(true);
+          this.setPreview(file);
+        }
         break;
       }
     }
