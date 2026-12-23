@@ -19,6 +19,7 @@ export interface DiscountCampaign {
   startsAt: string | null;
   endsAt: string | null;
   active: boolean;
+  terms: string | null;
   createdAt: string | null;
   updatedAt: string | null;
 }
@@ -34,6 +35,7 @@ export interface SaveDiscountCampaignRequest {
   startsAt: string | null;
   endsAt: string | null;
   active: boolean;
+  terms: string | null;
 }
 
 @Injectable({

@@ -153,6 +153,11 @@
                   <span><b class="text-gray-700">Usos:</b> {{ item.usedCount }}@if (item.maxUses) { / {{ item.maxUses }} }</span>
                 </p>
               }
+              @if (item.terms) {
+                <p class="mt-2 rounded-lg bg-gray-50 px-2.5 py-1.5 text-[11px] leading-relaxed text-gray-600 whitespace-pre-line">
+                  <span class="font-semibold text-gray-700">Términos:</span> {{ item.terms }}
+                </p>
+              }
             </div>
           </div>
 
@@ -304,6 +309,18 @@
               </label>
             </div>
           </div>
+
+          <label class="block text-xs font-medium text-gray-700">
+            Términos y condiciones cortos (visible debajo del resumen en el carrito)
+            <textarea
+              rows="3"
+              maxlength="400"
+              [value]="terms()"
+              (input)="terms.set($any($event.target).value)"
+              placeholder="Ej. No acumulable con otras promociones ni packs por fila. Aplica sobre el precio base."
+              class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-xs text-gray-900 outline-none focus:border-gray-400"
+            ></textarea>
+          </label>
 
           <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-gray-700">
             <input type="checkbox" [checked]="active()" (change)="active.set($any($event.target).checked)"
