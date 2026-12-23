@@ -1,0 +1,332 @@
+<div class="mx-auto max-w-6xl space-y-6">
+  <!-- Header -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-bold text-gray-900">Descuentos y cupones</h1>
+      <p class="mt-0.5 text-sm text-gray-500">
+        Configura descuentos globales, promociones automáticas por web con duración y cupones de descuento.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+      <button
+        type="button"
+        (click)="openCreate('WEB')"
+        class="rounded-lg border border-pink-200 bg-pink-50 px-3.5 py-2 text-xs font-semibold text-pink-800 transition hover:bg-pink-100">
+        + Descuento Web / Global
+      </button>
+      <button
+        type="button"
+        (click)="openCreate('COUPON')"
+        class="rounded-lg bg-gray-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-gray-700">
+        + Nuevo cupón
+      </button>
+    </div>
+  </div>
+
+  <!-- Resumen en vivo -->
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Descuento automático activo en web</p>
+      @if (activeAutoDiscount(); as active) {
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span class="text-2xl font-black text-pink-600">-{{ active.discountValue | number:'1.0-2' }}%</span>
+          <span class="truncate text-sm font-semibold text-gray-800">{{ active.name }}</span>
+          <span class="rounded-full border px-2 py-0.5 text-[10px] font-semibold" [class]="kindBadgeClass(active.kind)">
+            {{ kindLabel(active.kind) }}
+          </span>
+        </div>
+        <p class="mt-1 text-xs text-gray-500">
+          Todos los productos muestran este descuento en la tienda y las cotizaciones web (QUOTE) ya se guardan rebajadas.
+          @if (active.endsAt) { Termina el {{ active.endsAt | date:'dd/MM/yyyy HH:mm' }}. }
+        </p>
+      } @else {
+        <p class="mt-1.5 text-sm font-medium text-gray-500">Ninguno activo ahora</p>
+        <p class="mt-0.5 text-xs text-gray-400">Crea un descuento Global o Solo Web para rebajar toda la tienda por tiempo limitado.</p>
+      }
+    </div>
+
+    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Cupones vigentes</p>
+      <p class="mt-1.5 text-2xl font-black text-gray-900">{{ liveCouponsCount() }}</p>
+      <p class="mt-0.5 text-xs text-gray-400">Los clientes pueden ingresar su código en el carrito antes de confirmar por WhatsApp.</p>
+    </div>
+  </div>
+
+  @if (notice()) {
+    <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800">
+      {{ notice() }}
+    </div>
+  }
+  @if (error()) {
+    <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700">
+      {{ error() }}
+    </div>
+  }
+
+  <!-- Filtros -->
+  <div class="flex flex-wrap gap-1.5">
+    @for (tab of [
+      { id: 'ALL', label: 'Todos' },
+      { id: 'GLOBAL', label: 'Globales' },
+      { id: 'WEB', label: 'Solo Web' },
+      { id: 'COUPON', label: 'Cupones' }
+    ]; track tab.id) {
+      <button
+        type="button"
+        (click)="filterKind.set($any(tab.id))"
+        class="rounded-lg px-3 py-1.5 text-xs font-semibold transition"
+        [class]="filterKind() === tab.id
+          ? 'bg-gray-900 text-white'
+          : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'">
+        {{ tab.label }}
+      </button>
+    }
+  </div>
+
+  <!-- Listado -->
+  @if (loading()) {
+    <div class="space-y-3">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="h-20 animate-pulse rounded-xl border border-gray-200 bg-white"></div>
+      }
+    </div>
+  } @else if (filteredCampaigns().length === 0) {
+    <div class="rounded-xl border border-dashed border-gray-300 bg-white py-12 text-center">
+      <p class="text-sm font-medium text-gray-600">Aún no hay descuentos en esta categoría.</p>
+      <p class="mt-1 text-xs text-gray-400">Crea un descuento global/web o un cupón con los botones de arriba.</p>
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+      @for (item of filteredCampaigns(); track item.id) {
+        @let st = statusOf(item);
+        <article class="flex flex-col justify-between rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
+          <div>
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="rounded-full border px-2 py-0.5 text-[10px] font-semibold" [class]="kindBadgeClass(item.kind)">
+                    {{ kindLabel(item.kind) }}
+                  </span>
+                  <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" [class]="st.cls">
+                    {{ st.label }}
+                  </span>
+                </div>
+                <h2 class="mt-1.5 truncate text-base font-bold text-gray-900">{{ item.name }}</h2>
+              </div>
+
+              <div class="shrink-0 text-right">
+                <span class="text-xl font-black text-pink-600">
+                  @if (item.discountType === 'PERCENT') {
+                    -{{ item.discountValue | number:'1.0-2' }}%
+                  } @else {
+                    -S/ {{ item.discountValue | number:'1.2-2' }}
+                  }
+                </span>
+              </div>
+            </div>
+
+            @if (item.kind === 'COUPON' && item.code) {
+              <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                <span class="rounded-md border border-dashed border-amber-300 bg-amber-50 px-2.5 py-1 font-mono text-xs font-bold tracking-wider text-amber-900">
+                  {{ item.code }}
+                </span>
+                <button type="button" (click)="copyCode(item.code)"
+                  class="text-[11px] font-medium text-indigo-600 hover:underline">
+                  Copiar código
+                </button>
+              </div>
+            }
+
+            <div class="mt-3 space-y-1 text-xs text-gray-500">
+              <p>
+                <span class="font-medium text-gray-700">Vigencia:</span>
+                {{ item.startsAt ? (item.startsAt | date:'dd/MM/yy HH:mm') : 'Desde siempre' }}
+                →
+                {{ item.endsAt ? (item.endsAt | date:'dd/MM/yy HH:mm') : 'Sin vencimiento' }}
+              </p>
+              @if (item.kind === 'COUPON') {
+                <p>
+                  @if (item.minOrderTotal) {
+                    <span class="mr-3"><b class="text-gray-700">Mínimo:</b> S/ {{ item.minOrderTotal | number:'1.2-2' }}</span>
+                  }
+                  <span><b class="text-gray-700">Usos:</b> {{ item.usedCount }}@if (item.maxUses) { / {{ item.maxUses }} }</span>
+                </p>
+              }
+            </div>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-gray-100 pt-3">
+            <button type="button" (click)="toggle(item)" [disabled]="busyId() === item.id"
+              class="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-40">
+              {{ item.active ? 'Pausar' : 'Activar' }}
+            </button>
+            <button type="button" (click)="openEdit(item)" [disabled]="busyId() === item.id"
+              class="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-40">
+              Editar
+            </button>
+            <button type="button" (click)="remove(item)" [disabled]="busyId() === item.id"
+              class="rounded-lg bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-100 disabled:opacity-40">
+              Eliminar
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+
+  <!-- Modal Crear / Editar -->
+  @if (showForm()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs" (click)="closeForm()">
+      <div class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-2xl" (click)="$event.stopPropagation()">
+        <div class="border-b border-gray-100 px-6 py-4">
+          <h2 class="text-base font-bold text-gray-900">
+            {{ editingId() ? 'Editar descuento' : 'Nuevo descuento o cupón' }}
+          </h2>
+          <p class="mt-0.5 text-xs text-gray-500">
+            Los descuentos Globales y Solo Web rebajan automáticamente todos los productos y cotizaciones web.
+          </p>
+        </div>
+
+        <div class="space-y-4 p-6">
+          <!-- Tipo de campaña -->
+          <div>
+            <span class="mb-1.5 block text-xs font-semibold text-gray-700">Alcance</span>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" (click)="onKindChange('GLOBAL')"
+                class="rounded-lg border px-3 py-2 text-xs font-semibold transition"
+                [class]="kind() === 'GLOBAL' ? 'border-indigo-600 bg-indigo-50 text-indigo-800' : 'border-gray-200 text-gray-600 hover:bg-gray-50'">
+                Global
+              </button>
+              <button type="button" (click)="onKindChange('WEB')"
+                class="rounded-lg border px-3 py-2 text-xs font-semibold transition"
+                [class]="kind() === 'WEB' ? 'border-pink-600 bg-pink-50 text-pink-800' : 'border-gray-200 text-gray-600 hover:bg-gray-50'">
+                Solo Web
+              </button>
+              <button type="button" (click)="onKindChange('COUPON')"
+                class="rounded-lg border px-3 py-2 text-xs font-semibold transition"
+                [class]="kind() === 'COUPON' ? 'border-amber-600 bg-amber-50 text-amber-800' : 'border-gray-200 text-gray-600 hover:bg-gray-50'">
+                Cupón
+              </button>
+            </div>
+          </div>
+
+          <label class="block text-xs font-medium text-gray-700">
+            Nombre de la campaña <span class="text-red-500">*</span>
+            <input type="text" [value]="name()" (input)="name.set($any($event.target).value)"
+              placeholder="Ej. 10% OFF en toda la web"
+              class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-400" />
+          </label>
+
+          @if (kind() === 'COUPON') {
+            <div>
+              <label class="block text-xs font-medium text-gray-700">
+                Código del cupón <span class="text-red-500">*</span>
+              </label>
+              <div class="mt-1 flex gap-2">
+                <input type="text" [value]="code()" (input)="code.set($any($event.target).value.toUpperCase())"
+                  placeholder="Ej. GLOSSY10"
+                  class="flex-1 rounded-lg border border-gray-200 px-3 py-2 font-mono text-sm uppercase text-gray-900 outline-none focus:border-gray-400" />
+                <button type="button" (click)="generateCouponCode()"
+                  class="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-100">
+                  Generar
+                </button>
+              </div>
+            </div>
+          }
+
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block text-xs font-medium text-gray-700">
+              Tipo de rebaja
+              <select [value]="discountType()" (change)="discountType.set($any($event.target).value)"
+                [disabled]="kind() !== 'COUPON'"
+                class="mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 disabled:bg-gray-50">
+                <option value="PERCENT">Porcentaje (%)</option>
+                @if (kind() === 'COUPON') {
+                  <option value="FIXED">Monto fijo (S/)</option>
+                }
+              </select>
+            </label>
+
+            <label class="block text-xs font-medium text-gray-700">
+              Valor {{ discountType() === 'PERCENT' ? '(%)' : '(S/)' }} <span class="text-red-500">*</span>
+              <input type="number" min="0.5" [max]="discountType() === 'PERCENT' ? 95 : 9999" step="0.5"
+                [value]="discountValue()" (input)="discountValue.set(+$any($event.target).value)"
+                class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-400" />
+            </label>
+          </div>
+
+          @if (kind() === 'COUPON') {
+            <div class="grid grid-cols-2 gap-3">
+              <label class="block text-xs font-medium text-gray-700">
+                Compra mínima (S/, opcional)
+                <input type="number" min="0" step="1"
+                  [value]="minOrderTotal() ?? ''"
+                  (input)="minOrderTotal.set($any($event.target).value === '' ? null : +$any($event.target).value)"
+                  placeholder="Sin mínimo"
+                  class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-400" />
+              </label>
+
+              <label class="block text-xs font-medium text-gray-700">
+                Límite de usos (opcional)
+                <input type="number" min="1" step="1"
+                  [value]="maxUses() ?? ''"
+                  (input)="maxUses.set($any($event.target).value === '' ? null : +$any($event.target).value)"
+                  placeholder="Ilimitado"
+                  class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-400" />
+              </label>
+            </div>
+          }
+
+          <!-- Duración -->
+          <div class="space-y-2 rounded-xl border border-gray-100 bg-gray-50/70 p-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-gray-700">Duración</span>
+              <div class="flex flex-wrap gap-1">
+                <button type="button" (click)="applyDurationPreset(24)" class="rounded border border-gray-200 bg-white px-2 py-0.5 text-[10px] font-medium text-gray-600 hover:bg-gray-100">24 h</button>
+                <button type="button" (click)="applyDurationPreset(72)" class="rounded border border-gray-200 bg-white px-2 py-0.5 text-[10px] font-medium text-gray-600 hover:bg-gray-100">3 días</button>
+                <button type="button" (click)="applyDurationPreset(168)" class="rounded border border-gray-200 bg-white px-2 py-0.5 text-[10px] font-medium text-gray-600 hover:bg-gray-100">7 días</button>
+                <button type="button" (click)="applyDurationPreset(720)" class="rounded border border-gray-200 bg-white px-2 py-0.5 text-[10px] font-medium text-gray-600 hover:bg-gray-100">30 días</button>
+                <button type="button" (click)="applyDurationPreset(null)" class="rounded border border-gray-200 bg-white px-2 py-0.5 text-[10px] font-medium text-gray-600 hover:bg-gray-100">Sin fin</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label class="block text-xs font-medium text-gray-600">
+                Inicio (opcional)
+                <input type="datetime-local" [value]="startsAt()" (input)="startsAt.set($any($event.target).value)"
+                  class="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-gray-900" />
+              </label>
+              <label class="block text-xs font-medium text-gray-600">
+                Fin (opcional)
+                <input type="datetime-local" [value]="endsAt()" (input)="endsAt.set($any($event.target).value)"
+                  class="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-gray-900" />
+              </label>
+            </div>
+          </div>
+
+          <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-gray-700">
+            <input type="checkbox" [checked]="active()" (change)="active.set($any($event.target).checked)"
+              class="h-4 w-4 rounded border-gray-300 text-gray-900" />
+            Activar inmediatamente
+          </label>
+
+          @if (formError()) {
+            <p class="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{{ formError() }}</p>
+          }
+        </div>
+
+        <div class="flex justify-end gap-2 border-t border-gray-100 px-6 py-4">
+          <button type="button" (click)="closeForm()" [disabled]="saving()"
+            class="rounded-lg border border-gray-200 px-4 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40">
+            Cancelar
+          </button>
+          <button type="button" (click)="save()" [disabled]="saving()"
+            class="rounded-lg bg-gray-900 px-4 py-2 text-xs font-semibold text-white hover:bg-gray-700 disabled:opacity-40">
+            {{ saving() ? 'Guardando…' : (editingId() ? 'Guardar cambios' : 'Crear descuento') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
