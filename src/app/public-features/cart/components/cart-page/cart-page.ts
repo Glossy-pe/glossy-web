@@ -56,20 +56,63 @@ export class CartPage implements OnInit {
   readonly validatingCoupon = signal(false);
   readonly couponError = signal<string | null>(null);
 
-  readonly finalTotal = computed(() => {
-    const base = this.subtotal();
+  readonly eligibleLines = computed(() =>
+    this.availableLines().filter(line => !line.saleTemplateId),
+  );
+  readonly templateSubtotal = computed(() =>
+    this.availableLines()
+      .filter(line => !!line.saleTemplateId)
+      .reduce((sum, line) => sum + line.price * line.quantity, 0),
+  );
+  readonly eligibleAutoSubtotal = computed(() =>
+    this.eligibleLines().reduce((sum, line) => sum + line.price * line.quantity, 0),
+  );
+  readonly eligibleBaseSubtotal = computed(() =>
+    this.eligibleLines().reduce((sum, line) => sum + (line.regularPrice ?? line.price) * line.quantity, 0),
+  );
+
+  readonly couponEligibleTotal = computed(() => {
+    const base = this.eligibleBaseSubtotal();
     const coupon = this.appliedCoupon();
-    if (!coupon) return base;
-    if (coupon.discountType === 'FIXED') {
-      return Math.max(0, +(base - coupon.discountValue).toFixed(2));
-    }
-    const discount = +(base * (coupon.discountValue / 100)).toFixed(2);
-    return Math.max(0, +(base - discount).toFixed(2));
+    if (!coupon || base <= 0) return this.eligibleAutoSubtotal();
+    const disc = coupon.discountType === 'FIXED'
+      ? Math.min(coupon.discountValue, base)
+      : +(base * (coupon.discountValue / 100)).toFixed(2);
+    return Math.max(0, +(base - disc).toFixed(2));
   });
 
-  readonly couponDiscountAmount = computed(() =>
-    Math.max(0, +(this.subtotal() - this.finalTotal()).toFixed(2))
+  /** No acumulable: el cupón solo reemplaza el descuento automático si sobre el precio base da un menor total. */
+  readonly couponWins = computed(() =>
+    !!this.appliedCoupon()
+    && this.eligibleLines().length > 0
+    && this.couponEligibleTotal() < this.eligibleAutoSubtotal(),
   );
+
+  readonly finalTotal = computed(() => {
+    const eligibleTotal = this.couponWins()
+      ? this.couponEligibleTotal()
+      : this.eligibleAutoSubtotal();
+    return +(eligibleTotal + this.templateSubtotal()).toFixed(2);
+  });
+
+  readonly couponExtraSavings = computed(() =>
+    this.couponWins()
+      ? Math.max(0, +(this.eligibleAutoSubtotal() - this.couponEligibleTotal()).toFixed(2))
+      : 0,
+  );
+
+  readonly promoTermsList = computed<{ title: string; text: string }[]>(() => {
+    const list: { title: string; text: string }[] = [];
+    const web = this.activeWebDiscount();
+    if (web?.active && web.terms?.trim()) {
+      list.push({ title: web.name || 'Promoción web', text: web.terms.trim() });
+    }
+    const coupon = this.appliedCoupon();
+    if (coupon?.terms?.trim()) {
+      list.push({ title: `Cupón ${coupon.code}`, text: coupon.terms.trim() });
+    }
+    return list;
+  });
 
   ngOnInit(): void {
     this.refreshStock();
@@ -82,10 +125,14 @@ export class CartPage implements OnInit {
   applyCoupon(): void {
     const code = this.couponInput().trim().toUpperCase();
     if (!code || this.validatingCoupon()) return;
+    if (this.eligibleLines().length === 0) {
+      this.couponError.set('Los cupones no aplican sobre promos o packs por plantilla.');
+      return;
+    }
     this.validatingCoupon.set(true);
     this.couponError.set(null);
     this.orderService
-      .validateCoupon(code, this.subtotal())
+      .validateCoupon(code, this.eligibleBaseSubtotal())
       .pipe(finalize(() => this.validatingCoupon.set(false)))
       .subscribe({
         next: res => {
@@ -135,7 +182,7 @@ export class CartPage implements OnInit {
           }
           for (const line of relatedLines) {
             const variant = product.variants.find(item => item.id === line.variantId);
-            if (variant) this.cart.updateAvailability(line.key, variant.stock, variant.price);
+            if (variant) this.cart.updateAvailability(line.key, variant.stock, variant.price, variant.regularPrice ?? variant.price);
             else this.cart.updateAvailability(line.key, 0);
           }
         }
@@ -161,14 +208,14 @@ export class CartPage implements OnInit {
       .createQuoteOrder(
         payload,
         this.guestAuth.currentUser()?.accessToken,
-        this.appliedCoupon()?.code ?? null
+        this.couponWins() ? this.appliedCoupon()?.code ?? null : null
       )
       .pipe(finalize(() => this.creatingQuote.set(false)))
       .subscribe({
         next: (res) => {
           const origin = typeof window !== 'undefined' ? window.location.origin : '';
           const publicOrderUrl = `${origin}/pedido/${res.publicToken}`;
-          const couponLine = this.appliedCoupon()
+          const couponLine = this.couponWins() && this.appliedCoupon()
             ? `Cupón aplicado: ${this.appliedCoupon()!.code}`
             : null;
           const message = [

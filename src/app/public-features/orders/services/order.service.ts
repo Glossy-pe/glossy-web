@@ -20,6 +20,7 @@ export interface ActiveWebDiscountResponse {
   percent?: number;
   startsAt?: string;
   endsAt?: string;
+  terms?: string;
 }
 
 export interface CouponValidationResponse {
@@ -30,6 +31,7 @@ export interface CouponValidationResponse {
   discountValue: number;
   discountAmount: number;
   finalTotal: number;
+  terms?: string | null;
 }
 
 @Injectable({

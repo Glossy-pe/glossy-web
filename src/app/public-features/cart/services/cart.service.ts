@@ -46,6 +46,7 @@ export class CartService {
       variantId: variant.id,
       toneName: variant.toneName,
       price: variant.price,
+      regularPrice: variant.regularPrice ?? variant.price,
       quantity: nextQuantity,
       stock: variant.stock,
       imageUrl: variantImage?.url ?? productImage?.url ?? null,
@@ -128,7 +129,7 @@ export class CartService {
     this.setLines(this.lines().filter(line => line.key !== key));
   }
 
-  updateAvailability(key: string, stock: number, price?: number): void {
+  updateAvailability(key: string, stock: number, price?: number, regularPrice?: number): void {
     const safeStock = Math.max(0, stock);
     this.setLines(this.lines().map(line => line.key === key
       ? {
@@ -136,6 +137,7 @@ export class CartService {
           stock: safeStock,
           quantity: safeStock > 0 ? Math.min(line.quantity, safeStock) : line.quantity,
           ...(price == null || line.saleTemplateId ? {} : { price }),
+          ...(regularPrice == null || line.saleTemplateId ? {} : { regularPrice }),
         }
       : line));
   }

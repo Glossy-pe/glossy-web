@@ -41,6 +41,7 @@ export class DiscountManagerPage implements OnInit {
   readonly startsAt = signal('');
   readonly endsAt = signal('');
   readonly active = signal(true);
+  readonly terms = signal('');
 
   readonly filteredCampaigns = computed(() => {
     const f = this.filterKind();
@@ -89,6 +90,7 @@ export class DiscountManagerPage implements OnInit {
     this.startsAt.set(this.toLocalInputValue(new Date()));
     this.endsAt.set('');
     this.active.set(true);
+    this.terms.set('No acumulable con otras promociones ni precios por plantilla/pack. Se aplica sobre el precio regular base.');
     this.formError.set('');
     this.showForm.set(true);
   }
@@ -105,6 +107,7 @@ export class DiscountManagerPage implements OnInit {
     this.startsAt.set(item.startsAt ? item.startsAt.slice(0, 16) : '');
     this.endsAt.set(item.endsAt ? item.endsAt.slice(0, 16) : '');
     this.active.set(item.active);
+    this.terms.set(item.terms ?? '');
     this.formError.set('');
     this.showForm.set(true);
   }
@@ -157,6 +160,7 @@ export class DiscountManagerPage implements OnInit {
       startsAt: this.startsAt() ? `${this.startsAt()}:00` : null,
       endsAt: this.endsAt() ? `${this.endsAt()}:00` : null,
       active: this.active(),
+      terms: this.terms().trim() || null,
     };
 
     if (!payload.name) {
