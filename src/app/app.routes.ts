@@ -79,6 +79,10 @@ export const routes: Routes = [
         loadComponent: () => import('./manager-features/kits/components/kit-detail/kit-detail').then(m => m.KitDetail)
       },
       {
+        path: 'discounts',
+        loadComponent: () => import('./manager-features/discounts/components/discount-manager/discount-manager').then(m => m.DiscountManagerPage)
+      },
+      {
         path: 'customers',
         loadComponent: () => import('./manager-features/customers/components/customer-list/customer-list').then(m => m.CustomerList)
       },

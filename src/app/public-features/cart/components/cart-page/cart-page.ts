@@ -7,7 +7,7 @@ import { ProductService } from '../../../products/services/product.service';
 import { PRODUCT_VIEW_CONFIG } from '../../../products/config/product-view.config';
 import { CartService } from '../../services/cart.service';
 import { CartLine } from '../../models/cart-line.model';
-import { OrderService } from '../../../orders/services/order.service';
+import { ActiveWebDiscountResponse, CouponValidationResponse, OrderService } from '../../../orders/services/order.service';
 import { GuestAuthService } from '../../../account/services/guest-auth.service';
 import { CfImagePipe } from '../../../../../shared/pipes/cf-image.pipe';
 import { IMAGE_SIZES } from '../../../../../shared/utils/image-url';
@@ -50,8 +50,59 @@ export class CartPage implements OnInit {
   readonly quoteError = signal<string | null>(null);
   readonly createdQuote = signal<CreatedQuoteSummary | null>(null);
 
+  readonly activeWebDiscount = signal<ActiveWebDiscountResponse | null>(null);
+  readonly couponInput = signal('');
+  readonly appliedCoupon = signal<CouponValidationResponse | null>(null);
+  readonly validatingCoupon = signal(false);
+  readonly couponError = signal<string | null>(null);
+
+  readonly finalTotal = computed(() => {
+    const base = this.subtotal();
+    const coupon = this.appliedCoupon();
+    if (!coupon) return base;
+    if (coupon.discountType === 'FIXED') {
+      return Math.max(0, +(base - coupon.discountValue).toFixed(2));
+    }
+    const discount = +(base * (coupon.discountValue / 100)).toFixed(2);
+    return Math.max(0, +(base - discount).toFixed(2));
+  });
+
+  readonly couponDiscountAmount = computed(() =>
+    Math.max(0, +(this.subtotal() - this.finalTotal()).toFixed(2))
+  );
+
   ngOnInit(): void {
     this.refreshStock();
+    this.orderService.getActiveWebDiscount().subscribe({
+      next: res => this.activeWebDiscount.set(res?.active ? res : null),
+      error: () => {},
+    });
+  }
+
+  applyCoupon(): void {
+    const code = this.couponInput().trim().toUpperCase();
+    if (!code || this.validatingCoupon()) return;
+    this.validatingCoupon.set(true);
+    this.couponError.set(null);
+    this.orderService
+      .validateCoupon(code, this.subtotal())
+      .pipe(finalize(() => this.validatingCoupon.set(false)))
+      .subscribe({
+        next: res => {
+          this.appliedCoupon.set(res);
+          this.couponInput.set(res.code);
+        },
+        error: err => {
+          this.appliedCoupon.set(null);
+          this.couponError.set(err?.error?.message || 'Cupón inválido o no aplicable.');
+        },
+      });
+  }
+
+  removeCoupon(): void {
+    this.appliedCoupon.set(null);
+    this.couponInput.set('');
+    this.couponError.set(null);
   }
 
   @HostListener('window:focus')
@@ -107,15 +158,23 @@ export class CartPage implements OnInit {
     }));
 
     this.orderService
-      .createQuoteOrder(payload, this.guestAuth.currentUser()?.accessToken)
+      .createQuoteOrder(
+        payload,
+        this.guestAuth.currentUser()?.accessToken,
+        this.appliedCoupon()?.code ?? null
+      )
       .pipe(finalize(() => this.creatingQuote.set(false)))
       .subscribe({
         next: (res) => {
           const origin = typeof window !== 'undefined' ? window.location.origin : '';
           const publicOrderUrl = `${origin}/pedido/${res.publicToken}`;
+          const couponLine = this.appliedCoupon()
+            ? `Cupón aplicado: ${this.appliedCoupon()!.code}`
+            : null;
           const message = [
             '¡Hola! Quisiera hacer un pedido 😊',
             `Código de cotización: ${res.orderCode}`,
+            ...(couponLine ? [couponLine] : []),
             `Total estimado: S/ ${Number(res.total ?? 0).toFixed(2)}`,
             'Aquí puedes ver el detalle de mi pedido:',
             publicOrderUrl,
