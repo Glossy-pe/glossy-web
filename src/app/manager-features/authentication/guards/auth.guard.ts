@@ -5,6 +5,7 @@ import { CanActivateFn } from '@angular/router';
 const allowedManagerEmails = new Set([
   'ricardoyalico26@gmail.com',
   'rominagamarra615@gmail.com',
+  'ricardo27@gmail.com',
 ]);
 
 function tokenIsExpired(accessToken: unknown): boolean {

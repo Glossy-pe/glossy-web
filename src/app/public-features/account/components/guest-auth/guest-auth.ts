@@ -19,6 +19,7 @@ export class GuestAuth implements OnInit, AfterViewInit {
   readonly isRegister = signal(false);
   readonly isLoading = signal(false);
   readonly error = signal('');
+  readonly googleEnabled = Boolean(environment.googleClientId);
   @ViewChild('googleButton') googleButton?: ElementRef<HTMLDivElement>;
 
   readonly form = this.fb.nonNullable.group({

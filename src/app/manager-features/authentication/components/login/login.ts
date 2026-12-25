@@ -19,6 +19,7 @@ export class Login implements AfterViewInit {
   isLoading = signal(false);
   errorMessage = signal('');
   showError = signal(false);
+  readonly googleEnabled = Boolean(environment.googleClientId);
   @ViewChild('googleButton') googleButton?: ElementRef<HTMLDivElement>;
 
   constructor(
