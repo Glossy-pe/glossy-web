@@ -48,10 +48,12 @@
       </button>
     </form>
 
-    <div class="my-5 flex items-center gap-3 text-xs text-stone-400">
-      <span class="h-px flex-1 bg-stone-200"></span><span>o continúa con</span><span class="h-px flex-1 bg-stone-200"></span>
-    </div>
-    <div #googleButton class="flex min-h-10 justify-center"></div>
+    @if (googleEnabled) {
+      <div class="my-5 flex items-center gap-3 text-xs text-stone-400">
+        <span class="h-px flex-1 bg-stone-200"></span><span>o continúa con</span><span class="h-px flex-1 bg-stone-200"></span>
+      </div>
+      <div #googleButton class="flex min-h-10 justify-center"></div>
+    }
 
     <p class="mt-6 text-center text-sm text-stone-500">
       @if (isRegister()) {

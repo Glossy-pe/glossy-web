@@ -70,10 +70,12 @@
 
     </form>
 
-    <div class="google-login">
-      <div class="google-divider"><span>o continúa con</span></div>
-      <div #googleButton class="google-button"></div>
-    </div>
+    @if (googleEnabled) {
+      <div class="google-login">
+        <div class="google-divider"><span>o continúa con</span></div>
+        <div #googleButton class="google-button"></div>
+      </div>
+    }
 
     <!-- Footer -->
     <div class="login-footer">
