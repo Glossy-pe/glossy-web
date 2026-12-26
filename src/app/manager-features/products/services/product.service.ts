@@ -176,12 +176,4 @@ export class ProductService {
       params: { env, force },
     });
   }
-
-  openCatalogPdfFolder(env: 'local' | 'prod' = 'prod'): Observable<{ opened: boolean; folder: string }> {
-    return this.http.post<{ opened: boolean; folder: string }>(
-      `${environment.apiUrl}/api/manager/catalog-pdf/open-folder`,
-      {},
-      { params: { env } }
-    );
-  }
 }
