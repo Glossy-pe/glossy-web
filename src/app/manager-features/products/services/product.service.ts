@@ -198,11 +198,16 @@ export class ProductService {
   generateCatalogPdf(
     env: 'local' | 'prod' = 'prod',
     force = false,
+    categories?: string[],
   ): Observable<{ status: string; message?: string; job?: CatalogPdfJob }> {
+    const params: Record<string, string | boolean | string[]> = { env, force };
+    if (categories && categories.length > 0) {
+      params['categories'] = categories;
+    }
     return this.http.post<{ status: string; message?: string; job?: CatalogPdfJob }>(
       `${environment.apiUrl}/api/manager/catalog-pdf/generate`,
       {},
-      { params: { env, force } },
+      { params },
     );
   }
 
@@ -210,6 +215,13 @@ export class ProductService {
     return this.http.post<CatalogPdfJob>(
       `${environment.apiUrl}/api/manager/catalog-pdf/cancel`,
       {},
+      { params: { env } },
+    );
+  }
+
+  resetCatalogPdf(env: 'local' | 'prod' = 'prod'): Observable<{ status: string; deleted_count: number; message?: string }> {
+    return this.http.delete<{ status: string; deleted_count: number; message?: string }>(
+      `${environment.apiUrl}/api/manager/catalog-pdf/reset`,
       { params: { env } },
     );
   }

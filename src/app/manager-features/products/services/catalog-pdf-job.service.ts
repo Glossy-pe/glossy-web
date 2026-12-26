@@ -40,7 +40,7 @@ export class CatalogPdfJobService {
   private pollSub: Subscription | null = null;
   private activeEnv: 'local' | 'prod' = 'prod';
 
-  start(env: 'local' | 'prod', force = false): void {
+  start(env: 'local' | 'prod', force = false, categories?: string[]): void {
     this.activeEnv = env;
     this.cancelling.set(false);
     this.bannerDismissed.set(false);
@@ -49,12 +49,12 @@ export class CatalogPdfJobService {
       status: 'RUNNING',
       phase: 'Iniciando generación en segundo plano...',
       completed_categories: 0,
-      total_categories: 0,
+      total_categories: categories?.length ?? 0,
       downloaded_images: 0,
       total_images: 0,
     });
 
-    this.productService.generateCatalogPdf(env, force).subscribe({
+    this.productService.generateCatalogPdf(env, force, categories).subscribe({
       next: (res) => {
         if (res.job) {
           this.job.set(res.job);
@@ -103,6 +103,13 @@ export class CatalogPdfJobService {
   }
 
   dismissBanner(): void {
+    this.bannerDismissed.set(true);
+  }
+
+  clearJob(): void {
+    this.stopPolling();
+    this.cancelling.set(false);
+    this.job.set(null);
     this.bannerDismissed.set(true);
   }
 

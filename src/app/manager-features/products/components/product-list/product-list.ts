@@ -75,10 +75,12 @@ export class ProductList implements OnInit, OnDestroy {
   readonly catalogEnv: 'prod' | 'local' = environment.production ? 'prod' : 'local';
   showCatalogModal     = signal(false);
   catalogLoading       = signal(false);
+  catalogResetting     = signal(false);
   catalogStatus        = signal<CatalogPdfStatus | null>(null);
   catalogError         = signal('');
   catalogFeedback      = signal('');
   copiedCatalogLink    = signal(false);
+  selectedCatalogSlugs = signal<Set<string>>(new Set());
 
   private catalogJobSub?: import('rxjs').Subscription;
 
@@ -271,6 +273,10 @@ export class ProductList implements OnInit, OnDestroy {
       .subscribe({
         next: (status) => {
           this.catalogStatus.set(status);
+          const pendingSlugs = (status.categories ?? [])
+            .filter(c => c.needs_update)
+            .map(c => c.slug);
+          this.selectedCatalogSlugs.set(new Set(pendingSlugs));
           this.catalogJob.syncFromStatus(this.catalogEnv, status.job);
         },
         error: (err) => {
@@ -280,11 +286,67 @@ export class ProductList implements OnInit, OnDestroy {
       });
   }
 
-  generateCatalogPdf(force = false): void {
+  toggleCatalogSlug(slug: string): void {
+    const next = new Set(this.selectedCatalogSlugs());
+    if (next.has(slug)) {
+      next.delete(slug);
+    } else {
+      next.add(slug);
+    }
+    this.selectedCatalogSlugs.set(next);
+  }
+
+  selectPendingCatalogSlugs(): void {
+    const pending = (this.catalogStatus()?.categories ?? [])
+      .filter(c => c.needs_update)
+      .map(c => c.slug);
+    this.selectedCatalogSlugs.set(new Set(pending));
+  }
+
+  selectAllCatalogSlugs(): void {
+    const all = (this.catalogStatus()?.categories ?? []).map(c => c.slug);
+    this.selectedCatalogSlugs.set(new Set(all));
+  }
+
+  clearCatalogSlugs(): void {
+    this.selectedCatalogSlugs.set(new Set());
+  }
+
+  generateCatalogPdf(force = false, useSelection = false): void {
     if (this.catalogGenerating()) return;
     this.catalogError.set('');
     this.catalogFeedback.set('');
-    this.catalogJob.start(this.catalogEnv, force);
+    const selected = useSelection ? Array.from(this.selectedCatalogSlugs()) : undefined;
+    this.catalogJob.start(this.catalogEnv, force, selected);
+  }
+
+  resetCatalogPdfs(): void {
+    if (this.catalogGenerating() || this.catalogResetting()) return;
+    const envLabel = this.catalogEnv === 'prod' ? 'PRODUCCIÓN (catalog/prod)' : 'DESARROLLO (catalog/dev)';
+    const confirmed = window.confirm(
+      `¿Eliminar todos los PDFs y el caché de ${envLabel} para empezar de 0?\n\nLos links actuales dejarán de mostrarse hasta volver a generar el catálogo.`,
+    );
+    if (!confirmed) return;
+
+    this.catalogResetting.set(true);
+    this.catalogError.set('');
+    this.catalogFeedback.set('');
+    this.productService
+      .resetCatalogPdf(this.catalogEnv)
+      .pipe(finalize(() => this.catalogResetting.set(false)))
+      .subscribe({
+        next: (res) => {
+          this.catalogJob.clearJob();
+          this.catalogFeedback.set(
+            res.message || `Se eliminaron ${res.deleted_count} archivos. Listo para empezar de 0.`,
+          );
+          this.loadCatalogStatus();
+        },
+        error: (err) => {
+          console.error(err);
+          this.catalogError.set(err?.error?.message || 'No se pudieron eliminar los PDFs.');
+        },
+      });
   }
 
   copyCatalogUrl(): void {
