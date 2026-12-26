@@ -10,6 +10,7 @@ export class CatalogPdfJobService {
 
   readonly job = signal<CatalogPdfJob | null>(null);
   readonly bannerDismissed = signal(false);
+  readonly cancelling = signal(false);
 
   readonly isRunning = computed(() => this.job()?.status === 'RUNNING');
   readonly showBanner = computed(() => {
@@ -41,6 +42,7 @@ export class CatalogPdfJobService {
 
   start(env: 'local' | 'prod', force = false): void {
     this.activeEnv = env;
+    this.cancelling.set(false);
     this.bannerDismissed.set(false);
     this.job.set({
       env,
@@ -81,6 +83,25 @@ export class CatalogPdfJobService {
     }
   }
 
+  cancel(): void {
+    const current = this.job();
+    if (!current || current.status !== 'RUNNING' || this.cancelling()) return;
+    this.cancelling.set(true);
+    this.productService.cancelCatalogPdf(this.activeEnv).subscribe({
+      next: (j) => {
+        this.job.set(j);
+        if (j.status !== 'RUNNING') {
+          this.cancelling.set(false);
+          this.stopPolling();
+          this.finished$.next(j);
+        }
+      },
+      error: () => {
+        this.cancelling.set(false);
+      },
+    });
+  }
+
   dismissBanner(): void {
     this.bannerDismissed.set(true);
   }
@@ -99,6 +120,7 @@ export class CatalogPdfJobService {
         next: (j) => {
           this.job.set(j);
           if (j.status !== 'RUNNING') {
+            this.cancelling.set(false);
             this.stopPolling();
             this.bannerDismissed.set(false);
             this.finished$.next(j);

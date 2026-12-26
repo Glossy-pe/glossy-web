@@ -99,6 +99,11 @@ export class ProductList implements OnInit, OnDestroy {
     this.catalogJobSub = this.catalogJob.finished$.subscribe((job) => {
       if (job.status === 'FAILED') {
         this.catalogError.set(job.error || 'No se pudo generar el catálogo PDF.');
+      } else if (job.status === 'CANCELLED') {
+        this.catalogFeedback.set('Generación cancelada por el usuario.');
+        if (this.showCatalogModal()) {
+          this.loadCatalogStatus();
+        }
       } else {
         const updated = job.summary?.updated_categories?.length ?? job.completed_categories ?? 0;
         this.catalogFeedback.set(

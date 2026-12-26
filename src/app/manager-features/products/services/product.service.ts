@@ -41,7 +41,7 @@ export interface CatalogPdfCategory {
 export interface CatalogPdfJob {
   job_id?: string;
   env?: 'local' | 'prod';
-  status: 'IDLE' | 'RUNNING' | 'COMPLETED' | 'UP_TO_DATE' | 'FAILED';
+  status: 'IDLE' | 'RUNNING' | 'COMPLETED' | 'UP_TO_DATE' | 'CANCELLED' | 'FAILED';
   phase?: string;
   current_category?: string | null;
   completed_categories?: number;
@@ -51,6 +51,7 @@ export interface CatalogPdfJob {
   started_at?: string | null;
   finished_at?: string | null;
   error?: string | null;
+  cancel_requested?: boolean;
   summary?: CatalogPdfStatus | null;
 }
 
@@ -202,6 +203,14 @@ export class ProductService {
       `${environment.apiUrl}/api/manager/catalog-pdf/generate`,
       {},
       { params: { env, force } },
+    );
+  }
+
+  cancelCatalogPdf(env: 'local' | 'prod' = 'prod'): Observable<CatalogPdfJob> {
+    return this.http.post<CatalogPdfJob>(
+      `${environment.apiUrl}/api/manager/catalog-pdf/cancel`,
+      {},
+      { params: { env } },
     );
   }
 }
