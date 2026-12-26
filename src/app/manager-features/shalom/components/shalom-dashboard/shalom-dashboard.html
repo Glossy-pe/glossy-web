@@ -1,0 +1,593 @@
+<div class="mx-auto max-w-7xl space-y-4" (document:keydown.escape)="closeAllModals()">
+  <!-- Encabezado y estado de sesión -->
+  <div class="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <div class="flex items-center gap-2">
+        <h1 class="text-lg font-bold tracking-tight text-gray-900">Shalom Pro</h1>
+        <a
+          href="https://pro.shalom.pe"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 transition hover:bg-gray-200 hover:text-gray-900"
+        >
+          pro.shalom.pe ↗
+        </a>
+      </div>
+      <p class="mt-0.5 text-xs text-gray-500">
+        Consulta envíos, descarga tickets oficiales con mensaje copiado e imprime rótulos A4.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Pill estado de sesión -->
+      <span
+        class="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold"
+        [class]="
+          session()?.authenticated
+            ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+            : 'border-rose-200 bg-rose-50 text-rose-700'
+        "
+      >
+        <span
+          class="h-2 w-2 rounded-full"
+          [class]="session()?.authenticated ? 'bg-emerald-500' : 'bg-rose-500'"
+        ></span>
+        @if (sessionLoading()) {
+          <span>Verificando sesión...</span>
+        } @else if (session()?.authenticated && session()?.user) {
+          <span>
+            {{ session()?.user?.name || session()?.user?.email }}
+            @if (remainingMinutes() !== null) {
+              <span class="font-normal opacity-80"> · ~{{ remainingMinutes() }} min</span>
+            }
+          </span>
+        } @else {
+          <span>Sin sesión activa</span>
+        }
+      </span>
+
+      <button
+        type="button"
+        (click)="openSessionModal()"
+        class="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700"
+      >
+        Actualizar sesión
+      </button>
+
+      <button
+        type="button"
+        (click)="refreshSession(true)"
+        [disabled]="sessionLoading()"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
+      >
+        Refrescar
+      </button>
+    </div>
+  </div>
+
+  <!-- Aviso si no hay sesión -->
+  @if (!sessionLoading() && session() && !session()?.authenticated) {
+    <div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:flex-row sm:items-center">
+      <div>
+        <p class="font-semibold">Conecta tu cuenta de Shalom Pro</p>
+        <p class="mt-0.5 text-xs text-amber-800">
+          Inicia sesión en <b>pro.shalom.pe</b> y sincroniza en 1 clic desde tu extensión de Chrome Glossy, o pega el cURL en "Actualizar sesión".
+        </p>
+      </div>
+      <button
+        type="button"
+        (click)="openSessionModal()"
+        class="shrink-0 rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-amber-700"
+      >
+        Conectar ahora
+      </button>
+    </div>
+  }
+
+  <!-- Panel principal -->
+  <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+    <!-- Tabs -->
+    <div class="mb-4 flex items-center gap-2 border-b border-gray-100 pb-3">
+      <button
+        type="button"
+        (click)="switchTab('shipments')"
+        [class]="
+          activeTab() === 'shipments'
+            ? 'bg-gray-900 text-white shadow-sm'
+            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+        "
+        class="rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm"
+      >
+        Últimos envíos
+      </button>
+      <button
+        type="button"
+        (click)="switchTab('pending')"
+        [class]="
+          activeTab() === 'pending'
+            ? 'bg-gray-900 text-white shadow-sm'
+            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+        "
+        class="rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm"
+      >
+        Envíos pendientes (rótulos)
+      </button>
+    </div>
+
+    <!-- Filtros: Últimos envíos -->
+    @if (activeTab() === 'shipments') {
+      <div class="mb-4 flex flex-wrap items-end gap-3">
+        <label class="flex flex-col gap-1 text-xs font-medium text-gray-600">
+          Desde
+          <input
+            type="date"
+            [ngModel]="fromDate()"
+            (ngModelChange)="fromDate.set($event)"
+            class="rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs text-gray-900 focus:border-gray-900 focus:outline-none"
+          />
+        </label>
+
+        <label class="flex flex-col gap-1 text-xs font-medium text-gray-600">
+          Hasta
+          <input
+            type="date"
+            [ngModel]="toDate()"
+            (ngModelChange)="toDate.set($event)"
+            class="rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs text-gray-900 focus:border-gray-900 focus:outline-none"
+          />
+        </label>
+
+        <label class="flex flex-col gap-1 text-xs font-medium text-gray-600">
+          Tipo
+          <select
+            [ngModel]="scope()"
+            (ngModelChange)="scope.set($event)"
+            class="rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs text-gray-900 focus:border-gray-900 focus:outline-none"
+          >
+            <option value="all">Todos (seguimiento + entregados)</option>
+            <option value="tracking">Solo en seguimiento</option>
+            <option value="history">Solo entregados</option>
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-1 text-xs font-medium text-gray-600">
+          Guía / Orden
+          <input
+            type="text"
+            [ngModel]="orderNumber()"
+            (ngModelChange)="orderNumber.set($event)"
+            (keydown.enter)="loadShipments()"
+            placeholder="ej. 109652300"
+            class="w-36 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs text-gray-900 focus:border-gray-900 focus:outline-none"
+          />
+        </label>
+
+        <label class="flex flex-col gap-1 text-xs font-medium text-gray-600">
+          Clave de recojo
+          <input
+            type="text"
+            [ngModel]="pickupCode()"
+            (ngModelChange)="onPickupCodeChange($event)"
+            class="w-24 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-900 focus:border-gray-900 focus:outline-none"
+          />
+        </label>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            (click)="loadShipments()"
+            [disabled]="loadingTable()"
+            class="rounded-lg bg-gray-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-gray-800 disabled:opacity-50"
+          >
+            Consultar
+          </button>
+          <button
+            type="button"
+            (click)="setQuickRange(0)"
+            class="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-100"
+          >
+            Hoy
+          </button>
+          <button
+            type="button"
+            (click)="setQuickRange(1)"
+            class="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-100"
+          >
+            Ayer
+          </button>
+          <button
+            type="button"
+            (click)="setQuickRange(7)"
+            class="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-100"
+          >
+            7 días
+          </button>
+        </div>
+      </div>
+    }
+
+    <!-- Barra de acciones: Envíos pendientes -->
+    @if (activeTab() === 'pending') {
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            (click)="toggleSelectAll(true)"
+            class="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-100"
+          >
+            Seleccionar todas
+          </button>
+          <button
+            type="button"
+            (click)="toggleSelectAll(false)"
+            class="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-100"
+          >
+            Limpiar selección
+          </button>
+          <button
+            type="button"
+            (click)="loadPending()"
+            [disabled]="loadingTable()"
+            class="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-100 disabled:opacity-50"
+          >
+            Recargar
+          </button>
+          <span class="text-xs font-medium text-gray-500">
+            {{ selectedCount() }} seleccionada(s)
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="flex items-center gap-1.5 text-xs font-medium text-gray-600">
+            <span>Por hoja A4:</span>
+            <select
+              [ngModel]="perPage()"
+              (ngModelChange)="onPerPageChange($event)"
+              class="rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs text-gray-900 focus:border-gray-900 focus:outline-none"
+            >
+              <option [value]="6">6 rótulos (9.7×9.2 cm · Recomendado)</option>
+              <option [value]="4">4 rótulos (9.7×13.9 cm · Grande)</option>
+              <option [value]="8">8 rótulos (9.7×6.8 cm · Compacto)</option>
+              <option [value]="10">10 rótulos (9.7×5.4 cm · Ultra compacto)</option>
+            </select>
+          </label>
+
+          <button
+            type="button"
+            [disabled]="selectedCount() === 0"
+            (click)="generateGuidesPdf()"
+            class="rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {{ selectedCount() > 0 ? 'Generar impresión de guías (' + selectedCount() + ')' : 'Generar impresión de guías' }}
+          </button>
+        </div>
+      </div>
+    }
+
+    <!-- Estado / Error -->
+    @if (tableError()) {
+      <div class="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+        {{ tableError() }}
+      </div>
+    } @else if (tableStatus()) {
+      <p class="mb-2 text-xs text-gray-500">{{ tableStatus() }}</p>
+    }
+
+    <!-- Tabla de envíos -->
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-gray-200 text-left text-xs sm:text-sm">
+        <thead class="bg-gray-50 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+          <tr>
+            @if (activeTab() === 'pending') {
+              <th class="w-10 px-3 py-2.5">
+                <input
+                  type="checkbox"
+                  [checked]="allSelected()"
+                  [indeterminate]="someSelected()"
+                  (change)="toggleSelectAll($any($event.target).checked)"
+                  class="h-4 w-4 rounded border-gray-300 text-gray-900 focus:ring-gray-900"
+                />
+              </th>
+            }
+            <th class="px-3 py-2.5">DNI</th>
+            <th class="px-3 py-2.5">Destinatario</th>
+            <th class="px-3 py-2.5">Código</th>
+            <th class="px-3 py-2.5">Fecha</th>
+            <th class="px-3 py-2.5">Origen → Destino</th>
+            @if (activeTab() === 'shipments') {
+              <th class="px-3 py-2.5 text-right">Acción</th>
+            }
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 bg-white">
+          @if (loadingTable()) {
+            <tr>
+              <td colspan="6" class="px-3 py-8 text-center text-xs text-gray-400">
+                Cargando envíos desde Shalom Pro...
+              </td>
+            </tr>
+          } @else if (items().length === 0) {
+            <tr>
+              <td colspan="6" class="px-3 py-8 text-center text-xs text-gray-400">
+                No se encontraron envíos.
+              </td>
+            </tr>
+          } @else {
+            @for (it of items(); track itemKey(it, $index)) {
+              <tr
+                (click)="openDetail(it)"
+                class="cursor-pointer transition hover:bg-gray-50"
+                [class.bg-teal-50/50]="isCopied(itemOseId(it))"
+              >
+                @if (activeTab() === 'pending') {
+                  <td class="px-3 py-2.5" (click)="$event.stopPropagation()">
+                    <input
+                      type="checkbox"
+                      [checked]="isRowSelected(it, $index)"
+                      (change)="toggleRowSelection(it, $index, $any($event.target).checked)"
+                      class="h-4 w-4 rounded border-gray-300 text-gray-900 focus:ring-gray-900"
+                    />
+                  </td>
+                }
+                <td class="whitespace-nowrap px-3 py-2.5 font-semibold text-gray-900">
+                  {{ it.receiver?.document || '-' }}
+                </td>
+                <td class="px-3 py-2.5 font-semibold text-gray-900">
+                  {{ it.receiver?.name || '-' }}
+                </td>
+                <td class="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-gray-700">
+                  {{ it.code || '-' }}
+                </td>
+                <td class="whitespace-nowrap px-3 py-2.5 text-xs text-gray-600">
+                  {{ it.shippingDate || it.createdAt || '-' }}
+                </td>
+                <td class="px-3 py-2.5 text-xs text-gray-700">
+                  {{ it.origin?.name || '-' }} → <span class="font-medium text-gray-900">{{ it.destination?.name || '-' }}</span>
+                </td>
+                @if (activeTab() === 'shipments') {
+                  <td class="whitespace-nowrap px-3 py-2.5 text-right" (click)="$event.stopPropagation()">
+                    <button
+                      type="button"
+                      [disabled]="isDownloading(itemOseId(it))"
+                      (click)="sendClientReceipt(itemOseId(it), $event)"
+                      [class]="
+                        isCopied(itemOseId(it))
+                          ? 'border border-teal-600 bg-teal-700 text-teal-50 hover:bg-teal-800'
+                          : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                      "
+                      class="rounded-lg px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-50"
+                    >
+                      @if (isDownloading(itemOseId(it))) {
+                        Descargando...
+                      } @else if (isCopied(itemOseId(it))) {
+                        ✓ Copiado
+                      } @else {
+                        Enviar constancia
+                      }
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Detalle del envío -->
+@if (detailModalOpen() && detailData(); as detail) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    (click)="closeDetail()"
+  >
+    <div
+      class="max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-gray-200 bg-white p-5 shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
+        <div>
+          <h2 class="text-base font-bold text-gray-900">
+            Envío {{ itemGuide(detail.shipment) }}
+          </h2>
+          <span class="text-xs text-gray-500">
+            Origen: {{ detail.source }}
+            @if (detailLoading()) { · Actualizando... }
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          @if (detailOseId()) {
+            <button
+              type="button"
+              [disabled]="isDownloading(detailOseId())"
+              (click)="sendClientReceipt(detailOseId())"
+              [class]="
+                isCopied(detailOseId())
+                  ? 'border border-teal-600 bg-teal-700 text-teal-50 hover:bg-teal-800'
+                  : 'bg-emerald-600 text-white hover:bg-emerald-700'
+              "
+              class="rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50"
+            >
+              {{ isCopied(detailOseId()) ? '✓ Copiado (descargar de nuevo)' : 'Enviar constancia a cliente' }}
+            </button>
+          }
+          <button
+            type="button"
+            (click)="closeDetail()"
+            class="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+          >
+            Cerrar
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div class="rounded-lg border border-gray-200 bg-gray-50 p-3">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Guía / Código</p>
+          <p class="mt-0.5 text-xs font-semibold text-gray-900">
+            {{ itemGuide(detail.shipment) }} · {{ detail.shipment.code || '-' }}
+          </p>
+        </div>
+        <div class="rounded-lg border border-gray-200 bg-gray-50 p-3">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Fecha</p>
+          <p class="mt-0.5 text-xs font-semibold text-gray-900">
+            {{ detail.shipment.shippingDate || detail.shipment.createdAt || '-' }}
+          </p>
+        </div>
+        <div class="rounded-lg border border-gray-200 bg-gray-50 p-3">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Origen</p>
+          <p class="mt-0.5 text-xs text-gray-900">
+            {{ detail.shipment.origin?.name || '-' }} ({{ detail.shipment.origin?.ubigeo || '-' }})
+          </p>
+        </div>
+        <div class="rounded-lg border border-gray-200 bg-gray-50 p-3">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Destino</p>
+          <p class="mt-0.5 text-xs text-gray-900">
+            {{ detail.shipment.destination?.name || '-' }} ({{ detail.shipment.destination?.ubigeo || '-' }})
+          </p>
+        </div>
+        <div class="rounded-lg border border-gray-200 bg-gray-50 p-3">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Remitente</p>
+          <p class="mt-0.5 text-xs text-gray-900">
+            {{ detail.shipment.sender?.name || '-' }} ({{ detail.shipment.sender?.document || '-' }})
+          </p>
+        </div>
+        <div class="rounded-lg border border-gray-200 bg-gray-50 p-3">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Destinatario</p>
+          <p class="mt-0.5 text-xs font-semibold text-gray-900">
+            {{ detail.shipment.receiver?.name || '-' }} · {{ detail.shipment.receiver?.document || '-' }} · {{ detail.shipment.receiver?.phone || '-' }}
+          </p>
+        </div>
+        <div class="rounded-lg border border-gray-200 bg-gray-50 p-3">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Producto / Precio</p>
+          <p class="mt-0.5 text-xs text-gray-900">
+            {{ detail.shipment.product?.name || '-' }} · S/ {{ detail.shipment.price ?? '-' }}
+          </p>
+        </div>
+        <div class="rounded-lg border border-gray-200 bg-gray-50 p-3">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Declaración</p>
+          <p class="mt-0.5 text-xs text-gray-900">
+            {{ detail.shipment.swornDeclaration || '-' }}
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-4">
+        <button
+          type="button"
+          (click)="showRawJson.set(!showRawJson())"
+          class="text-xs font-semibold text-indigo-600 hover:underline"
+        >
+          {{ showRawJson() ? 'Ocultar JSON completo' : 'Ver JSON completo' }}
+        </button>
+        @if (showRawJson()) {
+          <pre class="mt-2 max-h-72 overflow-auto rounded-lg border border-gray-200 bg-gray-950 p-3 text-[11px] text-gray-100">{{ detailJson() }}</pre>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Modal: Actualizar sesión Shalom -->
+@if (sessionModalOpen()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    (click)="closeSessionModal()"
+  >
+    <div
+      class="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-gray-200 bg-white p-5 shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="mb-3 flex items-center justify-between border-b border-gray-100 pb-3">
+        <h2 class="text-base font-bold text-gray-900">Actualizar sesión de Shalom Pro</h2>
+        <button
+          type="button"
+          (click)="closeSessionModal()"
+          class="rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-50"
+        >
+          Cerrar
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs text-gray-600">
+        <div class="rounded-lg border border-indigo-100 bg-indigo-50 p-3 text-indigo-900">
+          <p class="font-semibold">Forma rápida (1 clic):</p>
+          <p class="mt-0.5">
+            Con tu sesión iniciada en <b>pro.shalom.pe</b>, abre la extensión <b>Glossy</b> en Chrome y pulsa <b>"Sincronizar Shalom"</b>. Luego haz clic en <b>Refrescar</b> aquí.
+          </p>
+        </div>
+
+        <div class="rounded-lg border border-gray-200 bg-gray-50 p-3">
+          <p class="font-semibold text-gray-900">Forma manual (pegar cURL o cookies):</p>
+          <ol class="mt-1 list-decimal space-y-0.5 pl-4">
+            <li>Inicia sesión en <a href="https://pro.shalom.pe" target="_blank" rel="noopener noreferrer" class="font-semibold text-indigo-600 underline">pro.shalom.pe</a>.</li>
+            <li>Abre DevTools (<code>F12</code>) → pestaña <b>Network</b>.</li>
+            <li>Clic derecho en cualquier petición a <code>pro.shalom.pe/api/v1/...</code> → <b>Copy → Copy as cURL</b>.</li>
+            <li>Pégalo abajo y pulsa <b>Guardar y verificar</b>.</li>
+          </ol>
+        </div>
+
+        <label class="block">
+          <span class="mb-1 block font-semibold text-gray-700">cURL, header Cookie o session.json</span>
+          <textarea
+            rows="5"
+            [ngModel]="rawSessionInput()"
+            (ngModelChange)="rawSessionInput.set($event)"
+            placeholder="curl 'https://pro.shalom.pe/api/v1/auth/me' -b 'XSRF-TOKEN=...; enviashalom_session=...'"
+            class="w-full rounded-lg border border-gray-300 bg-white p-2.5 font-mono text-xs text-gray-900 focus:border-gray-900 focus:outline-none"
+          ></textarea>
+        </label>
+
+        @if (sessionModalError()) {
+          <div class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+            {{ sessionModalError() }}
+          </div>
+        }
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          @if (session()?.exists) {
+            <button
+              type="button"
+              (click)="clearSavedSession()"
+              class="rounded-lg px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50"
+            >
+              Eliminar sesión guardada
+            </button>
+          } @else {
+            <span></span>
+          }
+
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              (click)="closeSessionModal()"
+              class="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              [disabled]="savingSession()"
+              (click)="saveRawSession()"
+              class="rounded-lg bg-gray-900 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-gray-800 disabled:opacity-50"
+            >
+              {{ savingSession() ? 'Verificando...' : 'Guardar y verificar' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Toast -->
+@if (toastMessage()) {
+  <div
+    class="fixed bottom-5 right-5 z-50 rounded-xl px-4 py-2.5 text-xs font-semibold text-white shadow-lg transition"
+    [class]="toastIsError() ? 'bg-rose-600' : 'bg-emerald-600'"
+  >
+    {{ toastMessage() }}
+  </div>
+}
