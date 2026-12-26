@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, OnDestroy, OnInit, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { of, Subject } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, finalize, map, switchMap } from 'rxjs/operators';
-import { ProductService } from '../../services/product.service';
+import { CatalogPdfStatus, ProductService } from '../../services/product.service';
+import { environment } from '../../../../../environments/environment';
 import { ProductSummary } from '../../models/product-summary.model';
 import { ProductRequest } from '../../models/product-request.model';
 import { PageResponse } from '../../../../../shared/models/page-response.model';
@@ -14,7 +16,7 @@ import { CategoryService } from '../../../category/services/category.service';
 @Component({
   selector: 'app-product-list',
   standalone: true,
-  imports: [FormsModule, ProductCard],
+  imports: [FormsModule, ProductCard, DatePipe],
   templateUrl: './product-list.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -67,6 +69,17 @@ export class ProductList implements OnInit, OnDestroy {
     name: '', description: '', fullDescription: '',
     label: '', active: true, categoryId: 0,
   });
+
+  // ── Modal Catálogo PDF ───────────────────────────────────────────
+  readonly catalogEnv: 'prod' | 'local' = environment.production ? 'prod' : 'local';
+  showCatalogModal     = signal(false);
+  catalogLoading       = signal(false);
+  catalogGenerating    = signal(false);
+  catalogOpeningFolder = signal(false);
+  catalogStatus        = signal<CatalogPdfStatus | null>(null);
+  catalogError         = signal('');
+  catalogFeedback      = signal('');
+  copiedCatalogLink    = signal(false);
 
   constructor(
     private productService: ProductService,
@@ -206,6 +219,93 @@ export class ProductList implements OnInit, OnDestroy {
 
   patchForm(patch: Partial<ProductRequest>): void {
     this.createForm.update(v => ({ ...v, ...patch }));
+  }
+
+  // ── Catálogo PDF (Producción -> R2) ──────────────────────────────
+  openCatalogModal(): void {
+    this.showCatalogModal.set(true);
+    this.catalogError.set('');
+    this.catalogFeedback.set('');
+    this.copiedCatalogLink.set(false);
+    this.loadCatalogStatus();
+  }
+
+  closeCatalogModal(): void {
+    if (this.catalogGenerating()) return;
+    this.showCatalogModal.set(false);
+  }
+
+  loadCatalogStatus(): void {
+    this.catalogLoading.set(true);
+    this.catalogError.set('');
+    this.productService
+      .getCatalogPdfStatus(this.catalogEnv)
+      .pipe(finalize(() => this.catalogLoading.set(false)))
+      .subscribe({
+        next: (status) => this.catalogStatus.set(status),
+        error: (err) => {
+          console.error(err);
+          this.catalogError.set(err?.error?.message || 'No se pudo consultar el estado del catálogo.');
+        },
+      });
+  }
+
+  generateCatalogPdf(force = false): void {
+    if (this.catalogGenerating()) return;
+    this.catalogGenerating.set(true);
+    this.catalogError.set('');
+    this.catalogFeedback.set('');
+
+    this.productService
+      .generateCatalogPdf(this.catalogEnv, force)
+      .pipe(finalize(() => this.catalogGenerating.set(false)))
+      .subscribe({
+        next: (res) => {
+          const updated = res.updated_categories?.length ?? 0;
+          const msg = res.status === 'up_to_date'
+            ? 'Todas las categorías ya estaban al día.'
+            : `Actualizadas ${updated} ${updated === 1 ? 'categoría' : 'categorías'} y publicada la carpeta en Cloudflare R2.`;
+          this.catalogFeedback.set(msg);
+          this.loadCatalogStatus();
+        },
+        error: (err) => {
+          console.error(err);
+          this.catalogError.set(err?.error?.message || 'No se pudo generar el catálogo PDF.');
+        },
+      });
+  }
+
+  openCatalogPdfFolder(): void {
+    if (this.catalogOpeningFolder()) return;
+    this.catalogOpeningFolder.set(true);
+    this.catalogError.set('');
+    this.productService
+      .openCatalogPdfFolder(this.catalogEnv)
+      .pipe(finalize(() => this.catalogOpeningFolder.set(false)))
+      .subscribe({
+        next: () => this.catalogFeedback.set('Carpeta local abierta en Finder.'),
+        error: (err) => {
+          console.error(err);
+          this.catalogError.set(err?.error?.message || 'No se pudo abrir la carpeta local.');
+        },
+      });
+  }
+
+  copyCatalogUrl(): void {
+    const url = this.catalogStatus()?.folder_url || this.catalogStatus()?.public_url;
+    if (!url || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    navigator.clipboard.writeText(url).then(() => {
+      this.copiedCatalogLink.set(true);
+      setTimeout(() => this.copiedCatalogLink.set(false), 2000);
+    });
+  }
+
+  catalogViewUrl(customUrl?: string | null): string | null {
+    const status = this.catalogStatus();
+    const url = customUrl || status?.folder_url || status?.public_url;
+    if (!url) return null;
+    const stamp = status?.last_generated_at ? encodeURIComponent(status.last_generated_at) : Date.now();
+    return `${url}?v=${stamp}`;
   }
 
   onProductDeleted(id: number): void {

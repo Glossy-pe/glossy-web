@@ -6,11 +6,9 @@ import { VariantList } from '../../../variants/components/variant-list/variant-l
 import { ProductImagesList } from '../product-images-list/product-images-list';
 import { ProductMainDetail } from '../product-main-detail/product-main-detail';
 import { ProductOrders } from '../product-orders/product-orders';
-import { VariantStockHistoryComponent } from '../../../variants/components/variant-stock-history/variant-stock-history';
 import { VariantService } from '../../../variants/services/variant.service';
 import { VariantResponse } from '../../../variants/models/variant-response';
 import { InitialProductSetup, InitialProductSetupResult } from '../initial-product-setup/initial-product-setup';
-import { ProductStockEntryComponent } from '../product-stock-entry/product-stock-entry';
 import { ProductDiscounts } from '../product-discounts/product-discounts';
 import { BoxPresentationSection } from '../../../purchases/components/box-presentation-section/box-presentation-section';
 
@@ -21,9 +19,7 @@ import { BoxPresentationSection } from '../../../purchases/components/box-presen
     ProductImagesList,
     ProductMainDetail,
     ProductOrders,
-    VariantStockHistoryComponent,
     InitialProductSetup,
-    ProductStockEntryComponent,
     ProductDiscounts,
     BoxPresentationSection,
   ],
@@ -35,13 +31,9 @@ export class ProductDetail implements OnInit {
   product = signal<ProductResponse | null>(null);
   variants = signal<VariantResponse[] | null>(null);
   variantsKey = signal(0);
-  stockHistoryKey = signal(0);
-  stockEntryKey = signal(0);
   variantLoadError = signal(false);
 
   // Secciones colapsables: se montan bajo demanda al abrirlas
-  stockEntryOpen = signal(false);
-  stockHistoryOpen = signal(false);
   templatesOpen = signal(false);
   discountsOpen = signal(false);
   ordersOpen = signal(false);
@@ -81,28 +73,10 @@ export class ProductDetail implements OnInit {
   onInitialSetupCompleted(_result: InitialProductSetupResult): void {
     this.loadVariants();
     this.variantsKey.update((v) => v + 1);
-    this.stockHistoryKey.update((v) => v + 1);
-  }
-
-  onStockEntrySaved(): void {
-    this.loadVariants();
-    this.variantsKey.update((v) => v + 1);
-    this.stockHistoryKey.update((v) => v + 1);
-  }
-
-  onBoxConfigSaved(): void {
-    this.stockEntryKey.update((v) => v + 1);
   }
 
   onVariantsChanged(): void {
     this.loadVariants();
-    this.stockEntryKey.update((v) => v + 1);
-    this.stockHistoryKey.update((v) => v + 1);
-  }
-
-  onStockHistoryChanged(): void {
-    this.loadVariants();
-    this.variantsKey.update((v) => v + 1);
   }
 
   loadProduct(): void {

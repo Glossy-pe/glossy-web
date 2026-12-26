@@ -14,6 +14,7 @@ import { PRODUCT_VIEW_CONFIG } from '../../config/product-view.config';
 import { ProductRecommendations } from '../product-recommendations/product-recommendations';
 import { ProductReviewsComponent } from '../product-reviews/product-reviews';
 import { CartService } from '../../../cart/services/cart.service';
+import { AuthService } from '../../../../manager-features/authentication/services/auth.service';
 
 interface GalleryImage {
   url: string;
@@ -40,7 +41,13 @@ export class ProductDetail {
   private location = inject(Location);
   private productService = inject(ProductService);
   private cartService = inject(CartService);
+  private authService = inject(AuthService);
   readonly config = inject(PRODUCT_VIEW_CONFIG);
+
+  readonly isManager = computed(() => {
+    this.authService.currentUser();
+    return this.authService.isManagerSession();
+  });
 
   readonly mediumWidth = IMAGE_SIZES.medium;
   readonly miniWidth = IMAGE_SIZES.mini;
@@ -153,6 +160,7 @@ selectVariant(variant: VariantResponseFull): void {
 
   availableCount = computed(() => this.sortedVariants().filter(v => v.stock > 0).length);
   allSoldOut = computed(() => this.sortedVariants().length > 0 && this.availableCount() === 0);
+  totalProductStock = computed(() => this.sortedVariants().reduce((sum, v) => sum + (v.stock ?? 0), 0));
 
   saleTemplates = computed(() => {
     const variants = this.product()?.variants ?? [];

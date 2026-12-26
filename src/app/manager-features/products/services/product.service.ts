@@ -11,6 +11,56 @@ import { ProductSummary } from '../models/product-summary.model';
 import { ProductPickerItem, ProductPickerVariant } from '../models/product-picker.model';
 import { VariantResponse } from '../../variants/models/variant-response';
 
+export interface CatalogPdfPendingItem {
+  id: number;
+  name: string;
+  category_name?: string;
+}
+
+export interface CatalogPdfMissingImage {
+  product_id: number;
+  product_name: string;
+  category_name?: string;
+  variant_id: number;
+  tone_name: string;
+}
+
+export interface CatalogPdfCategory {
+  slug: string;
+  name: string;
+  filename: string;
+  public_url?: string | null;
+  products_count: number;
+  brands?: string[];
+  labels?: string[];
+  pages?: number | null;
+  pdf_size_mb?: number | null;
+  needs_update?: boolean;
+}
+
+export interface CatalogPdfStatus {
+  status: string;
+  env?: 'local' | 'prod';
+  message?: string;
+  folder_url?: string | null;
+  public_url?: string | null;
+  last_generated_at?: string | null;
+  products_count: number;
+  categories_count: number;
+  total_pages?: number | null;
+  local_folder?: string;
+  pdf_exists?: boolean;
+  pending_count: number;
+  dirty_categories_count?: number;
+  updated_categories?: string[];
+  categories?: CatalogPdfCategory[];
+  to_add?: CatalogPdfPendingItem[];
+  to_update?: CatalogPdfPendingItem[];
+  to_remove?: CatalogPdfPendingItem[];
+  missing_images_count: number;
+  missing_images?: CatalogPdfMissingImage[];
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -113,5 +163,25 @@ export class ProductService {
     return this.http.get<Record<number, ProductPickerVariant[]>>(`${this.baseUrl}/variants/batch`, {
       params: { productIds: productIds.join(',') },
     });
+  }
+
+  getCatalogPdfStatus(env: 'local' | 'prod' = 'prod'): Observable<CatalogPdfStatus> {
+    return this.http.get<CatalogPdfStatus>(`${environment.apiUrl}/api/manager/catalog-pdf/status`, {
+      params: { env },
+    });
+  }
+
+  generateCatalogPdf(env: 'local' | 'prod' = 'prod', force = false): Observable<CatalogPdfStatus> {
+    return this.http.post<CatalogPdfStatus>(`${environment.apiUrl}/api/manager/catalog-pdf/generate`, {}, {
+      params: { env, force },
+    });
+  }
+
+  openCatalogPdfFolder(env: 'local' | 'prod' = 'prod'): Observable<{ opened: boolean; folder: string }> {
+    return this.http.post<{ opened: boolean; folder: string }>(
+      `${environment.apiUrl}/api/manager/catalog-pdf/open-folder`,
+      {},
+      { params: { env } }
+    );
   }
 }

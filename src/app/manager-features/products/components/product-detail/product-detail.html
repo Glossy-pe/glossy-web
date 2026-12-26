@@ -39,36 +39,6 @@
       }
 
       <details class="rounded-xl border border-gray-200 bg-white shadow-sm"
-        (toggle)="stockEntryOpen.set($any($event.target).open)">
-        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-gray-800">
-          <span>Añadir stock</span>
-          <span class="flex items-center gap-2 text-xs font-normal text-gray-500">Box completo o parcial <i aria-hidden="true">⌄</i></span>
-        </summary>
-        @if (stockEntryOpen()) {
-          <div class="border-t border-gray-100 p-3 sm:p-4">
-            @for (k of [stockEntryKey()]; track k) {
-              <app-product-stock-entry [productId]="p.id" (saved)="onStockEntrySaved()" />
-            }
-          </div>
-        }
-      </details>
-
-      <details class="rounded-xl border border-gray-200 bg-white shadow-sm"
-        (toggle)="stockHistoryOpen.set($any($event.target).open)">
-        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-gray-800">
-          <span>Historial de cajas y unidades</span>
-          <span class="flex items-center gap-2 text-xs font-normal text-gray-500">Ver cajas, ingresos y trazabilidad <i aria-hidden="true">⌄</i></span>
-        </summary>
-        @if (stockHistoryOpen()) {
-          <div class="border-t border-gray-100 p-3 sm:p-4">
-            @for (k of [stockHistoryKey()]; track k) {
-              <app-variant-stock-history [productId]="p.id" (boxConfigSaved)="onBoxConfigSaved()" (stockChanged)="onStockHistoryChanged()" />
-            }
-          </div>
-        }
-      </details>
-
-      <details class="rounded-xl border border-gray-200 bg-white shadow-sm"
         (toggle)="templatesOpen.set($any($event.target).open)">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-gray-800">
           <span>Plantillas de venta</span>

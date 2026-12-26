@@ -44,7 +44,7 @@ export class VariantForm implements OnInit {
       toneCode:  ['', [Validators.required, Validators.maxLength(20)]],
       cost:      [0,  [Validators.required, Validators.min(0)]],
       price:     [0,  [Validators.required, Validators.min(0)]],
-      stock:     [{ value: 0, disabled: true }],
+      stock:     [0,  [Validators.required, Validators.min(0)]],
       position:  [null],
       active:    [true],
     });
@@ -60,7 +60,6 @@ export class VariantForm implements OnInit {
       .subscribe({
         next: (v) => {
           this.form.patchValue(v);
-          this.form.get('stock')?.disable();
         },
         error: (err) => {
           console.error(err);

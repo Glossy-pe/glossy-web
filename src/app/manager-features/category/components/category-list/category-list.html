@@ -1,0 +1,162 @@
+<div class="mx-auto max-w-6xl space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+    <div>
+      <h1 class="text-xl font-bold text-gray-900">Categorías</h1>
+      <p class="mt-0.5 text-xs text-gray-500">Edita el nombre y la imagen de cada categoría (usada también en el catálogo web y PDF).</p>
+    </div>
+    <button
+      type="button"
+      (click)="openCreateModal()"
+      class="rounded-lg bg-black px-4 py-2 text-xs font-semibold text-white transition hover:bg-gray-800 sm:text-sm">
+      + Nueva categoría
+    </button>
+  </div>
+
+  @if (feedback()) {
+    <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800">
+      {{ feedback() }}
+    </div>
+  }
+
+  @if (error()) {
+    <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+      {{ error() }}
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      @for (i of [1,2,3,4,5,6]; track i) {
+        <div class="h-64 animate-pulse rounded-xl border border-gray-200 bg-white p-4"></div>
+      }
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      @for (cat of categories(); track cat.id) {
+        <div class="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+          <!-- Imagen -->
+          <div class="relative aspect-[16/10] w-full overflow-hidden border-b border-gray-100 bg-pink-50/40">
+            @if (cat.image) {
+              <img [src]="cat.image" [alt]="cat.name" class="h-full w-full object-cover" />
+            } @else {
+              <div class="flex h-full w-full flex-col items-center justify-center text-gray-400">
+                <span class="text-xs font-semibold uppercase tracking-wider">Sin imagen</span>
+              </div>
+            }
+
+            @if (uploadingId() === cat.id) {
+              <div class="absolute inset-0 flex items-center justify-center bg-black/45 text-xs font-semibold text-white">
+                Subiendo imagen…
+              </div>
+            }
+
+            <span class="absolute left-2.5 top-2.5 rounded-md bg-black/70 px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
+              #{{ cat.id }}
+            </span>
+          </div>
+
+          <!-- Datos y acciones -->
+          <div class="flex flex-1 flex-col justify-between gap-3 p-4">
+            @if (editingId() === cat.id) {
+              <div class="space-y-2">
+                <input
+                  type="text"
+                  [ngModel]="editName()"
+                  (ngModelChange)="editName.set($event)"
+                  (keyup.enter)="saveEdit(cat)"
+                  class="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-black"
+                />
+                <div class="flex gap-2">
+                  <button
+                    type="button"
+                    (click)="saveEdit(cat)"
+                    [disabled]="savingId() === cat.id"
+                    class="flex-1 rounded-lg bg-black px-3 py-1.5 text-xs font-semibold text-white hover:bg-gray-800 disabled:opacity-50">
+                    {{ savingId() === cat.id ? 'Guardando…' : 'Guardar' }}
+                  </button>
+                  <button
+                    type="button"
+                    (click)="cancelEdit()"
+                    [disabled]="savingId() === cat.id"
+                    class="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50">
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="truncate text-base font-bold text-gray-900">{{ cat.name }}</h2>
+                <button
+                  type="button"
+                  (click)="startEdit(cat)"
+                  class="shrink-0 rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-700 transition hover:bg-gray-50">
+                  Editar nombre
+                </button>
+              </div>
+            }
+
+            <div class="flex items-center gap-2 border-t border-gray-100 pt-3">
+              <label
+                class="flex-1 cursor-pointer rounded-lg border border-pink-200 bg-pink-50 px-3 py-1.5 text-center text-xs font-semibold text-pink-700 transition hover:bg-pink-100">
+                {{ cat.image ? 'Cambiar imagen' : '+ Agregar imagen' }}
+                <input
+                  type="file"
+                  accept="image/*"
+                  class="hidden"
+                  [disabled]="uploadingId() === cat.id"
+                  (change)="onImageSelected(cat, $event)"
+                />
+              </label>
+
+              @if (cat.image) {
+                <button
+                  type="button"
+                  (click)="removeImage(cat)"
+                  [disabled]="uploadingId() === cat.id"
+                  class="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40">
+                  Quitar
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (showCreateModal()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs" (click)="closeCreateModal()">
+    <div class="w-full max-w-md rounded-2xl bg-white shadow-xl" (click)="$event.stopPropagation()">
+      <div class="border-b border-gray-100 px-6 py-4">
+        <h2 class="text-base font-bold text-gray-900">Nueva categoría</h2>
+      </div>
+      <div class="space-y-3 p-6">
+        <label class="block text-xs font-medium text-gray-700">
+          Nombre <span class="text-red-500">*</span>
+          <input
+            type="text"
+            [ngModel]="newName()"
+            (ngModelChange)="newName.set($event)"
+            (keyup.enter)="createCategory()"
+            placeholder="Ej. Sombras y Paletas"
+            class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 outline-none focus:border-black"
+          />
+        </label>
+        @if (createError()) {
+          <p class="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{{ createError() }}</p>
+        }
+      </div>
+      <div class="flex justify-end gap-2 border-t border-gray-100 px-6 py-4">
+        <button type="button" (click)="closeCreateModal()" [disabled]="creating()"
+          class="rounded-lg border border-gray-200 px-4 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50">
+          Cancelar
+        </button>
+        <button type="button" (click)="createCategory()" [disabled]="creating()"
+          class="rounded-lg bg-black px-4 py-2 text-xs font-semibold text-white hover:bg-gray-800 disabled:opacity-50">
+          {{ creating() ? 'Creando…' : 'Crear categoría' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

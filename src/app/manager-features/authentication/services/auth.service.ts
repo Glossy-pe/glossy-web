@@ -3,6 +3,23 @@ import { Router } from '@angular/router';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
 
+const ALLOWED_MANAGER_EMAILS = new Set([
+  'ricardoyalico26@gmail.com',
+  'rominagamarra615@gmail.com',
+  'ricardo27@gmail.com',
+]);
+
+function isTokenExpired(accessToken: unknown): boolean {
+  if (typeof accessToken !== 'string') return true;
+  try {
+    const payload = accessToken.split('.')[1];
+    const claims = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof claims.exp !== 'number' || claims.exp <= Math.floor(Date.now() / 1000);
+  } catch {
+    return true;
+  }
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -49,6 +66,25 @@ export class AuthService {
 
   isLoggedIn(): boolean {
     return this.isAuthenticated();
+  }
+
+  isManagerSession(): boolean {
+    if (typeof localStorage === 'undefined') return false;
+    const raw = localStorage.getItem('user');
+    if (!raw) return false;
+    try {
+      const userData = JSON.parse(raw);
+      const roles = String(userData?.roles ?? '');
+      const email = String(userData?.email ?? '').trim().toLowerCase();
+      return Boolean(
+        userData?.authenticated
+        && !isTokenExpired(userData.accessToken)
+        && (roles.includes('ROLE_MANAGER') || roles.includes('ROLE_ADMIN'))
+        && ALLOWED_MANAGER_EMAILS.has(email)
+      );
+    } catch {
+      return false;
+    }
   }
 
   getProfile() {
