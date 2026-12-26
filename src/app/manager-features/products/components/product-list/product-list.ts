@@ -73,14 +73,15 @@ export class ProductList implements OnInit, OnDestroy {
 
   // ── Modal Catálogo PDF ───────────────────────────────────────────
   readonly catalogEnv: 'prod' | 'local' = environment.production ? 'prod' : 'local';
-  showCatalogModal     = signal(false);
-  catalogLoading       = signal(false);
-  catalogResetting     = signal(false);
-  catalogStatus        = signal<CatalogPdfStatus | null>(null);
-  catalogError         = signal('');
-  catalogFeedback      = signal('');
-  copiedCatalogLink    = signal(false);
-  selectedCatalogSlugs = signal<Set<string>>(new Set());
+  showCatalogModal          = signal(false);
+  catalogLoading            = signal(false);
+  catalogResetting          = signal(false);
+  catalogUploadingIntroSlot = signal<1 | 2 | null>(null);
+  catalogStatus             = signal<CatalogPdfStatus | null>(null);
+  catalogError              = signal('');
+  catalogFeedback           = signal('');
+  copiedCatalogLink         = signal(false);
+  selectedCatalogSlugs      = signal<Set<string>>(new Set());
 
   private catalogJobSub?: import('rxjs').Subscription;
 
@@ -318,6 +319,56 @@ export class ProductList implements OnInit, OnDestroy {
     this.catalogFeedback.set('');
     const selected = useSelection ? Array.from(this.selectedCatalogSlugs()) : undefined;
     this.catalogJob.start(this.catalogEnv, force, selected);
+  }
+
+  onIntroPdfSelected(slot: 1 | 2, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+      this.catalogError.set('Solo se permiten archivos PDF para reemplazar la hoja.');
+      return;
+    }
+
+    this.catalogUploadingIntroSlot.set(slot);
+    this.catalogError.set('');
+    this.catalogFeedback.set('');
+    this.productService
+      .uploadCatalogIntroPdf(slot, file, this.catalogEnv)
+      .pipe(finalize(() => this.catalogUploadingIntroSlot.set(null)))
+      .subscribe({
+        next: (res) => {
+          this.catalogFeedback.set(
+            res.message || `Hoja ${slot} actualizada. Selecciona las categorías que deseas regenerar.`,
+          );
+          this.loadCatalogStatus();
+        },
+        error: (err) => {
+          console.error(err);
+          this.catalogError.set(err?.error?.message || `No se pudo subir el PDF para la hoja ${slot}.`);
+        },
+      });
+  }
+
+  resetIntroPdf(slot: 1 | 2): void {
+    if (this.catalogGenerating() || this.catalogUploadingIntroSlot() !== null) return;
+    this.catalogUploadingIntroSlot.set(slot);
+    this.catalogError.set('');
+    this.catalogFeedback.set('');
+    this.productService
+      .resetCatalogIntroPdf(slot, this.catalogEnv)
+      .pipe(finalize(() => this.catalogUploadingIntroSlot.set(null)))
+      .subscribe({
+        next: (res) => {
+          this.catalogFeedback.set(res.message || `Hoja ${slot} restaurada al diseño por defecto.`);
+          this.loadCatalogStatus();
+        },
+        error: (err) => {
+          console.error(err);
+          this.catalogError.set(err?.error?.message || `No se pudo restaurar la hoja ${slot}.`);
+        },
+      });
   }
 
   resetCatalogPdfs(): void {
