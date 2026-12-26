@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Subject, Subscription, interval, switchMap } from 'rxjs';
+import { EMPTY, Subject, Subscription, catchError, interval, switchMap } from 'rxjs';
 import { CatalogPdfJob, ProductService } from './product.service';
 
 @Injectable({
@@ -88,7 +88,13 @@ export class CatalogPdfJobService {
   private startPolling(env: 'local' | 'prod'): void {
     this.stopPolling();
     this.pollSub = interval(2500)
-      .pipe(switchMap(() => this.productService.getCatalogPdfJob(env)))
+      .pipe(
+        switchMap(() =>
+          this.productService.getCatalogPdfJob(env).pipe(
+            catchError(() => EMPTY),
+          ),
+        ),
+      )
       .subscribe({
         next: (j) => {
           this.job.set(j);
@@ -97,9 +103,6 @@ export class CatalogPdfJobService {
             this.bannerDismissed.set(false);
             this.finished$.next(j);
           }
-        },
-        error: () => {
-          // Transient network error while polling; keep trying on next tick
         },
       });
   }
