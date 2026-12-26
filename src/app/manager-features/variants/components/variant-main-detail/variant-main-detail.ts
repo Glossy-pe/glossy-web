@@ -41,7 +41,7 @@ export class VariantMainDetail implements OnInit {
     toneCode:  [variant.toneCode],
     cost:      [variant.cost, [Validators.required, Validators.min(0)]],
     price:     [variant.price, [Validators.required, Validators.min(0)]],
-    stock:     [{ value: variant.stock, disabled: true }],
+    stock:     [variant.stock, [Validators.required, Validators.min(0)]],
     position:  [variant.position],
     active:    [variant.active],
     productId: [variant.productId, Validators.required],
@@ -49,6 +49,14 @@ export class VariantMainDetail implements OnInit {
 
   this.editMode.set(true);
 }
+
+  adjustFormStock(delta: number): void {
+    const ctrl = this.form?.get('stock');
+    if (!ctrl) return;
+    const current = Number(ctrl.value) || 0;
+    ctrl.setValue(Math.max(0, current + delta));
+    ctrl.markAsDirty();
+  }
 
   cancelEdit(): void {
     this.editMode.set(false);

@@ -5,51 +5,28 @@
       <div>
         <h2 class="text-base font-bold text-gray-900">Variantes</h2>
         <p class="text-xs text-gray-400 mt-0.5">
-          {{ reorderMode() ? 'Usa las flechas para cambiar el orden y guarda los cambios' : 'Tonos y stock disponibles' }}
+          Tonos y stock disponibles
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        @if (reorderMode()) {
+        @if (variants().length > 0) {
           <button
             type="button"
-            (click)="cancelReorder()"
-            [disabled]="isSavingOrder()"
-            class="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-50 disabled:opacity-50">
-            Cancelar
+            (click)="openBulkStockModal()"
+            class="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 sm:text-sm">
+            Editar stock en masa
           </button>
+        }
+        @if (showCreateAction) {
           <button
             type="button"
-            (click)="saveOrder()"
-            [disabled]="isSavingOrder()"
-            class="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50">
-            {{ isSavingOrder() ? 'Guardando…' : 'Guardar orden' }}
+            (click)="openModal()"
+            class="rounded-lg bg-black px-3 py-1.5 text-xs font-medium text-white transition hover:bg-gray-800 sm:text-sm">
+            + Nueva variante
           </button>
-        } @else {
-          @if (variants().length > 1) {
-            <button
-              type="button"
-              (click)="startReorder()"
-              class="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 sm:text-sm">
-              Reorganizar
-            </button>
-          }
-          @if (showCreateAction) {
-            <button
-              type="button"
-              (click)="openModal()"
-              class="rounded-lg bg-black px-3 py-1.5 text-xs font-medium text-white transition hover:bg-gray-800 sm:text-sm">
-              + Nueva variante
-            </button>
-          }
         }
       </div>
     </div>
-
-    @if (reorderError()) {
-      <div class="mx-4 mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 sm:mx-6">
-        {{ reorderError() }}
-      </div>
-    }
 
     @if (isLoading()) {
       <div class="p-6 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
@@ -90,10 +67,8 @@
 
     @if (!isLoading() && !hasError() && variants().length > 0) {
       <div class="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 sm:gap-4 sm:p-6 lg:grid-cols-3 xl:grid-cols-4">
-        @for (variant of displayedVariants(); track variant.id; let idx = $index; let first = $first; let last = $last) {
-          <div class="relative flex flex-col justify-between rounded-xl border bg-gray-50/50 p-3.5 transition hover:border-gray-200 hover:bg-white hover:shadow-md sm:p-4"
-            [class.border-blue-300]="reorderMode()"
-            [class.border-gray-100]="!reorderMode()">
+        @for (variant of sortedVariants(); track variant.id) {
+          <div class="relative flex flex-col justify-between rounded-xl border border-gray-100 bg-gray-50/50 p-3.5 transition hover:border-gray-200 hover:bg-white hover:shadow-md sm:p-4">
             
             <div class="absolute top-3 right-3">
               <span
@@ -145,39 +120,19 @@
             </div>
 
             <div class="mt-4 flex gap-2 border-t border-gray-100 pt-3">
-              @if (reorderMode()) {
-                <button
-                  type="button"
-                  (click)="moveVariant(idx, -1)"
-                  [disabled]="first || isSavingOrder()"
-                  class="flex-1 rounded-lg border border-gray-200 bg-white py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-35">
-                  ← Subir
-                </button>
-                <span class="inline-flex items-center justify-center rounded-lg bg-blue-50 px-2.5 text-xs font-bold text-blue-700">
-                  #{{ idx + 1 }}
-                </span>
-                <button
-                  type="button"
-                  (click)="moveVariant(idx, 1)"
-                  [disabled]="last || isSavingOrder()"
-                  class="flex-1 rounded-lg border border-gray-200 bg-white py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-35">
-                  Bajar →
-                </button>
-              } @else {
-                <button
-                  (click)="goToDetail(variant.id)"
-                  class="flex-1 rounded-lg border border-gray-200 py-1.5 text-center text-xs font-medium text-gray-600 transition hover:bg-gray-50">
-                  Ver detalle
-                </button>
-                <button
-                  (click)="openDeleteConfirm(variant)"
-                  class="rounded-lg bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-100"
-                  title="Eliminar">
-                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                </button>
-              }
+              <button
+                (click)="goToDetail(variant.id)"
+                class="flex-1 rounded-lg border border-gray-200 py-1.5 text-center text-xs font-medium text-gray-600 transition hover:bg-gray-50">
+                Ver detalle
+              </button>
+              <button
+                (click)="openDeleteConfirm(variant)"
+                class="rounded-lg bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-100"
+                title="Eliminar">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
             </div>
 
           </div>
@@ -187,6 +142,220 @@
 
   </div>
 </div>
+
+<!-- Modal editar stock en masa (con reparto opcional por box) -->
+@if (showBulkStockModal()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs" (click)="closeBulkStockModal()">
+    <div class="flex max-h-[90vh] w-full max-w-xl flex-col rounded-2xl bg-white shadow-xl" (click)="$event.stopPropagation()">
+      <div class="flex items-start justify-between gap-3 border-b border-gray-100 px-6 py-4">
+        <div>
+          <h2 class="text-base font-bold text-gray-900">Editar stock en masa</h2>
+          <p class="mt-0.5 text-xs text-gray-500">Aumenta o reduce el stock de cada variante, o reparte unidades desde un box.</p>
+        </div>
+        <button
+          type="button"
+          (click)="closeBulkStockModal()"
+          [disabled]="isSavingBulkStock()"
+          class="rounded-lg p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600">
+          ✕
+        </button>
+      </div>
+
+      <div class="flex-1 space-y-4 overflow-y-auto px-6 py-4">
+        <!-- Opcional: Repartir por box -->
+        <div class="rounded-xl border border-gray-200 bg-gray-50/70 p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-semibold text-gray-800">Repartir por box <span class="font-normal text-gray-400">(opcional)</span></p>
+              <p class="text-[11px] text-gray-500">
+                @if (loadingBoxConfig()) {
+                  Cargando configuración del box…
+                } @else if (savedUnitsPerBox()) {
+                  Configurado: <strong>{{ savedUnitsPerBox() }} u. por box</strong> (editable)
+                } @else {
+                  Define cuántas unidades trae un box para sumarlas automáticamente al stock.
+                }
+              </p>
+            </div>
+            @if (boxConfigMessage()) {
+              <span class="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-medium text-green-700">
+                {{ boxConfigMessage() }}
+              </span>
+            }
+          </div>
+
+          <div class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-12 sm:items-end">
+            <label class="block text-[11px] font-medium text-gray-600 sm:col-span-4">
+              Unidades por box
+              <input
+                type="number"
+                min="1"
+                step="1"
+                placeholder="Ej. 24"
+                [value]="unitsPerBoxInput() ?? ''"
+                (input)="onUnitsPerBoxChange($any($event.target).value)"
+                class="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-900 outline-none focus:border-blue-400"
+              />
+            </label>
+
+            <label class="block text-[11px] font-medium text-gray-600 sm:col-span-3">
+              Boxes a añadir
+              <input
+                type="number"
+                min="1"
+                step="1"
+                [value]="boxCountInput()"
+                (input)="onBoxCountChange($any($event.target).value)"
+                class="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-900 outline-none focus:border-blue-400"
+              />
+            </label>
+
+            <div class="flex gap-2 sm:col-span-5">
+              @if (boxConfigDirty()) {
+                <button
+                  type="button"
+                  (click)="saveUnitsPerBox()"
+                  [disabled]="isSavingBoxConfig()"
+                  class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-100 disabled:opacity-50">
+                  {{ isSavingBoxConfig() ? 'Guardando…' : 'Guardar' }}
+                </button>
+              }
+              <button
+                type="button"
+                (click)="distributeFromBox()"
+                [disabled]="!boxDistributionPreview()"
+                class="flex-1 rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40">
+                Repartir
+              </button>
+            </div>
+          </div>
+
+          @if (boxDistributionPreview(); as dist) {
+            <p class="mt-2 text-[11px] text-gray-500">
+              Sumará <strong>+{{ dist.total }} u.</strong> entre {{ dist.count }} variantes →
+              @if (dist.remainder === 0) {
+                <strong>+{{ dist.base }} u.</strong> por variante.
+              } @else {
+                <strong>+{{ dist.base }} u.</strong> por variante (+1 u. a las primeras {{ dist.remainder }}).
+              }
+            </p>
+          }
+        </div>
+
+        <!-- Lista de variantes con stock editable y delta en vivo -->
+        <div>
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-xs font-semibold text-gray-700">Variantes ({{ sortedVariants().length }})</span>
+            @if (bulkEditChanges().length > 0) {
+              <button
+                type="button"
+                (click)="resetBulkStockValues()"
+                class="text-xs font-medium text-gray-500 hover:text-gray-800 hover:underline">
+                Restablecer cambios
+              </button>
+            }
+          </div>
+
+          <div class="divide-y divide-gray-100 rounded-xl border border-gray-200">
+            @for (variant of sortedVariants(); track variant.id) {
+              @let nextStock = bulkStockValue(variant);
+              @let diff = nextStock - variant.stock;
+              <div
+                class="flex items-center justify-between gap-3 px-3.5 py-2.5"
+                [class.bg-green-50/40]="diff > 0"
+                [class.bg-amber-50/40]="diff < 0">
+                <div class="flex min-w-0 items-center gap-2.5">
+                  <span
+                    class="h-6 w-6 shrink-0 rounded-full border border-gray-200"
+                    [style.background]="variant.toneCode">
+                  </span>
+                  <div class="min-w-0">
+                    <p class="truncate text-sm font-medium text-gray-900">{{ variant.toneName }}</p>
+                    <p class="text-[11px] text-gray-500">
+                      Actual: {{ variant.stock }} u.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex shrink-0 items-center gap-2">
+                  @if (diff > 0) {
+                    <span class="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-700">
+                      +{{ diff }} u.
+                    </span>
+                  } @else if (diff < 0) {
+                    <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
+                      {{ diff }} u.
+                    </span>
+                  }
+
+                  <div class="flex items-center gap-1">
+                    <button
+                      type="button"
+                      (click)="stepBulkStockValue(variant, -1)"
+                      [disabled]="nextStock <= 0"
+                      class="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-sm font-bold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">
+                      −
+                    </button>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      [value]="nextStock"
+                      (input)="setBulkStockValue(variant.id, $any($event.target).value)"
+                      class="h-8 w-16 rounded-lg border border-gray-200 bg-white px-2 text-center text-sm font-semibold text-gray-900 outline-none focus:border-blue-400"
+                    />
+                    <button
+                      type="button"
+                      (click)="stepBulkStockValue(variant, 1)"
+                      class="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-sm font-bold text-gray-700 transition hover:bg-gray-50">
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        @if (bulkStockError()) {
+          <div class="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">
+            {{ bulkStockError() }}
+          </div>
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-6 py-4">
+        <div class="text-xs text-gray-600">
+          @if (bulkEditChanges().length > 0) {
+            <strong>{{ bulkEditChanges().length }}</strong>
+            {{ bulkEditChanges().length === 1 ? 'variante modificada' : 'variantes modificadas' }}
+            <span [class]="bulkEditNetDelta() >= 0 ? 'font-semibold text-green-700' : 'font-semibold text-amber-700'">
+              ({{ bulkEditNetDelta() > 0 ? '+' : '' }}{{ bulkEditNetDelta() }} u. neto)
+            </span>
+          } @else {
+            Sin cambios de stock aún
+          }
+        </div>
+        <div class="flex gap-2">
+          <button
+            type="button"
+            (click)="closeBulkStockModal()"
+            [disabled]="isSavingBulkStock()"
+            class="rounded-lg border border-gray-200 px-4 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            (click)="confirmBulkStock()"
+            [disabled]="isSavingBulkStock() || bulkEditChanges().length === 0"
+            class="rounded-lg bg-black px-4 py-2 text-xs font-semibold text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40">
+            {{ isSavingBulkStock() ? 'Guardando…' : 'Guardar stock' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
 
 <!-- Modal confirm delete -->
 @if (variantToDelete()) {
@@ -233,7 +402,7 @@
     <div class="w-full max-w-md rounded-2xl bg-white shadow-xl" (click)="$event.stopPropagation()">
       <div class="border-b border-gray-100 px-6 py-4">
         <h2 class="text-base font-bold text-gray-900">Nueva variante</h2>
-        <p class="mt-0.5 text-xs text-gray-500">Nace con stock 0. Luego puedes añadir stock desde la sección de ingresos.</p>
+        <p class="mt-0.5 text-xs text-gray-500">Define el tono, precio, costo y stock inicial.</p>
       </div>
 
       <div class="space-y-4 p-6">
@@ -305,6 +474,18 @@
             />
           </label>
         </div>
+
+        <label class="block text-xs font-medium text-gray-700">
+          Stock inicial
+          <input
+            type="number"
+            min="0"
+            step="1"
+            [value]="createForm().stock"
+            (input)="patchForm({ stock: +$any($event.target).value || 0 })"
+            class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 outline-none focus:border-blue-400"
+          />
+        </label>
 
         @if (createError()) {
           <div class="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">

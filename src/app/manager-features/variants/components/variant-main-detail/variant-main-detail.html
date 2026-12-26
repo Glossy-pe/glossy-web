@@ -144,9 +144,24 @@
             </div>
 
             <div class="flex flex-col gap-1">
-              <span class="text-[11px] font-semibold tracking-widest uppercase text-gray-400">Stock</span>
-              <p class="m-0 rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 text-sm text-gray-700">{{ prod.stock }} unidades</p>
-              <span class="text-[10px] leading-tight text-gray-400">Se modifica registrando un ingreso o retiro.</span>
+              <label class="text-[11px] font-semibold tracking-widest uppercase text-gray-400" for="f-stock">Stock</label>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  (click)="adjustFormStock(-1)"
+                  [disabled]="(form.get('stock')?.value ?? 0) <= 0"
+                  class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-sm font-bold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">
+                  −
+                </button>
+                <input id="f-stock" type="number" inputmode="numeric" formControlName="stock" min="0" step="1"
+                  class="w-full border border-gray-200 rounded-lg px-2.5 py-2 text-center text-sm text-gray-900 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition sm:px-3" />
+                <button
+                  type="button"
+                  (click)="adjustFormStock(1)"
+                  class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-sm font-bold text-gray-700 transition hover:bg-gray-50">
+                  +
+                </button>
+              </div>
             </div>
           </div>
 

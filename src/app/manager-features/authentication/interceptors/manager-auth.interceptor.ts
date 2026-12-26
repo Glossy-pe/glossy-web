@@ -6,7 +6,8 @@ import { environment } from '../../../../environments/environment';
 
 export const managerAuthInterceptor: HttpInterceptorFn = (request, next) => {
   const managerApiPrefix = `${environment.apiUrl}/api/manager`;
-  if (!request.url.startsWith(managerApiPrefix)) return next(request);
+  const adminApiPrefix = `${environment.apiUrl}/api/admin`;
+  if (!request.url.startsWith(managerApiPrefix) && !request.url.startsWith(adminApiPrefix)) return next(request);
   const router = inject(Router);
   let authorizedRequest = request;
 

@@ -174,6 +174,10 @@
       <div>
         <p class="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Catálogo</p>
         <div class="space-y-0.5">
+          <a (click)="closeSidebar()" routerLink="/manager/categories" routerLinkActive="bg-gray-100 font-semibold text-gray-900" [routerLinkActiveOptions]="{ exact: false }"
+            class="block rounded-lg px-3 py-2 text-sm text-gray-600 transition hover:bg-gray-50 hover:text-gray-900">
+            Categorías
+          </a>
           <a (click)="closeSidebar()" routerLink="/manager/brands" routerLinkActive="bg-gray-100 font-semibold text-gray-900" [routerLinkActiveOptions]="{ exact: false }"
             class="block rounded-lg px-3 py-2 text-sm text-gray-600 transition hover:bg-gray-50 hover:text-gray-900">
             Marcas
@@ -215,6 +219,16 @@
           <a (click)="closeSidebar()" routerLink="/manager/registered-customers" routerLinkActive="bg-gray-100 font-semibold text-gray-900" [routerLinkActiveOptions]="{ exact: false }"
             class="block rounded-lg px-3 py-2 text-sm text-gray-600 transition hover:bg-gray-50 hover:text-gray-900">
             Cuentas guest
+          </a>
+        </div>
+      </div>
+      <!-- Administración -->
+      <div>
+        <p class="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Administración</p>
+        <div class="space-y-0.5">
+          <a (click)="closeSidebar()" routerLink="/admin/products" routerLinkActive="bg-gray-100 font-semibold text-gray-900"
+            class="block rounded-lg px-3 py-2 text-sm text-gray-600 transition hover:bg-gray-50 hover:text-gray-900">
+            Panel Admin (eliminados)
           </a>
         </div>
       </div>

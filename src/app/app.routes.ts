@@ -103,12 +103,30 @@ export const routes: Routes = [
         loadComponent: () => import('./manager-features/brands/components/brand-detail/brand-detail').then(m => m.BrandDetail)
       },
       {
+        path: 'categories',
+        loadComponent: () => import('./manager-features/category/components/category-list/category-list').then(m => m.CategoryList)
+      },
+      {
         path: 'reviews',
         loadComponent: () => import('./manager-features/reviews/components/review-moderation/review-moderation').then(m => m.ReviewModerationComponent)
       },
       {
         path: 'profile',
         loadComponent: () => import('./manager-features/authentication/components/profile/profile').then(m => m.Profile)
+      }
+    ]
+  },
+
+  // Rutas admin (mismas credenciales autorizadas que manager)
+  {
+    path: 'admin',
+    canActivate: [authGuard],
+    loadComponent: () => import('./layout/admin-layout/admin-layout').then(m => m.AdminLayout),
+    children: [
+      { path: '', redirectTo: 'products', pathMatch: 'full' },
+      {
+        path: 'products',
+        loadComponent: () => import('./admin-features/products/components/admin-product-list/admin-product-list').then(m => m.AdminProductList)
       }
     ]
   },
