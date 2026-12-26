@@ -254,4 +254,59 @@
   <main class="p-3 sm:p-6">
     <router-outlet />
   </main>
+
+  <!-- Notificación flotante global del worker de Catálogo PDF -->
+  @if (catalogJob.showBanner() && catalogJob.job(); as job) {
+    <div class="fixed bottom-4 right-4 z-50 w-80 max-w-[92vw] rounded-xl border p-3.5 shadow-xl transition"
+      [class]="
+        job.status === 'RUNNING'
+          ? 'border-gray-800 bg-gray-900 text-white'
+          : job.status === 'FAILED'
+            ? 'border-rose-200 bg-rose-50 text-rose-900'
+            : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+      ">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          @if (job.status === 'RUNNING') {
+            <div class="flex items-center gap-2 text-xs font-bold">
+              <span class="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-pink-400"></span>
+              <span>Generando catálogo PDF...</span>
+            </div>
+            <p class="mt-1 truncate text-[11px] text-gray-300">{{ job.phase || 'Procesando...' }}</p>
+            <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-gray-700">
+              <div class="h-full rounded-full bg-pink-400 transition-all duration-300"
+                [style.width.%]="catalogJob.progressPercent()"></div>
+            </div>
+          } @else if (job.status === 'FAILED') {
+            <p class="text-xs font-bold">Error al generar catálogo PDF</p>
+            <p class="mt-1 break-words text-[11px] text-rose-800">{{ job.error || job.phase }}</p>
+          } @else {
+            <p class="text-xs font-bold">
+              {{ job.status === 'UP_TO_DATE' ? 'Catálogo al día' : '¡Catálogo PDF listo!' }}
+            </p>
+            <p class="mt-0.5 text-[11px] text-emerald-800">
+              @if (job.status === 'UP_TO_DATE') {
+                Todas las categorías ya estaban actualizadas.
+              } @else {
+                Actualizadas {{ job.summary?.updated_categories?.length ?? job.completed_categories ?? 0 }} categorías en Cloudflare R2.
+              }
+            </p>
+            @if (job.summary?.folder_url || job.summary?.public_url) {
+              <a [href]="(job.summary?.folder_url || job.summary?.public_url) + '?v=' + (job.finished_at || '')"
+                target="_blank" rel="noopener noreferrer"
+                class="mt-1.5 inline-block text-xs font-bold text-emerald-700 underline hover:text-emerald-900">
+                Abrir catálogo ↗
+              </a>
+            }
+          }
+        </div>
+
+        <button type="button" (click)="catalogJob.dismissBanner()"
+          aria-label="Cerrar aviso"
+          class="rounded-md p-1 text-xs opacity-70 transition hover:opacity-100">
+          ✕
+        </button>
+      </div>
+    </div>
+  }
 </div>

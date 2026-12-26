@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { of, Subject } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, finalize, map, switchMap } from 'rxjs/operators';
 import { CatalogPdfStatus, ProductService } from '../../services/product.service';
+import { CatalogPdfJobService } from '../../services/catalog-pdf-job.service';
 import { environment } from '../../../../../environments/environment';
 import { ProductSummary } from '../../models/product-summary.model';
 import { ProductRequest } from '../../models/product-request.model';
@@ -74,20 +75,42 @@ export class ProductList implements OnInit, OnDestroy {
   readonly catalogEnv: 'prod' | 'local' = environment.production ? 'prod' : 'local';
   showCatalogModal     = signal(false);
   catalogLoading       = signal(false);
-  catalogGenerating    = signal(false);
   catalogStatus        = signal<CatalogPdfStatus | null>(null);
   catalogError         = signal('');
   catalogFeedback      = signal('');
   copiedCatalogLink    = signal(false);
 
+  private catalogJobSub?: import('rxjs').Subscription;
+
+  get catalogGenerating() {
+    return this.catalogJob.isRunning;
+  }
+
   constructor(
     private productService: ProductService,
     private categoryService: CategoryService,
     private router: Router,
+    readonly catalogJob: CatalogPdfJobService,
   ) {}
 
   ngOnInit(): void {
     this.categoryService.getAll().subscribe(cats => this.categories.set(cats));
+
+    this.catalogJobSub = this.catalogJob.finished$.subscribe((job) => {
+      if (job.status === 'FAILED') {
+        this.catalogError.set(job.error || 'No se pudo generar el catálogo PDF.');
+      } else {
+        const updated = job.summary?.updated_categories?.length ?? job.completed_categories ?? 0;
+        this.catalogFeedback.set(
+          job.status === 'UP_TO_DATE'
+            ? 'Todas las categorías ya estaban al día.'
+            : `Actualizadas ${updated} ${updated === 1 ? 'categoría' : 'categorías'} y publicada la carpeta en Cloudflare R2.`,
+        );
+        if (this.showCatalogModal()) {
+          this.loadCatalogStatus();
+        }
+      }
+    });
 
     this.request$.pipe(
       switchMap(({ page, scrollTop }) => {
@@ -135,6 +158,7 @@ export class ProductList implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.catalogJobSub?.unsubscribe();
     this.search$.complete();
     this.request$.complete();
   }
@@ -230,7 +254,6 @@ export class ProductList implements OnInit, OnDestroy {
   }
 
   closeCatalogModal(): void {
-    if (this.catalogGenerating()) return;
     this.showCatalogModal.set(false);
   }
 
@@ -241,7 +264,10 @@ export class ProductList implements OnInit, OnDestroy {
       .getCatalogPdfStatus(this.catalogEnv)
       .pipe(finalize(() => this.catalogLoading.set(false)))
       .subscribe({
-        next: (status) => this.catalogStatus.set(status),
+        next: (status) => {
+          this.catalogStatus.set(status);
+          this.catalogJob.syncFromStatus(this.catalogEnv, status.job);
+        },
         error: (err) => {
           console.error(err);
           this.catalogError.set(err?.error?.message || 'No se pudo consultar el estado del catálogo.');
@@ -251,27 +277,9 @@ export class ProductList implements OnInit, OnDestroy {
 
   generateCatalogPdf(force = false): void {
     if (this.catalogGenerating()) return;
-    this.catalogGenerating.set(true);
     this.catalogError.set('');
     this.catalogFeedback.set('');
-
-    this.productService
-      .generateCatalogPdf(this.catalogEnv, force)
-      .pipe(finalize(() => this.catalogGenerating.set(false)))
-      .subscribe({
-        next: (res) => {
-          const updated = res.updated_categories?.length ?? 0;
-          const msg = res.status === 'up_to_date'
-            ? 'Todas las categorías ya estaban al día.'
-            : `Actualizadas ${updated} ${updated === 1 ? 'categoría' : 'categorías'} y publicada la carpeta en Cloudflare R2.`;
-          this.catalogFeedback.set(msg);
-          this.loadCatalogStatus();
-        },
-        error: (err) => {
-          console.error(err);
-          this.catalogError.set(err?.error?.message || 'No se pudo generar el catálogo PDF.');
-        },
-      });
+    this.catalogJob.start(this.catalogEnv, force);
   }
 
   copyCatalogUrl(): void {

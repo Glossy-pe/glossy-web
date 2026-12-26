@@ -38,6 +38,22 @@ export interface CatalogPdfCategory {
   needs_update?: boolean;
 }
 
+export interface CatalogPdfJob {
+  job_id?: string;
+  env?: 'local' | 'prod';
+  status: 'IDLE' | 'RUNNING' | 'COMPLETED' | 'UP_TO_DATE' | 'FAILED';
+  phase?: string;
+  current_category?: string | null;
+  completed_categories?: number;
+  total_categories?: number;
+  downloaded_images?: number;
+  total_images?: number;
+  started_at?: string | null;
+  finished_at?: string | null;
+  error?: string | null;
+  summary?: CatalogPdfStatus | null;
+}
+
 export interface CatalogPdfStatus {
   status: string;
   env?: 'local' | 'prod';
@@ -59,6 +75,7 @@ export interface CatalogPdfStatus {
   to_remove?: CatalogPdfPendingItem[];
   missing_images_count: number;
   missing_images?: CatalogPdfMissingImage[];
+  job?: CatalogPdfJob | null;
 }
 
 @Injectable({
@@ -171,9 +188,20 @@ export class ProductService {
     });
   }
 
-  generateCatalogPdf(env: 'local' | 'prod' = 'prod', force = false): Observable<CatalogPdfStatus> {
-    return this.http.post<CatalogPdfStatus>(`${environment.apiUrl}/api/manager/catalog-pdf/generate`, {}, {
-      params: { env, force },
+  getCatalogPdfJob(env: 'local' | 'prod' = 'prod'): Observable<CatalogPdfJob> {
+    return this.http.get<CatalogPdfJob>(`${environment.apiUrl}/api/manager/catalog-pdf/job`, {
+      params: { env },
     });
+  }
+
+  generateCatalogPdf(
+    env: 'local' | 'prod' = 'prod',
+    force = false,
+  ): Observable<{ status: string; message?: string; job?: CatalogPdfJob }> {
+    return this.http.post<{ status: string; message?: string; job?: CatalogPdfJob }>(
+      `${environment.apiUrl}/api/manager/catalog-pdf/generate`,
+      {},
+      { params: { env, force } },
+    );
   }
 }
