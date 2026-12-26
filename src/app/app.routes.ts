@@ -111,6 +111,10 @@ export const routes: Routes = [
         loadComponent: () => import('./manager-features/reviews/components/review-moderation/review-moderation').then(m => m.ReviewModerationComponent)
       },
       {
+        path: 'shalom',
+        loadComponent: () => import('./manager-features/shalom/components/shalom-dashboard/shalom-dashboard').then(m => m.ShalomDashboard)
+      },
+      {
         path: 'profile',
         loadComponent: () => import('./manager-features/authentication/components/profile/profile').then(m => m.Profile)
       }
