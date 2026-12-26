@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, interval, of, startWith, switchMap } from 'rxjs';
 import { AuthService } from '../../manager-features/authentication/services/auth.service';
+import { CatalogPdfJobService } from '../../manager-features/products/services/catalog-pdf-job.service';
 import {
   ProductReviewItem,
   ProductReviewService,
@@ -19,6 +20,7 @@ import {
 export class ManagerLayout implements OnInit {
   private readonly reviewService = inject(ProductReviewService);
   private readonly destroyRef = inject(DestroyRef);
+  readonly catalogJob = inject(CatalogPdfJobService);
 
   sidebarOpen = signal(false);
   notificationsOpen = signal(false);
