@@ -259,50 +259,81 @@
 
             <!-- Lista de PDFs por categoría -->
             <div>
-              <div class="mb-2 flex items-center justify-between">
-                <span class="text-xs font-bold text-gray-800">
-                  PDFs por categoría ({{ st.categories_count }})
-                </span>
-                @if ((st.dirty_categories_count ?? 0) === 0) {
-                  <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                    ✓ Todas al día
+              <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-gray-800">
+                    PDFs por categoría ({{ st.categories_count }})
                   </span>
-                } @else {
-                  <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-                    {{ st.dirty_categories_count }} por actualizar
-                  </span>
+                  @if ((st.dirty_categories_count ?? 0) === 0) {
+                    <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                      ✓ Todas al día
+                    </span>
+                  } @else {
+                    <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                      {{ st.dirty_categories_count }} por actualizar
+                    </span>
+                  }
+                </div>
+
+                @if ((st.categories?.length ?? 0) > 0 && !catalogGenerating()) {
+                  <div class="flex items-center gap-1.5 text-[11px]">
+                    @if ((st.dirty_categories_count ?? 0) > 0) {
+                      <button type="button" (click)="selectPendingCatalogSlugs()"
+                        class="rounded border border-gray-200 px-2 py-0.5 font-medium text-gray-600 hover:bg-gray-50">
+                        Pendientes
+                      </button>
+                    }
+                    <button type="button" (click)="selectAllCatalogSlugs()"
+                      class="rounded border border-gray-200 px-2 py-0.5 font-medium text-gray-600 hover:bg-gray-50">
+                      Todas
+                    </button>
+                    @if (selectedCatalogSlugs().size > 0) {
+                      <button type="button" (click)="clearCatalogSlugs()"
+                        class="rounded border border-gray-200 px-2 py-0.5 font-medium text-gray-500 hover:bg-gray-50">
+                        Ninguna
+                      </button>
+                    }
+                  </div>
                 }
               </div>
 
               <div class="divide-y divide-gray-100 rounded-xl border border-gray-200">
                 @for (cat of st.categories ?? []; track cat.slug) {
                   <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5"
-                    [class.bg-amber-50/40]="cat.needs_update">
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center gap-2">
-                        <span class="truncate text-sm font-semibold text-gray-900">{{ cat.name }}</span>
-                        @if (cat.needs_update) {
-                          <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">Pendiente</span>
-                        } @else {
-                          <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Al día</span>
-                        }
-                      </div>
-                      <p class="mt-0.5 text-[11px] text-gray-500">
-                        {{ cat.products_count }} prod.
-                        @if (cat.pages) { · {{ cat.pages }} págs. }
-                        @if (cat.pdf_size_mb != null) { · {{ cat.pdf_size_mb }} MB }
-                      </p>
-                      @if ((cat.brands?.length ?? 0) > 0 || (cat.labels?.length ?? 0) > 0) {
-                        <div class="mt-1 flex flex-wrap gap-1">
-                          @for (b of (cat.brands ?? []).slice(0, 4); track b) {
-                            <span class="rounded bg-gray-800 px-1.5 py-0.5 text-[10px] font-semibold text-white">{{ b }}</span>
-                          }
-                          @for (l of (cat.labels ?? []).slice(0, 4); track l) {
-                            <span class="rounded bg-pink-100 px-1.5 py-0.5 text-[10px] font-semibold text-pink-700">{{ l }}</span>
+                    [class.bg-amber-50/40]="cat.needs_update"
+                    [class.bg-pink-50/40]="selectedCatalogSlugs().has(cat.slug) && !cat.needs_update">
+                    <label class="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5">
+                      <input type="checkbox"
+                        class="mt-1 h-4 w-4 rounded border-gray-300 text-pink-600 focus:ring-pink-500"
+                        [checked]="selectedCatalogSlugs().has(cat.slug)"
+                        [disabled]="catalogGenerating()"
+                        (change)="toggleCatalogSlug(cat.slug)" />
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2">
+                          <span class="truncate text-sm font-semibold text-gray-900">{{ cat.name }}</span>
+                          @if (cat.needs_update) {
+                            <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">Pendiente</span>
+                          } @else {
+                            <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Al día</span>
                           }
                         </div>
-                      }
-                    </div>
+                        <p class="mt-0.5 text-[11px] text-gray-500">
+                          {{ cat.products_count }} prod.
+                          @if (cat.pages) { · {{ cat.pages }} págs. }
+                          @if (cat.pdf_size_mb != null) { · {{ cat.pdf_size_mb }} MB }
+                        </p>
+                        @if ((cat.brands?.length ?? 0) > 0 || (cat.labels?.length ?? 0) > 0) {
+                          <div class="mt-1 flex flex-wrap gap-1">
+                            @for (b of (cat.brands ?? []).slice(0, 4); track b) {
+                              <span class="rounded bg-gray-800 px-1.5 py-0.5 text-[10px] font-semibold text-white">{{ b }}</span>
+                            }
+                            @for (l of (cat.labels ?? []).slice(0, 4); track l) {
+                              <span class="rounded bg-pink-100 px-1.5 py-0.5 text-[10px] font-semibold text-pink-700">{{ l }}</span>
+                            }
+                          </div>
+                        }
+                      </div>
+                    </label>
 
                     @if (cat.public_url && !cat.needs_update) {
                       <a [href]="catalogViewUrl(cat.public_url)" target="_blank" rel="noopener noreferrer"
@@ -364,10 +395,19 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 px-6 py-4">
-          <button type="button" (click)="loadCatalogStatus()" [disabled]="catalogLoading() || catalogGenerating()"
-            class="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 transition hover:bg-gray-50 disabled:opacity-40">
-            {{ catalogLoading() ? 'Revisando…' : 'Revisar cambios' }}
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" (click)="loadCatalogStatus()" [disabled]="catalogLoading() || catalogGenerating() || catalogResetting()"
+              class="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 transition hover:bg-gray-50 disabled:opacity-40">
+              {{ catalogLoading() ? 'Revisando…' : 'Revisar cambios' }}
+            </button>
+
+            @if (catalogStatus() && !catalogGenerating()) {
+              <button type="button" (click)="resetCatalogPdfs()" [disabled]="catalogResetting() || catalogLoading()"
+                class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-40">
+                {{ catalogResetting() ? 'Eliminando…' : 'Eliminar PDFs' }}
+              </button>
+            }
+          </div>
 
           <div class="flex items-center gap-2">
             @if (catalogGenerating()) {
@@ -379,13 +419,18 @@
                 class="rounded-lg bg-gray-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-gray-800">
                 Seguir en segundo plano
               </button>
+            } @else if (selectedCatalogSlugs().size > 0) {
+              <button type="button" (click)="generateCatalogPdf(false, true)" [disabled]="catalogLoading() || catalogResetting()"
+                class="rounded-lg bg-black px-4 py-2 text-xs font-semibold text-white transition hover:bg-gray-800 disabled:opacity-40">
+                Actualizar seleccionadas ({{ selectedCatalogSlugs().size }})
+              </button>
             } @else if ((catalogStatus()?.dirty_categories_count ?? 0) === 0 && catalogStatus()?.pdf_exists) {
-              <button type="button" (click)="generateCatalogPdf(true)" [disabled]="catalogGenerating()"
+              <button type="button" (click)="generateCatalogPdf(true)" [disabled]="catalogLoading() || catalogResetting()"
                 class="rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-40">
                 Regenerar todo
               </button>
             } @else {
-              <button type="button" (click)="generateCatalogPdf(false)" [disabled]="catalogGenerating() || catalogLoading()"
+              <button type="button" (click)="generateCatalogPdf(false)" [disabled]="catalogLoading() || catalogResetting()"
                 class="rounded-lg bg-black px-4 py-2 text-xs font-semibold text-white transition hover:bg-gray-800 disabled:opacity-40">
                 @if ((catalogStatus()?.dirty_categories_count ?? 0) > 0) {
                   Actualizar pendientes ({{ catalogStatus()!.dirty_categories_count }} cat.)
