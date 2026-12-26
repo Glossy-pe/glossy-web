@@ -55,9 +55,22 @@ export interface CatalogPdfJob {
   summary?: CatalogPdfStatus | null;
 }
 
+export interface CatalogPdfIntroPage {
+  slot: 1 | 2;
+  custom: boolean;
+  filename: string;
+  hash: string;
+  updated_at?: string | null;
+  url?: string | null;
+}
+
 export interface CatalogPdfStatus {
   status: string;
   env?: 'local' | 'prod';
+  intro_pages?: {
+    page1: CatalogPdfIntroPage;
+    page2: CatalogPdfIntroPage;
+  };
   message?: string;
   folder_url?: string | null;
   public_url?: string | null;
@@ -222,6 +235,30 @@ export class ProductService {
   resetCatalogPdf(env: 'local' | 'prod' = 'prod'): Observable<{ status: string; deleted_count: number; message?: string }> {
     return this.http.delete<{ status: string; deleted_count: number; message?: string }>(
       `${environment.apiUrl}/api/manager/catalog-pdf/reset`,
+      { params: { env } },
+    );
+  }
+
+  uploadCatalogIntroPdf(
+    slot: 1 | 2,
+    file: File,
+    env: 'local' | 'prod' = 'prod',
+  ): Observable<{ status: string; message?: string; intro_pages?: { page1: CatalogPdfIntroPage; page2: CatalogPdfIntroPage } }> {
+    const formData = new FormData();
+    formData.append('file', file, file.name);
+    return this.http.post<{ status: string; message?: string; intro_pages?: { page1: CatalogPdfIntroPage; page2: CatalogPdfIntroPage } }>(
+      `${environment.apiUrl}/api/manager/catalog-pdf/intro/${slot}`,
+      formData,
+      { params: { env } },
+    );
+  }
+
+  resetCatalogIntroPdf(
+    slot: 1 | 2,
+    env: 'local' | 'prod' = 'prod',
+  ): Observable<{ status: string; message?: string; intro_pages?: { page1: CatalogPdfIntroPage; page2: CatalogPdfIntroPage } }> {
+    return this.http.delete<{ status: string; message?: string; intro_pages?: { page1: CatalogPdfIntroPage; page2: CatalogPdfIntroPage } }>(
+      `${environment.apiUrl}/api/manager/catalog-pdf/intro/${slot}`,
       { params: { env } },
     );
   }
