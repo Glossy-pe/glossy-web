@@ -371,6 +371,10 @@
 
           <div class="flex items-center gap-2">
             @if (catalogGenerating()) {
+              <button type="button" (click)="catalogJob.cancel()" [disabled]="catalogJob.cancelling()"
+                class="rounded-lg border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50">
+                {{ catalogJob.cancelling() ? 'Cancelando...' : 'Cancelar proceso' }}
+              </button>
               <button type="button" (click)="closeCatalogModal()"
                 class="rounded-lg bg-gray-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-gray-800">
                 Seguir en segundo plano
