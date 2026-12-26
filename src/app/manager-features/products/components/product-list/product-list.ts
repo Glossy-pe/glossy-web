@@ -75,7 +75,6 @@ export class ProductList implements OnInit, OnDestroy {
   showCatalogModal     = signal(false);
   catalogLoading       = signal(false);
   catalogGenerating    = signal(false);
-  catalogOpeningFolder = signal(false);
   catalogStatus        = signal<CatalogPdfStatus | null>(null);
   catalogError         = signal('');
   catalogFeedback      = signal('');
@@ -271,22 +270,6 @@ export class ProductList implements OnInit, OnDestroy {
         error: (err) => {
           console.error(err);
           this.catalogError.set(err?.error?.message || 'No se pudo generar el catálogo PDF.');
-        },
-      });
-  }
-
-  openCatalogPdfFolder(): void {
-    if (this.catalogOpeningFolder()) return;
-    this.catalogOpeningFolder.set(true);
-    this.catalogError.set('');
-    this.productService
-      .openCatalogPdfFolder(this.catalogEnv)
-      .pipe(finalize(() => this.catalogOpeningFolder.set(false)))
-      .subscribe({
-        next: () => this.catalogFeedback.set('Carpeta local abierta en Finder.'),
-        error: (err) => {
-          console.error(err);
-          this.catalogError.set(err?.error?.message || 'No se pudo abrir la carpeta local.');
         },
       });
   }
