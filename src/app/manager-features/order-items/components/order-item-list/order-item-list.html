@@ -194,13 +194,22 @@
     </div>
 
     @if (!isSearching() && !searchError() && results().length > 0) {
-    <p class="mt-2 text-[11px] font-medium text-gray-400">
-      @if (isShowingRecent()) {
-        Recomendados · Más recientes en órdenes ({{ results().length }})
-      } @else {
-        Resultados para «{{ query().trim() }}» ({{ results().length }})
-      }
-    </p>
+    <div class="mt-2 flex items-center justify-between gap-2">
+      <p class="text-[11px] font-medium text-gray-400">
+        @if (isShowingRecent()) {
+          Recomendados · Más recientes en órdenes ({{ results().length }})
+        } @else {
+          Resultados para «{{ query().trim() }}» ({{ results().length }})
+        }
+      </p>
+      <button type="button"
+        class="inline-flex h-7 items-center gap-1 rounded-md border border-gray-200 bg-white px-2 text-[11px] font-medium text-gray-600 transition hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+        [disabled]="isSearching()"
+        (click)="refreshPickerProducts()">
+        <span aria-hidden="true">↻</span>
+        Actualizar
+      </button>
+    </div>
     }
 
     @if (isSearching()) {
@@ -262,6 +271,18 @@
 
         @if (isOpen) {
         <div class="border-t border-gray-200 p-2">
+          <div class="mb-2 flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+              Variantes ({{ sortedVariants().length }})
+            </span>
+            <button type="button"
+              class="inline-flex h-7 items-center gap-1 rounded-md border border-gray-200 bg-white px-2.5 text-xs font-medium text-gray-700 transition hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+              [disabled]="refreshingProductStock()"
+              (click)="refreshSelectedProductStock(product, $event)">
+              <span class="inline-block" [class.animate-spin]="refreshingProductStock()" aria-hidden="true">↻</span>
+              {{ refreshingProductStock() ? 'Actualizando...' : 'Actualizar stock' }}
+            </button>
+          </div>
       <div class="grid grid-cols-1 gap-1.5 min-[360px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
             @for (variant of sortedVariants(); track variant.id) {
             @let isSelected = selectedVariant()?.id === variant.id;
