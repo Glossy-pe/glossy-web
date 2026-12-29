@@ -197,6 +197,19 @@
 }
 .track.on .knob { transform: translateX(16px); }
 
+.admin-track.on {
+  background: #111827;
+  border-color: #111827;
+}
+.admin-knob {
+  font-size: 9px;
+  font-weight: 800;
+  color: #6b7280;
+}
+.admin-track.on .admin-knob {
+  color: #111827;
+}
+
 /* ---------- Nieve ---------- */
 .snow {
   position: fixed;

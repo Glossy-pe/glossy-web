@@ -44,10 +44,7 @@ export class ProductDetail {
   private authService = inject(AuthService);
   readonly config = inject(PRODUCT_VIEW_CONFIG);
 
-  readonly isManager = computed(() => {
-    this.authService.currentUser();
-    return this.authService.isManagerSession();
-  });
+  readonly isManager = this.authService.showManagerGuestTools;
 
   readonly mediumWidth = IMAGE_SIZES.medium;
   readonly miniWidth = IMAGE_SIZES.mini;

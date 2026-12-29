@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
@@ -8,6 +8,8 @@ const ALLOWED_MANAGER_EMAILS = new Set([
   'rominagamarra615@gmail.com',
   'ricardo27@gmail.com',
 ]);
+
+const MANAGER_GUEST_TOOLS_KEY = 'glossy-manager-guest-tools';
 
 function isTokenExpired(accessToken: unknown): boolean {
   if (typeof accessToken !== 'string') return true;
@@ -27,6 +29,16 @@ export class AuthService {
   // Signal para saber si está autenticado
   isAuthenticated = signal(false);
   currentUser = signal<any>(null);
+  readonly managerGuestToolsEnabled = signal(this.readManagerGuestToolsPref());
+
+  readonly isManager = computed(() => {
+    this.currentUser();
+    return this.isManagerSession();
+  });
+
+  readonly showManagerGuestTools = computed(
+    () => this.isManager() && this.managerGuestToolsEnabled()
+  );
 
   constructor(private router: Router, private http: HttpClient) {
     // Verificar si hay sesión guardada al iniciar
@@ -66,6 +78,23 @@ export class AuthService {
 
   isLoggedIn(): boolean {
     return this.isAuthenticated();
+  }
+
+  toggleManagerGuestTools(): void {
+    this.managerGuestToolsEnabled.update(v => !v);
+    try {
+      localStorage.setItem(MANAGER_GUEST_TOOLS_KEY, String(this.managerGuestToolsEnabled()));
+    } catch {
+      /* almacenamiento no disponible: se ignora */
+    }
+  }
+
+  private readManagerGuestToolsPref(): boolean {
+    try {
+      return localStorage.getItem(MANAGER_GUEST_TOOLS_KEY) !== 'false';
+    } catch {
+      return true;
+    }
   }
 
   isManagerSession(): boolean {
