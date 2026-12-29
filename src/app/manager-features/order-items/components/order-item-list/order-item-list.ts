@@ -213,6 +213,8 @@ readonly loadingTemplates = signal(false);
   readonly selectedVariant = signal<ProductPickerVariant | null>(null);
   readonly isSearching = signal(false);
   readonly searchError = signal(false);
+  readonly refreshingProductStock = signal(false);
+  private readonly pickerRefreshTick = signal(0);
 
   readonly isShowingRecent = computed(() => !this.query().trim());
 
@@ -226,12 +228,13 @@ readonly loadingTemplates = signal(false);
         open: this.editMode(),
         q: this.query().trim(),
         brandId: this.selectedBrandId(),
+        tick: this.pickerRefreshTick(),
       })),
     )
       .pipe(
         debounceTime(250),
         distinctUntilChanged(
-          (a, b) => a.open === b.open && a.q === b.q && a.brandId === b.brandId,
+          (a, b) => a.open === b.open && a.q === b.q && a.brandId === b.brandId && a.tick === b.tick,
         ),
         switchMap(({ open, q, brandId }) => {
           if (!open) return of<ProductPickerItem[]>([]);
@@ -249,7 +252,23 @@ readonly loadingTemplates = signal(false);
         }),
         takeUntilDestroyed(),
       )
-      .subscribe((r) => this.results.set(r));
+      .subscribe((r) => {
+        this.results.set(r);
+        const currentSelected = this.selectedProduct();
+        if (currentSelected) {
+          const updatedProduct = r.find((p) => p.id === currentSelected.id);
+          if (updatedProduct) {
+            this.selectedProduct.set(updatedProduct);
+            const currentVariant = this.selectedVariant();
+            if (currentVariant) {
+              const updatedVariant = updatedProduct.variants.find((v) => v.id === currentVariant.id) ?? null;
+              this.selectedVariant.set(
+                updatedVariant && (this.isQuoted || updatedVariant.stock > 0) ? updatedVariant : null,
+              );
+            }
+          }
+        }
+      });
 
     this.targetOrderSearch$
       .pipe(
@@ -747,6 +766,53 @@ selectProduct(product: ProductPickerItem): void {
   this.selectedVariant.set(null);
   this.templates.set([]);
   if (!closing) this.loadTemplates(product.id);
+}
+
+refreshPickerProducts(): void {
+  if (this.isSearching()) return;
+  this.pickerRefreshTick.update((n) => n + 1);
+  this.loadVariantsForItems(true);
+}
+
+refreshSelectedProductStock(product: ProductPickerItem, event?: Event): void {
+  event?.stopPropagation();
+  if (this.refreshingProductStock()) return;
+
+  this.refreshingProductStock.set(true);
+  this.productService
+    .getVariantsBatch([product.id])
+    .pipe(
+      catchError(() => of(null as Record<number, ProductPickerVariant[]> | null)),
+      finalize(() => this.refreshingProductStock.set(false)),
+      takeUntilDestroyed(this.destroyRef),
+    )
+    .subscribe((grouped) => {
+      if (!grouped) return;
+      const allVariants = grouped[product.id] ?? [];
+      const activeVariants = allVariants.filter((v) => v.active);
+
+      this.variantsByProductId.update((current) => ({
+        ...current,
+        [product.id]: allVariants,
+      }));
+
+      this.results.update((list) =>
+        list.map((p) => (p.id === product.id ? { ...p, variants: activeVariants } : p)),
+      );
+
+      if (this.selectedProduct()?.id === product.id) {
+        this.selectedProduct.update((current) =>
+          current ? { ...current, variants: activeVariants } : null,
+        );
+        const currentVariant = this.selectedVariant();
+        if (currentVariant) {
+          const updatedVariant = activeVariants.find((v) => v.id === currentVariant.id) ?? null;
+          this.selectedVariant.set(
+            updatedVariant && (this.isQuoted || updatedVariant.stock > 0) ? updatedVariant : null,
+          );
+        }
+      }
+    });
 }
 
 private loadTemplates(productId: number): void {

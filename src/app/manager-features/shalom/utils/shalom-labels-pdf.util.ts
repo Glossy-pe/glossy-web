@@ -200,7 +200,7 @@ export function openShalomGuidesPdf(
     doc.setLineWidth(0.22);
     doc.roundedRect(innerX, botBoxY, innerCardW, botBoxH, 2.2, 2.2, 'FD');
 
-    const nroOrden = cleanText(item.serviceOrderIdEmpresarial ?? item.id);
+    const nroOrden = cleanText(item.guideNumber);
     const codigoOrden = cleanText(item.code);
     const recName = cleanText(item.receiver?.name);
     const recDoc = cleanText(item.receiver?.document);
