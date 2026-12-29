@@ -61,6 +61,22 @@
           <span class="mini-star">✦</span>
         </a> -->
 
+        @if (authService.isManager()) {
+          <button
+            type="button"
+            class="snow-toggle admin-toggle"
+            role="switch"
+            [attr.aria-checked]="authService.managerGuestToolsEnabled()"
+            [attr.aria-label]="authService.managerGuestToolsEnabled() ? 'Ocultar vista admin' : 'Mostrar vista admin'"
+            [title]="authService.managerGuestToolsEnabled() ? 'Ocultar vista admin' : 'Mostrar vista admin'"
+            (click)="authService.toggleManagerGuestTools()">
+            <span class="snow-label">admin</span>
+            <span class="track admin-track" [class.on]="authService.managerGuestToolsEnabled()">
+              <span class="knob admin-knob">A</span>
+            </span>
+          </button>
+        }
+
         <button
           type="button"
           class="snow-toggle"
