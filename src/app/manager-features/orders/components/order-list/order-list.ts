@@ -25,6 +25,7 @@ import { CustomerResponse } from '../../../customers/models/customer.model';
 
 interface OrderSummaryView extends OrderSummary {
   daysElapsed: number;
+  shippingState: 'today' | 'overdue' | 'upcoming' | null;
 }
 
 @Component({
@@ -102,6 +103,7 @@ export class OrderList implements OnInit {
                   content: p.content.map((order) => ({
                     ...order,
                     daysElapsed: this.computeDaysElapsed(order.createdAt),
+                    shippingState: this.computeShippingState(order.scheduledSendAt),
                   })),
                 } as PageResponse<OrderSummaryView>,
               })),
@@ -371,5 +373,17 @@ export class OrderList implements OnInit {
     const nowMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const diffMs = nowMidnight.getTime() - createdMidnight.getTime();
     return Math.max(0, Math.round(diffMs / (1000 * 60 * 60 * 24)));
+  }
+
+  private computeShippingState(scheduledSendAt: string | null | undefined): 'today' | 'overdue' | 'upcoming' | null {
+    if (!scheduledSendAt) return null;
+    const d = new Date(scheduledSendAt);
+    if (Number.isNaN(d.getTime())) return null;
+    const now = new Date();
+    const schedDay = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    if (schedDay === today) return 'today';
+    if (schedDay < today) return 'overdue';
+    return 'upcoming';
   }
 }

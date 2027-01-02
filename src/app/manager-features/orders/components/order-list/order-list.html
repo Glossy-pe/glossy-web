@@ -120,7 +120,23 @@
   <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
     @for (order of page()!.content; track order.id) {
     <div (click)="goToDetail(order.id)"
-      class="cursor-pointer rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
+      class="cursor-pointer rounded-2xl p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-5"
+      [class]="order.shippingState === 'today'
+        ? 'border-2 border-amber-500 bg-amber-50/50 ring-2 ring-amber-200/80'
+        : 'border border-gray-200 bg-white'">
+
+      <!-- Aviso destacado si el envío sale HOY -->
+      @if (order.shippingState === 'today' && order.scheduledSendAt) {
+      <div class="-mx-4 -mt-4 mb-3 flex items-center justify-between gap-2 rounded-t-[14px] bg-amber-500 px-4 py-1.5 text-white sm:-mx-5 sm:-mt-5 sm:px-5">
+        <span class="flex items-center gap-1.5 text-xs font-extrabold tracking-wide uppercase">
+          <span class="h-2 w-2 rounded-full bg-white animate-pulse"></span>
+          Sale hoy
+        </span>
+        <span class="text-xs font-bold">
+          {{ order.scheduledSendAt | date:'HH:mm' }}
+        </span>
+      </div>
+      }
 
       <!-- Top row: ID + estado -->
       <div class="mb-3 flex items-center justify-between">
@@ -138,6 +154,20 @@
           {{ order.orderStatus?.code ?? '—' }}
         </span>
       </div>
+
+      <!-- Envío agendado (cuando no es hoy) -->
+      @if (order.scheduledSendAt && order.shippingState !== 'today') {
+      <div class="mb-2.5 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold"
+        [class]="order.shippingState === 'overdue'
+          ? 'border-rose-200 bg-rose-50 text-rose-700'
+          : 'border-sky-200 bg-sky-50 text-sky-800'">
+        <span aria-hidden="true">📅</span>
+        <span>
+          {{ order.shippingState === 'overdue' ? 'Envío agendado (vencido):' : 'Envío agendado:' }}
+          {{ order.scheduledSendAt | date:'dd/MM/yy HH:mm' }}
+        </span>
+      </div>
+      }
 
       <!-- Cliente -->
 <div class="mb-1 flex items-center gap-2">

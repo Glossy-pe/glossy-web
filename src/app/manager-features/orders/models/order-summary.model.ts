@@ -14,6 +14,7 @@ export interface OrderSummary {
   orderStatusId: number | null;
   orderStatus: OrderStatusResponse | null;
   createdAt: string;
+  scheduledSendAt: string | null;
   total: number;
   totalQuantity: number;
   packedQuantity: number;

@@ -125,14 +125,24 @@ export class ProductService {
     q?: string,
     sort?: string,
     missingBoxConfig?: boolean,
-    templateFilter?: 'with' | 'without'
+    templateFilter?: 'with' | 'without',
+    brandIds?: number[],
+    minPrice?: number | null,
+    maxPrice?: number | null,
+    facetIds?: number[],
+    active?: boolean | null
   ): Observable<PageResponse<ProductSummary>> {
-    const params: Record<string, string | number | boolean> = { page, size };
+    const params: Record<string, string | number | boolean | number[]> = { page, size };
     if (categoryId != null) params['categoryId'] = categoryId;
     if (q?.trim()) params['q'] = q.trim();
     if (sort) params['sort'] = sort;
     if (missingBoxConfig) params['missingBoxConfig'] = true;
     if (templateFilter) params['templateFilter'] = templateFilter;
+    if (brandIds && brandIds.length > 0) params['brandIds'] = brandIds;
+    if (minPrice != null) params['minPrice'] = minPrice;
+    if (maxPrice != null) params['maxPrice'] = maxPrice;
+    if (facetIds && facetIds.length > 0) params['facetIds'] = facetIds;
+    if (active != null) params['active'] = active;
     return this.http.get<PageResponse<ProductSummary>>(`${this.baseUrl}/summary`, { params });
   }
 
@@ -183,10 +193,11 @@ export class ProductService {
     return this.http.get<ProductResponseFull[]>(`${this.baseUrl}/recent-ordered`, { params });
   }
 
-  searchForPicker(q?: string, brandId?: number, limit = 8): Observable<ProductPickerItem[]> {
+  searchForPicker(q?: string, brandId?: number, categoryId?: number, limit = 8): Observable<ProductPickerItem[]> {
     const params: Record<string, string | number> = { limit };
     if (q?.trim()) params['q'] = q.trim();
     if (brandId !== undefined) params['brandId'] = brandId;
+    if (categoryId !== undefined) params['categoryId'] = categoryId;
     return this.http.get<ProductPickerItem[]>(`${this.baseUrl}/picker`, { params });
   }
 

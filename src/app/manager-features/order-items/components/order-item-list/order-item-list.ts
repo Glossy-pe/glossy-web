@@ -35,6 +35,8 @@ import { ProductService } from '../../../products/services/product.service';
 import { ProductPickerItem, ProductPickerVariant } from '../../../products/models/product-picker.model';
 import { BrandService } from '../../../brands/services/brand.service';
 import { BrandResponse } from '../../../brands/models/brand.model';
+import { CategoryService } from '../../../category/services/category.service';
+import { CategoryResponse } from '../../../category/models/category-response.model';
 import { OrderItemKitPicker, PickedKitItem } from '../../../kits/components/order-item-kit-picker/order-item-kit-picker';
 import { CfImagePipe } from '../../../../../shared/pipes/cf-image.pipe';
 import { IMAGE_SIZES } from '../../../../../shared/utils/image-url';
@@ -69,6 +71,7 @@ export class OrderItemList implements OnChanges {
   private readonly orderService = inject(OrderService);
   private readonly productService = inject(ProductService);
   private readonly brandService = inject(BrandService);
+  private readonly categoryService = inject(CategoryService);
   private readonly destroyRef = inject(DestroyRef);
 
   @Input({ required: true }) orderItems!: ManagerOrderItemResponseStructured[];
@@ -91,6 +94,7 @@ readonly loadingTemplates = signal(false);
   readonly loadingVariantProductIds = signal<ReadonlySet<number>>(new Set());
   private readonly templatesCache = new Map<number, SaleTemplateResponse[]>();
   private brandsLoaded = false;
+  private categoriesLoaded = false;
   private variantBatchVersion = 0;
 
   /** Deuda pendiente de los items activos. */
@@ -208,6 +212,8 @@ readonly loadingTemplates = signal(false);
   readonly query = signal('');
   readonly brands = signal<BrandResponse[]>([]);
   readonly selectedBrandId = signal<number | undefined>(undefined);
+  readonly categories = signal<CategoryResponse[]>([]);
+  readonly selectedCategoryId = signal<number | undefined>(undefined);
   readonly results = signal<ProductPickerItem[]>([]);
   readonly selectedProduct = signal<ProductPickerItem | null>(null);
   readonly selectedVariant = signal<ProductPickerVariant | null>(null);
@@ -228,21 +234,27 @@ readonly loadingTemplates = signal(false);
         open: this.editMode(),
         q: this.query().trim(),
         brandId: this.selectedBrandId(),
+        categoryId: this.selectedCategoryId(),
         tick: this.pickerRefreshTick(),
       })),
     )
       .pipe(
         debounceTime(250),
         distinctUntilChanged(
-          (a, b) => a.open === b.open && a.q === b.q && a.brandId === b.brandId && a.tick === b.tick,
+          (a, b) =>
+            a.open === b.open &&
+            a.q === b.q &&
+            a.brandId === b.brandId &&
+            a.categoryId === b.categoryId &&
+            a.tick === b.tick,
         ),
-        switchMap(({ open, q, brandId }) => {
+        switchMap(({ open, q, brandId, categoryId }) => {
           if (!open) return of<ProductPickerItem[]>([]);
 
           this.isSearching.set(true);
           this.searchError.set(false);
 
-          return this.productService.searchForPicker(q || undefined, brandId, q ? 20 : 8).pipe(
+          return this.productService.searchForPicker(q || undefined, brandId, categoryId, q ? 20 : 8).pipe(
             catchError(() => {
               this.searchError.set(true);
               return of<ProductPickerItem[]>([]);
@@ -383,6 +395,7 @@ readonly loadingTemplates = signal(false);
     this.cancelMoveMode();
     this.editMode.set(true);
     this.ensureBrandsLoaded();
+    this.ensureCategoriesLoaded();
     this.loadVariantsForItems();
   }
 
@@ -393,6 +406,15 @@ readonly loadingTemplates = signal(false);
       .getAll()
       .pipe(catchError(() => of([] as BrandResponse[])), takeUntilDestroyed(this.destroyRef))
       .subscribe((b) => this.brands.set(b));
+  }
+
+  private ensureCategoriesLoaded(): void {
+    if (this.categoriesLoaded) return;
+    this.categoriesLoaded = true;
+    this.categoryService
+      .getAll()
+      .pipe(catchError(() => of([] as CategoryResponse[])), takeUntilDestroyed(this.destroyRef))
+      .subscribe((c) => this.categories.set(c));
   }
 
   // ── Mover items a otra orden ─────────────────────────────────────
@@ -733,6 +755,13 @@ readonly loadingTemplates = signal(false);
 
   onBrandFilterChange(value: string): void {
     this.selectedBrandId.set(value === '' ? undefined : Number(value));
+    this.selectedProduct.set(null);
+    this.selectedVariant.set(null);
+    this.templates.set([]);
+  }
+
+  onCategoryFilterChange(value: string): void {
+    this.selectedCategoryId.set(value === '' ? undefined : Number(value));
     this.selectedProduct.set(null);
     this.selectedVariant.set(null);
     this.templates.set([]);
