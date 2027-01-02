@@ -20,7 +20,7 @@ export const environment = {
   production: true,
   apiUrl: local ? `${origin}/_local/backend` : 'https://glossy-backend-server.mimarca.pe',
   apiImageServer: local ? `${origin}/_local/images` : 'https://glossy-image-server.mimarca.pe',
-  apiOAuth2Server: local ? `${origin}/_local/oauth2` : 'https://glossy-oauth2-server.mimarca.pe',
+  apiOAuth2Server: local ? `${origin}/_local/backend` : 'https://glossy-backend-server.mimarca.pe',
   googleClientId: local ? '' : '571000702808-b5uvvvelnaff0hbhkfrctitkr6rc7kse.apps.googleusercontent.com',
   wsUrl: local ? `${wsOrigin}/_local/backend/ws` : 'wss://glossy-backend-server.mimarca.pe/ws',
   cloudinaryCloudName: 'dqyqtgkdk',
