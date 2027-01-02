@@ -8,7 +8,6 @@ import { finalize } from 'rxjs';
 import { OrderItemCard } from "../../../order-items/components/order-item-card/order-item-card";
 import { AuthService } from '../../../../manager-features/authentication/services/auth.service';
 import { OrderCustomerHeader } from '../order-customer-header/order-customer-header';
-import { ChristmasTreeBg } from '../christmas-tree-bg/christmas-tree-bg'; // ajusta la ruta
 
 export interface LightboxImage {
   url: string;
@@ -40,7 +39,7 @@ export interface ProductGroup {
 
 @Component({
   selector: 'app-order-detail',
-  imports: [CommonModule, OrderItemCard, OrderCustomerHeader, ChristmasTreeBg],
+  imports: [CommonModule, OrderItemCard, OrderCustomerHeader],
   templateUrl: './order-detail.html',
   styleUrl: './order-detail.scss',
 })
@@ -97,12 +96,26 @@ export class OrderDetail implements OnInit {
   }
 
   private getProductImages(item: OrderItemResponseFull): LightboxImage[] {
-    return (item.product?.images ?? [])
+    return [...(item.product?.images ?? [])]
+      .sort((a, b) => {
+        const aIsImg = a.resourceType !== 'video' ? 1 : 0;
+        const bIsImg = b.resourceType !== 'video' ? 1 : 0;
+        if (aIsImg !== bIsImg) return bIsImg - aIsImg;
+        if (Boolean(a.mainImage) !== Boolean(b.mainImage)) return a.mainImage ? -1 : 1;
+        return (a.position ?? 999) - (b.position ?? 999);
+      })
       .map(i => ({ url: i.url, type: (i.resourceType === 'video' ? 'video' : 'image') as 'image' | 'video' }));
   }
 
   private getVariantImages(item: OrderItemResponseFull): LightboxImage[] {
-    return (item.variant?.images ?? [])
+    return [...(item.variant?.images ?? [])]
+      .sort((a, b) => {
+        const aIsImg = a.resourceType !== 'video' ? 1 : 0;
+        const bIsImg = b.resourceType !== 'video' ? 1 : 0;
+        if (aIsImg !== bIsImg) return bIsImg - aIsImg;
+        if (Boolean(a.mainImage) !== Boolean(b.mainImage)) return a.mainImage ? -1 : 1;
+        return (a.position ?? 999) - (b.position ?? 999);
+      })
       .map(i => ({ url: i.url, type: (i.resourceType === 'video' ? 'video' : 'image') as 'image' | 'video' }));
   }
 

@@ -185,6 +185,16 @@
         }
       </select>
 
+      <select aria-label="Filtrar por categoría"
+        [value]="selectedCategoryId() === undefined ? '' : selectedCategoryId()"
+        (change)="onCategoryFilterChange($any($event.target).value)"
+        class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-2.5 text-xs font-medium text-gray-700 outline-none transition focus:border-gray-400 focus:bg-white sm:w-auto">
+        <option value="">Todas las categorías</option>
+        @for (c of categories(); track c.id) {
+        <option [value]="c.id">{{ c.name }}</option>
+        }
+      </select>
+
       <div class="relative flex-1">
         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true">🔍</span>
         <input #searchInput type="text" autocomplete="off" aria-label="Buscar producto o variante" [value]="query()"

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, OnDestroy, OnInit, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { of, Subject } from 'rxjs';
@@ -13,16 +13,32 @@ import { PageResponse } from '../../../../../shared/models/page-response.model';
 import { ProductCard } from '../product-card/product-card';
 import { CategoryResponse } from '../../../category/models/category-response.model';
 import { CategoryService } from '../../../category/services/category.service';
+import { BrandService } from '../../../brands/services/brand.service';
+import { BrandResponse } from '../../../brands/models/brand.model';
+import { ProductFacetService } from '../../../../public-features/products/services/product-facet.service';
+import { ProductFacetGroup } from '../../../../public-features/products/models/product-facet.model';
+
+interface PricePreset {
+  label: string;
+  min: number | null;
+  max: number | null;
+}
 
 @Component({
   selector: 'app-product-list',
   standalone: true,
-  imports: [FormsModule, ProductCard, DatePipe],
+  imports: [FormsModule, ProductCard, DatePipe, NgTemplateOutlet],
   templateUrl: './product-list.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductList implements OnInit, OnDestroy {
   readonly skeletonItems = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  readonly pricePresets: PricePreset[] = [
+    { label: 'Hasta S/ 25', min: null, max: 25 },
+    { label: 'S/ 25 a S/ 50', min: 25, max: 50 },
+    { label: 'S/ 50 a S/ 100', min: 50, max: 100 },
+    { label: 'Más de S/ 100', min: 100, max: null },
+  ];
 
   // Estado paginado
   products      = signal<ProductSummary[]>([]);
@@ -39,7 +55,58 @@ export class ProductList implements OnInit, OnDestroy {
   sort             = signal('newest');
   missingBoxConfig = signal(false);
   templateFilter   = signal<'' | 'with' | 'without'>('');
+  activeFilter     = signal<boolean | null>(null);
+  selectedBrandIds = signal<number[]>([]);
+  minPrice         = signal<number | null>(null);
+  maxPrice         = signal<number | null>(null);
+  draftMinPrice    = signal<string>('');
+  draftMaxPrice    = signal<string>('');
+  selectedFacetIds = signal<number[]>([]);
+
   categories       = signal<CategoryResponse[]>([]);
+  brands           = signal<BrandResponse[]>([]);
+  facetGroups      = signal<ProductFacetGroup[]>([]);
+  mobileFiltersOpen = signal(false);
+  showAllBrands     = signal(false);
+  collapsedSections = signal<Record<string, boolean>>({});
+
+  visibleBrands = computed(() =>
+    this.showAllBrands() ? this.brands() : this.brands().slice(0, 6),
+  );
+
+  activeCategoryName = computed(() => {
+    const id = this.categoryId();
+    if (id === null) return null;
+    return this.categories().find(c => c.id === id)?.name ?? null;
+  });
+
+  selectedBrandChips = computed(() => {
+    const selected = new Set(this.selectedBrandIds());
+    return this.brands().filter(b => selected.has(b.id));
+  });
+
+  selectedFacetChips = computed(() => {
+    const selected = new Set(this.selectedFacetIds());
+    return this.facetGroups().flatMap(group =>
+      group.values
+        .filter(value => selected.has(value.id))
+        .map(value => ({ id: value.id, groupName: group.name, name: value.name })),
+    );
+  });
+
+  activeFilterCount = computed(() =>
+    this.selectedBrandIds().length
+    + this.selectedFacetIds().length
+    + (this.minPrice() != null || this.maxPrice() != null ? 1 : 0)
+    + (this.missingBoxConfig() ? 1 : 0)
+    + (this.templateFilter() ? 1 : 0)
+    + (this.activeFilter() !== null ? 1 : 0)
+    + (this.categoryId() !== null ? 1 : 0),
+  );
+
+  hasAnyFilter = computed(() =>
+    this.activeFilterCount() > 0 || this.query().trim().length > 0,
+  );
 
   pageNumbers = computed<(number | 'ellipsis')[]>(() => {
     const total = this.totalPages();
@@ -92,12 +159,16 @@ export class ProductList implements OnInit, OnDestroy {
   constructor(
     private productService: ProductService,
     private categoryService: CategoryService,
+    private brandService: BrandService,
+    private facetService: ProductFacetService,
     private router: Router,
     readonly catalogJob: CatalogPdfJobService,
   ) {}
 
   ngOnInit(): void {
     this.categoryService.getAll().subscribe(cats => this.categories.set(cats));
+    this.brandService.getAll().pipe(catchError(() => of([]))).subscribe(brands => this.brands.set(brands));
+    this.facetService.getManagerGroups().pipe(catchError(() => of([]))).subscribe(groups => this.facetGroups.set(groups));
 
     this.catalogJobSub = this.catalogJob.finished$.subscribe((job) => {
       if (job.status === 'FAILED') {
@@ -135,6 +206,11 @@ export class ProductList implements OnInit, OnDestroy {
           this.sort() || undefined,
           this.missingBoxConfig() || undefined,
           this.templateFilter() || undefined,
+          this.selectedBrandIds(),
+          this.minPrice(),
+          this.maxPrice(),
+          this.selectedFacetIds(),
+          this.activeFilter(),
         ).pipe(
           map(res => ({ res, ok: true, scrollTop: !!scrollTop })),
           catchError(() => of({ res: null as PageResponse<ProductSummary> | null, ok: false, scrollTop: false })),
@@ -202,6 +278,74 @@ export class ProductList implements OnInit, OnDestroy {
 
   toggleTemplateFilter(mode: 'with' | 'without'): void {
     this.templateFilter.update((current) => (current === mode ? '' : mode));
+    this.request$.next({ page: 1 });
+  }
+
+  setActiveFilter(value: boolean | null): void {
+    if (this.activeFilter() === value) return;
+    this.activeFilter.set(value);
+    this.request$.next({ page: 1 });
+  }
+
+  toggleBrand(brandId: number): void {
+    this.selectedBrandIds.update(list =>
+      list.includes(brandId) ? list.filter(id => id !== brandId) : [...list, brandId],
+    );
+    this.request$.next({ page: 1 });
+  }
+
+  toggleFacet(facetId: number): void {
+    this.selectedFacetIds.update(list =>
+      list.includes(facetId) ? list.filter(id => id !== facetId) : [...list, facetId],
+    );
+    this.request$.next({ page: 1 });
+  }
+
+  applyPriceRange(min: number | null, max: number | null): void {
+    const same = this.minPrice() === min && this.maxPrice() === max;
+    const nextMin = same ? null : min;
+    const nextMax = same ? null : max;
+    this.minPrice.set(nextMin);
+    this.maxPrice.set(nextMax);
+    this.draftMinPrice.set(nextMin != null ? String(nextMin) : '');
+    this.draftMaxPrice.set(nextMax != null ? String(nextMax) : '');
+    this.request$.next({ page: 1 });
+  }
+
+  applyDraftPrice(): void {
+    const rawMin = String(this.draftMinPrice() ?? '').trim();
+    const rawMax = String(this.draftMaxPrice() ?? '').trim();
+    const parsedMin = rawMin === '' ? null : Number(rawMin);
+    const parsedMax = rawMax === '' ? null : Number(rawMax);
+    this.minPrice.set(parsedMin != null && !Number.isNaN(parsedMin) ? parsedMin : null);
+    this.maxPrice.set(parsedMax != null && !Number.isNaN(parsedMax) ? parsedMax : null);
+    this.request$.next({ page: 1 });
+  }
+
+  isPresetActive(preset: PricePreset): boolean {
+    return this.minPrice() === preset.min && this.maxPrice() === preset.max;
+  }
+
+  toggleSection(key: string): void {
+    this.collapsedSections.update(prev => ({ ...prev, [key]: !prev[key] }));
+  }
+
+  isSectionCollapsed(key: string): boolean {
+    return !!this.collapsedSections()[key];
+  }
+
+  clearFilters(): void {
+    this.query.set('');
+    this.categoryId.set(null);
+    this.missingBoxConfig.set(false);
+    this.templateFilter.set('');
+    this.activeFilter.set(null);
+    this.selectedBrandIds.set([]);
+    this.minPrice.set(null);
+    this.maxPrice.set(null);
+    this.draftMinPrice.set('');
+    this.draftMaxPrice.set('');
+    this.selectedFacetIds.set([]);
     this.request$.next({ page: 1 });
   }
 

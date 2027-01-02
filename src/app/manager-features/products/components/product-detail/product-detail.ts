@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, OnInit, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ProductService } from '../../services/product.service';
 import { ProductResponse } from '../../models/product-response.model';
 import { VariantList } from '../../../variants/components/variant-list/variant-list';
@@ -15,6 +15,7 @@ import { BoxPresentationSection } from '../../../purchases/components/box-presen
 @Component({
   selector: 'app-product-detail',
   imports: [
+    RouterLink,
     VariantList,
     ProductImagesList,
     ProductMainDetail,

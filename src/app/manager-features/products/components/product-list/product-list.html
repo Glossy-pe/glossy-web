@@ -1,14 +1,28 @@
 <div class="min-h-screen bg-gray-50">
 
   <!-- Header -->
-  <div class="mb-4 flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-3.5 sm:mb-6 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-    <div class="flex items-baseline gap-2.5">
-      <h1 class="text-xl font-bold text-gray-900 sm:text-2xl">Productos</h1>
-      @if (!loading() || totalElements() > 0) {
-        <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">
-          {{ totalElements() }}
-        </span>
-      }
+  <div class="mb-4 flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-3.5 sm:mb-5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+    <div class="flex items-center justify-between gap-2.5">
+      <div class="flex items-baseline gap-2.5">
+        <h1 class="text-xl font-bold text-gray-900 sm:text-2xl">Productos</h1>
+        @if (!loading() || totalElements() > 0) {
+          <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">
+            {{ totalElements() }}
+          </span>
+        }
+      </div>
+
+      <!-- Botón filtros en móvil -->
+      <button type="button" (click)="mobileFiltersOpen.set(true)"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 shadow-xs lg:hidden">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M6 12h12m-9 6h6" />
+        </svg>
+        Filtros
+        @if (activeFilterCount() > 0) {
+          <span class="rounded-full bg-black px-1.5 py-0.5 text-[10px] font-bold text-white">{{ activeFilterCount() }}</span>
+        }
+      </button>
     </div>
 
     <div class="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -56,7 +70,7 @@
         <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
       </svg>
       <input type="text" [ngModel]="query()" (ngModelChange)="onQueryChange($event)"
-        placeholder="Buscar por nombre, tono, etiqueta o #ID..."
+        placeholder="Buscar por nombre, marca, tono, etiqueta o #ID..."
         class="w-full rounded-xl border border-gray-200 bg-white py-3 pl-10 pr-10 text-sm shadow-sm
                outline-none focus:border-black focus:ring-1 focus:ring-black" />
       @if (query()) {
@@ -69,51 +83,85 @@
       }
     </div>
 
-    <!-- Categorías + filtro sin box -->
-    <div class="mb-4 flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:mb-6 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:pb-0">
-      <button (click)="toggleMissingBoxConfig()"
-        class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition sm:px-4"
-        [class]="missingBoxConfig()
-          ? 'border-amber-500 bg-amber-500 text-white'
-          : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'">
-        {{ missingBoxConfig() ? '✓ Sin box configurado' : 'Sin box configurado' }}
-      </button>
+    <!-- Layout estilo tienda: Sidebar filtros izquierda + Grid productos derecha -->
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-[16.5rem_minmax(0,1fr)]">
 
-      <button (click)="toggleTemplateFilter('with')"
-        class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition sm:px-4"
-        [class]="templateFilter() === 'with'
-          ? 'border-indigo-600 bg-indigo-600 text-white'
-          : 'border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100'">
-        {{ templateFilter() === 'with' ? '✓ Con plantilla' : 'Con plantilla' }}
-      </button>
+      <!-- SIDEBAR DESKTOP -->
+      <aside class="hidden h-fit rounded-xl border border-gray-200 bg-white p-4 shadow-xs lg:sticky lg:top-4 lg:block">
+        <ng-container *ngTemplateOutlet="managerFiltersContent" />
+      </aside>
 
-      <button (click)="toggleTemplateFilter('without')"
-        class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition sm:px-4"
-        [class]="templateFilter() === 'without'
-          ? 'border-gray-800 bg-gray-800 text-white'
-          : 'border-gray-200 bg-gray-100 text-gray-700 hover:bg-gray-200'">
-        {{ templateFilter() === 'without' ? '✓ Sin plantilla' : 'Sin plantilla' }}
-      </button>
+      <!-- CONTENIDO PRINCIPAL -->
+      <div class="min-w-0">
 
-      <span class="mx-0.5 hidden h-4 w-px bg-gray-200 sm:inline-block" aria-hidden="true"></span>
+        <!-- Pills de filtros activos -->
+        @if (hasAnyFilter()) {
+          <div class="mb-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs">
+            <span class="mr-1 text-[11px] font-bold uppercase tracking-wider text-gray-400">Filtros activos:</span>
 
-      <button (click)="selectCategory(null)"
-        class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition sm:px-4"
-        [class]="categoryId() === null ? 'bg-black text-white' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'">
-        Todas
-      </button>
-      @for (cat of categories(); track cat.id) {
-        <button (click)="selectCategory(cat.id)"
-          class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition sm:px-4"
-          [class]="categoryId() === cat.id ? 'bg-black text-white' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'">
-          {{ cat.name }}
-        </button>
-      }
-    </div>
+            @if (activeCategoryName()) {
+              <button type="button" (click)="selectCategory(null)"
+                class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-0.5 font-medium text-gray-700 hover:bg-gray-200">
+                Categoría: {{ activeCategoryName() }} <span aria-hidden="true">×</span>
+              </button>
+            }
 
-    <!-- Grid: 2 columnas en móvil -->
-    <div class="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4"
-      [class.opacity-60]="loading() && products().length > 0">
+            @for (brand of selectedBrandChips(); track brand.id) {
+              <button type="button" (click)="toggleBrand(brand.id)"
+                class="inline-flex items-center gap-1 rounded-full bg-gray-900 px-2.5 py-0.5 font-medium text-white hover:bg-gray-700">
+                Marca: {{ brand.name }} <span aria-hidden="true">×</span>
+              </button>
+            }
+
+            @if (minPrice() != null || maxPrice() != null) {
+              <button type="button" (click)="applyPriceRange(null, null)"
+                class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-0.5 font-medium text-gray-700 hover:bg-gray-200">
+                Precio:
+                @if (minPrice() != null && maxPrice() != null) { S/ {{ minPrice() }} - S/ {{ maxPrice() }} }
+                @else if (minPrice() != null) { Desde S/ {{ minPrice() }} }
+                @else { Hasta S/ {{ maxPrice() }} }
+                <span aria-hidden="true">×</span>
+              </button>
+            }
+
+            @if (activeFilter() !== null) {
+              <button type="button" (click)="setActiveFilter(null)"
+                class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 font-medium text-emerald-800 hover:bg-emerald-100">
+                {{ activeFilter() ? 'Solo activos' : 'Solo inactivos' }} <span aria-hidden="true">×</span>
+              </button>
+            }
+
+            @if (missingBoxConfig()) {
+              <button type="button" (click)="toggleMissingBoxConfig()"
+                class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 font-medium text-amber-800 hover:bg-amber-200">
+                Sin box configurado <span aria-hidden="true">×</span>
+              </button>
+            }
+
+            @if (templateFilter()) {
+              <button type="button" (click)="toggleTemplateFilter(templateFilter() === 'with' ? 'with' : 'without')"
+                class="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2.5 py-0.5 font-medium text-indigo-800 hover:bg-indigo-200">
+                {{ templateFilter() === 'with' ? 'Con plantilla' : 'Sin plantilla' }} <span aria-hidden="true">×</span>
+              </button>
+            }
+
+            @for (chip of selectedFacetChips(); track chip.id) {
+              <button type="button" (click)="toggleFacet(chip.id)"
+                class="inline-flex items-center gap-1 rounded-full bg-pink-50 px-2.5 py-0.5 font-medium text-pink-700 hover:bg-pink-100">
+                {{ chip.groupName }}: {{ chip.name }} <span aria-hidden="true">×</span>
+              </button>
+            }
+
+            <button type="button" (click)="clearFilters()"
+              class="ml-auto text-[11px] font-bold text-gray-600 underline underline-offset-2 hover:text-black">
+              Limpiar todo
+            </button>
+          </div>
+        }
+
+        <!-- Grid: 2 columnas en móvil -->
+        <div class="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4"
+          [class.opacity-60]="loading() && products().length > 0">
       @if (loading() && products().length === 0) {
         @for (i of skeletonItems; track i) {
           <div class="animate-pulse overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
@@ -193,7 +241,210 @@
         </div>
       </nav>
     }
+      </div>
+    </div>
   </div>
+
+  <!-- DRAWER MÓVIL DE FILTROS -->
+  @if (mobileFiltersOpen()) {
+    <div class="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px] lg:hidden" (click)="mobileFiltersOpen.set(false)">
+      <div class="flex h-full w-full max-w-xs flex-col bg-white shadow-2xl" (click)="$event.stopPropagation()">
+        <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3.5">
+          <h2 class="m-0 text-sm font-bold text-gray-900">Filtrar productos</h2>
+          <button type="button" (click)="mobileFiltersOpen.set(false)" class="rounded-full p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700">✕</button>
+        </div>
+        <div class="flex-1 overflow-y-auto px-4 py-3">
+          <ng-container *ngTemplateOutlet="managerFiltersContent" />
+        </div>
+        <div class="border-t border-gray-100 p-3">
+          <button type="button" (click)="mobileFiltersOpen.set(false)"
+            class="w-full rounded-lg bg-black py-2.5 text-xs font-bold text-white">
+            Ver {{ totalElements() }} {{ totalElements() === 1 ? 'resultado' : 'resultados' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- TEMPLATE DE FILTROS ESTILO TIENDA + MANAGER -->
+  <ng-template #managerFiltersContent>
+    <div class="space-y-4 text-xs text-gray-700">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-gray-900">Filtros</span>
+        @if (hasAnyFilter()) {
+          <button type="button" (click)="clearFilters()" class="text-[11px] font-semibold text-gray-600 hover:text-black hover:underline">Limpiar</button>
+        }
+      </div>
+
+      <!-- 1. Gestión rápida (Manager) -->
+      <section class="border-t border-gray-100 pt-3">
+        <button type="button" (click)="toggleSection('manager')" class="mb-2 flex w-full items-center justify-between text-left font-bold text-gray-900">
+          <span>Gestión</span>
+          <span class="text-gray-400">{{ isSectionCollapsed('manager') ? '+' : '−' }}</span>
+        </button>
+        @if (!isSectionCollapsed('manager')) {
+          <div class="space-y-2">
+            <div class="flex gap-1 rounded-lg bg-gray-100 p-0.5">
+              <button type="button" (click)="setActiveFilter(null)"
+                class="flex-1 rounded-md py-1 text-[11px] font-semibold transition"
+                [class]="activeFilter() === null ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-500 hover:text-gray-800'">
+                Todos
+              </button>
+              <button type="button" (click)="setActiveFilter(true)"
+                class="flex-1 rounded-md py-1 text-[11px] font-semibold transition"
+                [class]="activeFilter() === true ? 'bg-white text-emerald-700 shadow-xs' : 'text-gray-500 hover:text-gray-800'">
+                Activos
+              </button>
+              <button type="button" (click)="setActiveFilter(false)"
+                class="flex-1 rounded-md py-1 text-[11px] font-semibold transition"
+                [class]="activeFilter() === false ? 'bg-white text-red-600 shadow-xs' : 'text-gray-500 hover:text-gray-800'">
+                Inactivos
+              </button>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" (click)="toggleMissingBoxConfig()"
+                class="rounded-full border px-2.5 py-1 text-[11px] font-semibold transition"
+                [class]="missingBoxConfig()
+                  ? 'border-amber-500 bg-amber-500 text-white'
+                  : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'">
+                {{ missingBoxConfig() ? '✓ Sin box' : 'Sin box' }}
+              </button>
+
+              <button type="button" (click)="toggleTemplateFilter('with')"
+                class="rounded-full border px-2.5 py-1 text-[11px] font-semibold transition"
+                [class]="templateFilter() === 'with'
+                  ? 'border-indigo-600 bg-indigo-600 text-white'
+                  : 'border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100'">
+                {{ templateFilter() === 'with' ? '✓ Con plantilla' : 'Con plantilla' }}
+              </button>
+
+              <button type="button" (click)="toggleTemplateFilter('without')"
+                class="rounded-full border px-2.5 py-1 text-[11px] font-semibold transition"
+                [class]="templateFilter() === 'without'
+                  ? 'border-gray-800 bg-gray-800 text-white'
+                  : 'border-gray-200 bg-gray-100 text-gray-700 hover:bg-gray-200'">
+                {{ templateFilter() === 'without' ? '✓ Sin plantilla' : 'Sin plantilla' }}
+              </button>
+            </div>
+          </div>
+        }
+      </section>
+
+      <!-- 2. Categoría -->
+      <section class="border-t border-gray-100 pt-3">
+        <button type="button" (click)="toggleSection('category')" class="mb-2 flex w-full items-center justify-between text-left font-bold text-gray-900">
+          <span>Departamento / Categoría</span>
+          <span class="text-gray-400">{{ isSectionCollapsed('category') ? '+' : '−' }}</span>
+        </button>
+        @if (!isSectionCollapsed('category')) {
+          <ul class="m-0 list-none space-y-1 p-0">
+            <li>
+              <button type="button" (click)="selectCategory(null)"
+                class="w-full rounded px-1.5 py-1 text-left transition hover:bg-gray-100"
+                [class.font-bold]="categoryId() === null"
+                [class.text-black]="categoryId() === null">
+                Todas las categorías
+              </button>
+            </li>
+            @for (cat of categories(); track cat.id) {
+              <li>
+                <button type="button" (click)="selectCategory(cat.id)"
+                  class="w-full rounded px-1.5 py-1 text-left transition hover:bg-gray-100"
+                  [class.font-bold]="categoryId() === cat.id"
+                  [class.text-black]="categoryId() === cat.id">
+                  {{ cat.name }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <!-- 3. Marca -->
+      @if (brands().length) {
+        <section class="border-t border-gray-100 pt-3">
+          <button type="button" (click)="toggleSection('brand')" class="mb-2 flex w-full items-center justify-between text-left font-bold text-gray-900">
+            <span>Marca</span>
+            <span class="text-gray-400">{{ isSectionCollapsed('brand') ? '+' : '−' }}</span>
+          </button>
+          @if (!isSectionCollapsed('brand')) {
+            <div class="space-y-1.5">
+              @for (brand of visibleBrands(); track brand.id) {
+                <label class="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 hover:bg-gray-50">
+                  <input type="checkbox" [checked]="selectedBrandIds().includes(brand.id)" (change)="toggleBrand(brand.id)"
+                    class="h-3.5 w-3.5 rounded accent-black" />
+                  <span class="truncate">{{ brand.name }}</span>
+                </label>
+              }
+              @if (brands().length > 6) {
+                <button type="button" (click)="showAllBrands.set(!showAllBrands())"
+                  class="mt-1 text-[11px] font-semibold text-gray-600 hover:text-black hover:underline">
+                  {{ showAllBrands() ? 'Ver menos' : 'Ver todas (' + brands().length + ')' }}
+                </button>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      <!-- 4. Rango de Precio -->
+      <section class="border-t border-gray-100 pt-3">
+        <button type="button" (click)="toggleSection('price')" class="mb-2 flex w-full items-center justify-between text-left font-bold text-gray-900">
+          <span>Precio</span>
+          <span class="text-gray-400">{{ isSectionCollapsed('price') ? '+' : '−' }}</span>
+        </button>
+        @if (!isSectionCollapsed('price')) {
+          <div class="space-y-1">
+            @for (preset of pricePresets; track preset.label) {
+              <button type="button" (click)="applyPriceRange(preset.min, preset.max)"
+                class="block w-full rounded px-1.5 py-1 text-left transition hover:bg-gray-100"
+                [class.font-bold]="isPresetActive(preset)"
+                [class.text-black]="isPresetActive(preset)">
+                {{ preset.label }}
+              </button>
+            }
+          </div>
+          <div class="mt-2.5 flex items-center gap-1.5">
+            <input type="number" min="0" placeholder="Mín"
+              [ngModel]="draftMinPrice()" (ngModelChange)="draftMinPrice.set($event)"
+              (keyup.enter)="applyDraftPrice()"
+              class="w-full rounded-md border border-gray-300 px-2 py-1 text-xs outline-none focus:border-black" />
+            <span class="text-gray-400">–</span>
+            <input type="number" min="0" placeholder="Máx"
+              [ngModel]="draftMaxPrice()" (ngModelChange)="draftMaxPrice.set($event)"
+              (keyup.enter)="applyDraftPrice()"
+              class="w-full rounded-md border border-gray-300 px-2 py-1 text-xs outline-none focus:border-black" />
+            <button type="button" (click)="applyDraftPrice()"
+              class="shrink-0 rounded-md border border-gray-300 bg-gray-50 px-2.5 py-1 text-xs font-bold text-gray-700 hover:bg-gray-100">
+              Ir
+            </button>
+          </div>
+        }
+      </section>
+
+      <!-- 5. Características dinámicas -->
+      @for (group of facetGroups(); track group.id) {
+        <section class="border-t border-gray-100 pt-3">
+          <button type="button" (click)="toggleSection('facet-' + group.id)" class="mb-2 flex w-full items-center justify-between text-left font-bold text-gray-900">
+            <span>{{ group.name }}</span>
+            <span class="text-gray-400">{{ isSectionCollapsed('facet-' + group.id) ? '+' : '−' }}</span>
+          </button>
+          @if (!isSectionCollapsed('facet-' + group.id)) {
+            <div class="space-y-1.5">
+              @for (value of group.values; track value.id) {
+                <label class="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 hover:bg-gray-50">
+                  <input type="checkbox" [checked]="selectedFacetIds().includes(value.id)" (change)="toggleFacet(value.id)"
+                    class="h-3.5 w-3.5 rounded accent-black" />
+                  <span class="truncate">{{ value.name }}</span>
+                </label>
+              }
+            </div>
+          }
+        </section>
+      }
+    </div>
+  </ng-template>
 
   <!-- Modal Catálogo PDF por categorías -->
   @if (showCatalogModal()) {

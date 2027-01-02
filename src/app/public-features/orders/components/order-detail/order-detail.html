@@ -25,11 +25,10 @@
 
 @if (!isLoading() && !hasError() && !isExpired() && order(); as ord) {
 <div class="relative isolate min-h-screen bg-gray-50 pb-44 md:pb-16">
-  <app-christmas-tree-bg />
 
   <!-- Header compacto: solo mobile -->
   <div class="sticky top-0 z-30 border-b border-gray-200/80 bg-white/95 px-3.5 py-2.5 backdrop-blur-md md:hidden">
-    <div class="mx-auto flex max-w-2xl items-center justify-between gap-2">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-2">
       <div class="min-w-0">
         <p class="truncate font-mono text-[11px] font-semibold text-gray-500">
           Orden #{{ ord.id }} · {{ ord.orderCode || '—' }}
@@ -71,7 +70,7 @@
     </app-order-customer-header>
   </div>
 
-  <div class="mx-auto max-w-2xl px-3 pt-4 space-y-4 sm:px-4 md:pt-6">
+  <div class="mx-auto max-w-6xl px-3 pt-4 space-y-5 sm:px-6 lg:px-8 md:pt-6">
 
     <!-- Resumen: solo desktop -->
     <div class="hidden md:block rounded-2xl border border-gray-200 bg-white/60 backdrop-blur-[2px] p-4 shadow-sm">
@@ -135,7 +134,7 @@
             Falta S/ {{ unpaidSubtotal() | number:'1.2-2' }}
           </span>
         </div>
-        <div class="flex flex-col gap-2.5 md:grid md:grid-cols-2 md:gap-3">
+        <div class="flex flex-col gap-2.5 md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-3.5">
           @for (group of unpaidProducts(); track group.productId) {
           <app-order-item-card [group]="group"></app-order-item-card>
           }
@@ -152,7 +151,7 @@
             {{ paidProducts().length }}
           </span>
         </div>
-        <div class="flex flex-col gap-2.5 md:grid md:grid-cols-2 md:gap-3">
+        <div class="flex flex-col gap-2.5 md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-3.5">
           @for (group of paidProducts(); track group.productId) {
           <app-order-item-card [group]="group"></app-order-item-card>
           }
@@ -170,7 +169,7 @@
 
   <!-- Carrito flotante: solo mobile -->
   <div class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
-    <div class="mx-auto max-w-2xl">
+    <div class="mx-auto max-w-6xl">
 
       <!-- Info del cliente: siempre visible, sin necesidad de expandir -->
       <div class="px-4 pt-3 flex items-center justify-between gap-2">
